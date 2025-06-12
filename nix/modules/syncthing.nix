@@ -19,9 +19,6 @@
         "mini" = {
           id = "GH5VODQ-6LTTY7O-NEJQNYG-DTQE3L5-SL7L66X-Z6LIRPQ-QBBU44N-62BDBQU";
         };
-        "pixel-juan" = {
-          id = "DILKHP4-RVHVKA6-VKEIFGS-OKDH2FT-VB7JILH-I3EQMSG-G6X35BT-F72KAAV";
-        };
         macm1 = {
           id = "X5NL5NB-EIQNQBT-CPPRRLW-RJH3CFT-UWPHRSI-7YX5NPY-7IE73GZ-RH2L5QZ";
         };
@@ -33,12 +30,12 @@
       folders = {
         "secrets" = {
           path = "/home/juan/Sync/secrets";
-          devices = [ "desktop" "mini" ];
+          devices = [ "desktop" "mini" "macm1" "contentful" ];
         };
 
         "digitalgarden" = {
           path = "/home/juan/Sync/DigitalGarden";
-          devices = [ "desktop" "mini" "pixel-juan" ];
+          devices = [ "desktop" "mini" "macm1" "contentful" ];
         };
       };
     };
