@@ -17,27 +17,20 @@ if [ -z "$title" ]; then
   exit 1
 fi
 
-resolve_project "${args[project]:-}"
+project=$(resolve_project)
+file=$(project_file "$project")
 
-if [ ! -f "$TICKETS_FILE" ]; then
-  error "No tickets file for $TICKETS_PROJECT"
+if [ ! -f "$file" ]; then
+  error "No tickets file for $project"
   exit 1
 fi
 
-# Find the line number of the heading
-heading="## $title"
-line=$(grep -nF "$heading" "$TICKETS_FILE" | head -1 | cut -d: -f1)
+title=$(resolve_ticket "$file" "$title")
+content=$(show_item "$file" "$title")
 
-if [ -z "$line" ]; then
+if [ -z "$content" ]; then
   error "Ticket not found: $title"
   exit 1
 fi
 
-# Extract from heading to next ## or EOF
-total=$(wc -l < "$TICKETS_FILE")
-tail -n +"$line" "$TICKETS_FILE" | tail -n +2 | while IFS= read -r l; do
-  if [[ "$l" =~ ^##\  ]]; then
-    break
-  fi
-  echo "$l"
-done
+echo "$content"
