@@ -1,8 +1,18 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "awsAuthRefresh": "aws sso login --profile bedrock",
   "env": {
     "BASH_DEFAULT_TIMEOUT_MS": "1800000",
-    "BASH_MAX_TIMEOUT_MS": "7200000"
+    "BASH_MAX_TIMEOUT_MS": "7200000",
+    "CLAUDE_CODE_USE_BEDROCK": "true",
+    "AWS_REGION": "us-east-1",
+    "AWS_PROFILE": "bedrock",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME": "Sonnet",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME": "Haiku",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL_NAME": "Opus",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "[removed]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "[removed]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "[removed]"
   },
   "includeCoAuthoredBy": false,
   "permissions": {
@@ -16,8 +26,8 @@
       "Bash(rg:*)",
       "WebFetch",
       "WebSearch"
-    ],
-    "defaultMode": "plan"
+    ]
   },
-  "alwaysThinkingEnabled": true
+  "alwaysThinkingEnabled": true,
+  "model": "sonnet"
 }
