@@ -145,55 +145,55 @@ automatically-unhide-macos-hidden-apps = true
     cmd-shift-l = 'focus right'
 
 [[on-window-detected]]
-    if = 'test %{app-bundle-id} = org.mozilla.firefoxdeveloperedition && test %{monitor-is-main} = true'
+    if = 'test %{app-bundle-id} = org.mozilla.firefoxdeveloperedition && test %{monitor-is-main} = true && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 1']
 
 [[on-window-detected]]
-    if = 'test %{app-bundle-id} = com.mitchellh.ghostty && test %{monitor-is-main} = true'
+    if = 'test %{app-bundle-id} = com.mitchellh.ghostty && test %{monitor-is-main} = true && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 2']
 
 [[on-window-detected]]
-    if.app-id = 'dev.herdr.app'
+    if = 'test %{app-bundle-id} = dev.herdr.app && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 2']
 
 [[on-window-detected]]
-    if.app-name-regex-substring = '^gitbutler-gpui$'
+    if = 'test %{app-name} ~= "^gitbutler-gpui$" && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 4']
 
 [[on-window-detected]]
-    if.app-id = 'com.anthropic.claudefordesktop'
+    if = 'test %{app-bundle-id} = com.anthropic.claudefordesktop && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 5']
 
 [[on-window-detected]]
-    if.app-id = 'com.tinyspeck.slackmacgap'
+    if = 'test %{app-bundle-id} = com.tinyspeck.slackmacgap && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 6']
 
 [[on-window-detected]]
-    if.app-id = 'net.whatsapp.WhatsApp'
+    if = 'test %{app-bundle-id} = net.whatsapp.WhatsApp && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 7', 'move --boundaries-action stop right']
 
 [[on-window-detected]]
-    if.app-id = 'com.hnc.Discord'
+    if = 'test %{app-bundle-id} = com.hnc.Discord && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 7', 'move --boundaries-action stop left']
 
 [[on-window-detected]]
-    if.app-id = 'org.keepassxc.keepassxc'
+    if = 'test %{app-bundle-id} = org.keepassxc.keepassxc && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 8']
 
 [[on-window-detected]]
-    if.app-id = 'com.spotify.client'
+    if = 'test %{app-bundle-id} = com.spotify.client && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 9']
 
 [[on-window-detected]]
-    if = 'test %{app-bundle-id} = com.google.Chrome && test %{monitor-is-main} = true'
+    if = 'test %{app-bundle-id} = com.google.Chrome && test %{monitor-is-main} = true && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 10']
 
 [[on-window-detected]]
-    if.app-id = 'us.zoom.xos'
+    if = 'test %{app-bundle-id} = us.zoom.xos && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 11']
 
 [[on-window-detected]]
-    if.app-id = 'com.obsproject.obs-studio'
+    if = 'test %{app-bundle-id} = com.obsproject.obs-studio && test-not %{window-layout} = floating'
     run = ['move-node-to-workspace 11']
 
 [[on-window-detected]]
