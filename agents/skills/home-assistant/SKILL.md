@@ -5,13 +5,13 @@ description: Reads, controls and administers Juan's Home Assistant with the `has
 
 # Home Assistant
 
-Home Assistant runs as the podman container `homeassistant` on `mini` (NixOS service `podman-homeassistant`, image tag pinned in `nix/hosts/mini/configuration.nix` in the dotfiles) and answers at https://juanibiapina.mywire.org. Zigbee devices go through ZHA and the Sonoff dongle at `/dev/ttyUSB0`; the container does not start when the dongle is unplugged.
+Home Assistant runs as the podman container `homeassistant` on `mini` (NixOS service `podman-homeassistant`) and answers at https://juanibiapina.mywire.org. Zigbee devices go through ZHA and the Sonoff dongle at `/dev/ttyUSB0`; the container does not start when the dongle is unplugged.
 
 The house, its rooms and where devices sit are in the `Smart Home` and `Lovely Girl House` notes (load the `notes` skill).
 
 ## hass
 
-`hass` reaches everything the web UI can do: the UI itself runs on the websocket API. It prints JSON and exits non-zero with the error on stderr, so pipe it through `jq`. The token is an admin long-lived token at `~/.config/home-assistant/token` (agenix secret `home-assistant-token.age`).
+`hass` reaches everything the web UI can do: the UI itself runs on the websocket API. It prints JSON and exits non-zero with the error on stderr, so pipe it through `jq`. The token is an admin long-lived token at `~/.config/home-assistant/token`.
 
 ```
 hass ws TYPE [JSON|-]          websocket command; JSON is the body without type/id, - reads stdin
@@ -53,7 +53,7 @@ The `mcp__home_assistant` server (Home Assistant's built-in MCP, Assist API) is 
 
 ## Gotchas
 
-- Area ids keep the name they were created with: the area `lab` is named Attic.
+- Area ids keep the name they were created with; check `config/area_registry/list` for the id behind a room name.
 - Entity ids stay fixed when a device is renamed; rename entity ids only when asked, since automations and dashboards refer to them.
 - The FRITZ!Box integration refuses device removal; it recreates trackers for devices on the network.
 - Restart: `ssh mini sudo systemctl restart podman-homeassistant`. Log: `ssh mini sudo podman exec homeassistant tail -n 100 /config/home-assistant.log`.
