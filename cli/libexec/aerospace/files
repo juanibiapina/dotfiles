@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#
+# Summary: Toggle a single floating file browser window on the current workspace
+#
+# Usage: {cmd}
+#
+# Brings the file browser's window to the focused workspace and focuses it.
+# When it is already focused, moves it to a hidden workspace instead, so the
+# same window (and its location) comes back next time. Opens a window in
+# ~/Downloads when none exists. The window floats through the on-window-detected
+# rule in aerospace.toml.
+
+set -e
+
+app_bundle_id="com.apple.finder"
+stash_workspace="files"
+
+focused_workspace=$(aerospace list-workspaces --focused)
+focused_window=$(aerospace list-windows --focused --format '%{window-id}' 2>/dev/null || true)
+window_id=$(aerospace list-windows --monitor all --app-bundle-id "$app_bundle_id" \
+  --format '%{window-id}' | head -n 1)
+
+if [[ -z "$window_id" ]]; then
+  open -b "$app_bundle_id" "$HOME/Downloads"
+  exit 0
+fi
+
+if [[ "$window_id" == "$focused_window" ]]; then
+  aerospace move-node-to-workspace --window-id "$window_id" "$stash_workspace"
+  exit 0
+fi
+
+aerospace move-node-to-workspace --window-id "$window_id" "$focused_workspace"
+aerospace focus --window-id "$window_id"
