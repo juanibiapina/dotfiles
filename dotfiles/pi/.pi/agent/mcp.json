@@ -28,6 +28,14 @@
       "description": "Linear issue tracking: issues, projects, cycles, milestones, comments, teams",
       "enabled": true
     },
+    "home-assistant": {
+      "url": "https://juanibiapina.mywire.org/api/mcp",
+      "oauth": {
+        "clientRegistration": "cimd"
+      },
+      "description": "Home Assistant: state and control of the house devices exposed to Assist (sensors, lights, plugs, climate)",
+      "enabled": true
+    },
     "slack": {
       "type": "stdio",
       "command": "slack-mcp",
