@@ -82,6 +82,9 @@ automatically-unhide-macos-hidden-apps = true
     # swap firefox windows between workspaces 0 and 1
     ctrl-shift-backtick = 'exec-and-forget /run/current-system/sw/bin/zsh -lc "dev aerospace firefox-swap"'
 
+    # toggle the floating file browser on the current workspace
+    ctrl-cmd-alt-e = 'exec-and-forget /run/current-system/sw/bin/zsh -lc "dev aerospace files"'
+
     # switch to workspaces
     ctrl-backtick = 'workspace 0'
     ctrl-1 = 'workspace 1'
