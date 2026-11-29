@@ -15,6 +15,7 @@
     ../../modules/homemanager/google.nix
     ../../modules/homemanager/hcloud.nix
     ../../modules/homemanager/linear.nix
+    ../../modules/homemanager/home-assistant.nix
     ../../modules/homemanager/browse-cli.nix
     ../../modules/homemanager/firefox.nix
     ../../modules/homemanager/moonlander-layout.nix
