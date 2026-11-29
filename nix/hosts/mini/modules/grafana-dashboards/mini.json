@@ -1375,7 +1375,7 @@
         "defaults": {
           "unit": "celsius",
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1424,7 +1424,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "node_filesystem_size_bytes{job=\"node\",fstype=\"zfs\",mountpoint!=\"/nix/store\"} - node_filesystem_avail_bytes{job=\"node\",fstype=\"zfs\",mountpoint!=\"/nix/store\"}",
+          "expr": "node_filesystem_size_bytes{job=\"node\",fstype=\"zfs\",mountpoint!=\"/nix/store\",mountpoint!~\"/rpool.*\"} - node_filesystem_avail_bytes{job=\"node\",fstype=\"zfs\",mountpoint!=\"/nix/store\",mountpoint!~\"/rpool.*\"}",
           "legendFormat": "{{mountpoint}}",
           "refId": "A",
           "instant": true,
@@ -1451,7 +1451,8 @@
           "min": 0,
           "decimals": 1,
           "color": {
-            "mode": "continuous-GrYlRd"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "thresholds": {
             "mode": "absolute",
@@ -2138,7 +2139,8 @@
             "cellOptions": {
               "type": "auto"
             }
-          }
+          },
+          "noValue": "No failed units"
         },
         "overrides": []
       }
