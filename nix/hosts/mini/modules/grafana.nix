@@ -38,6 +38,13 @@
         }
       ];
 
+      dashboards.settings.providers = [
+        {
+          name = "mini";
+          options.path = ./grafana-dashboards;
+        }
+      ];
+
       # Note: removing attributes from the above `datasources.settings.datasources` is not enough for them to be deleted on `grafana`;
       # One needs to use the following option:
       # datasources.settings.deleteDatasources = [ { name = "foo"; orgId = 1; } { name = "bar"; orgId = 1; } ];
