@@ -71,8 +71,8 @@ export class Tabs {
       "split-right": () => openInSpace("right"),
       "split-down": () => openInSpace("down"),
     };
-    if (/^select-[1-9]$/.test(name)) return this.selectTab(Number(name.slice(7))), true;
-    return commands[name] ? (commands[name](), true) : false;
+    if (/^select-[1-9]$/.test(name)) this.selectTab(Number(name.slice(7)));
+    else commands[name]?.();
   }
 
   // sessions: the sidebar's sessions in its order, without snoozed ones.
