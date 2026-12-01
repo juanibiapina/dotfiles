@@ -4,6 +4,8 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
+import { find, isFactory, snoozedSet, sortedSpaces, local } from "./lists.js";
+import { Tabs } from "./tabs.js";
 import { groupSessions, sessionDirs } from "./repos.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
@@ -37,35 +39,10 @@ function githubRepo(remote) {
 // but reports a branch's PR as its reviewId, "(#17273)".
 const prNumber = (b) => Number(b.reviewId?.match(/#(\d+)/)?.[1]) || null;
 
-function find(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = find(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
+// The sidebar's widths: below 160 px it draws only icons and statuses.
+const WIDE = 268;
+const NARROW = 44;
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
-// dev factory pickup labels its terminals herdr.space=factory-<clone>.
-const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
-// The notes space on mini, opened with ctrl-space o (mods/notes).
-const isNotes = (s) => s.machine === "mini" && s.named && s.name === "notes";
-// `dev herdr snooze` labels a snoozed session juan.snooze=<time snoozed>.
-const snoozedSet = () => new Set(terminals().filter((k) => k.labels?.["juan.snooze"]).map((k) => k.address));
-const allSnoozed = (s, all, snoozed) => {
-  const members = all.filter((a) => a.space === s.id);
-  return members.length > 0 && members.every((a) => snoozed.has(a.address));
-};
-// Spaces by machine (this one first, then by machine name), then by name. Factory spaces, the notes space and spaces whose agents are all snoozed are hidden unless active; factory spaces sort last. tabs-juan's space-next/space-prev and agent-next/agent-prev keep the same order.
-const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
-const sortedSpaces = (snoozed = snoozedSet()) => {
-  const all = agents();
-  return spaces().filter((s) => s.active || (!isFactory(s) && !isNotes(s) && !allSnoozed(s, all, snoozed))).sort((a, b) =>
-    (a.machine !== null) - (b.machine !== null) || byName(a.machine, b.machine) ||
-    isFactory(a) - isFactory(b) || byName(a.name, b.name));
-};
-const local = (address) => (address?.includes("/") ? address.split("/").pop() : address);
 // The session a snapshot is about: its terminal, else its folder, on its machine.
 const sessionKey = (target) => target && JSON.stringify([target.machine, target.terminal ?? target.dir]);
 
@@ -95,12 +72,12 @@ function level(t, percent, high = 60, critical = 80) {
   return t.ansi2;
 }
 
-// A program's icon as the tab bar draws it: a one-color glyph in the text's color, else the picture.
+// A program's icon: a one-color glyph in the text's color, else the picture.
 const programIcon = (program, color) => !program?.icon ? null
   : program.tint ? svg(program.icon).size(13).flex_none().text_color(color) : image(program.icon).size(13).flex_none();
 
 // The tabs of a space without an agent (an editor, deltoids, gob, a shell),
-// each with the program of its first pane, as the tab bar shows it.
+// each with the program of its first pane.
 function plainTabs(space, all, paneList) {
   const withAgent = new Set(all.map((a) => a.tab));
   return space.tabs.filter((c) => !withAgent.has(c.id)).map((c) => {
@@ -126,8 +103,10 @@ function mergeSameName(groups) {
 
 const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
-// The whole sidebar: every space with its agents, then the focused session's
-// jobs, then GitButler, system and usage at the bottom. snapshot.js
+// The whole sidebar: every space with its tabs, then the focused session's
+// jobs, then GitButler, system and usage at the bottom. It also runs the tab
+// and space keys (tabs.js), since Herdr sends commands only to shown mods and
+// the sidebar always shows: cmd-b narrows it instead of hiding it. snapshot.js
 // gathers jobs and system from the active space's machine, refreshWorkspace
 // asks it for GitButler's state, and usage.js fetches usage on this Mac.
 export default class Workbench extends View {
@@ -156,13 +135,18 @@ export default class Workbench extends View {
     this.expanded = new Set();
     this.parents = new Map();
     this.live = [];
-    // The list's rows at the last render, for entry-next and entry-prev.
+    // The list's rows at the last render, for the step keys.
     this.entries = [];
+    this.tabs = new Tabs();
     cx.spawn(async () => {
       for (;;) {
         const command = await nextCommand();
-        if (command === "entry-next") this.stepEntry(1);
-        else if (command === "entry-prev") this.stepEntry(-1);
+        if (command === "entry-next") this.step(1, this.entries);
+        else if (command === "entry-prev") this.step(-1, this.entries);
+        else if (command === "agent-next") this.step(1, this.sessionEntries());
+        else if (command === "agent-prev") this.step(-1, this.sessionEntries());
+        else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
+        else this.tabs.command(command);
       }
     });
     cx.timer.every(POLL, (cx) => {
@@ -173,19 +157,31 @@ export default class Workbench extends View {
     this.refreshUsage(cx);
   }
 
-  // Go to the next or previous row of the list, tabs and sessions alike,
-  // wrapping. From a pane no row stands for, start at its tab's first session.
-  stepEntry(delta) {
-    const list = this.entries;
+  // The sessions among the list's rows: what agent-next and agent-prev step
+  // through. Herdr's agent.next would also reach agents the list hides.
+  sessionEntries() {
+    return this.entries.filter((e) => e.address && !e.peek);
+  }
+
+  // Go to the next or previous row of list (some of the list's rows),
+  // wrapping, counted from the focused row: the shown session or tab, else
+  // the first row of the focused tab.
+  step(delta, list) {
     if (!list.length) return;
-    const f = focused();
-    let i = list.findIndex((e) => e.active);
-    if (i < 0) i = list.findIndex((e) => e.tab === f?.tab);
-    const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : (i + delta + list.length) % list.length;
+    const tab = focused()?.tab;
+    let at = this.entries.findIndex((e) => e.active);
+    if (at < 0) at = this.entries.findIndex((e) => e.tab === tab);
+    const places = list.map((e) => this.entries.indexOf(e));
+    const after = places.findIndex((p) => p > at);
+    const before = places.map((p, i) => [p, i]).filter(([p]) => p < at).at(-1)?.[1];
+    const next = at < 0 ? (delta > 0 ? 0 : list.length - 1)
+      : delta > 0 ? (after < 0 ? 0 : after)
+      : before ?? list.length - 1;
     list[next].go();
   }
 
-  // The rows the list shows, in order: { active, tab, go }.
+  // The rows the list shows, in order: { active, tab, go }, and for a session
+  // also { address, space, peek }.
   listEntries(trees) {
     const focusedTab = focused()?.tab;
     return trees.flatMap((nodes) => this.visible(nodes).map(({ a, kids, tab, pane }) => tab
@@ -193,6 +189,9 @@ export default class Workbench extends View {
       : {
         active: a.focused || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => k.focused)),
         tab: a.tab,
+        address: a.address,
+        space: a.space,
+        peek: Boolean(a.peek),
         go: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
       }));
   }
@@ -348,6 +347,7 @@ export default class Workbench extends View {
     const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs));
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => n.a && !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
+    this.tabs.upkeep(this.sessionEntries());
     if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes).filter((n) => !n.a?.peek)));
 
     const target = this.target();

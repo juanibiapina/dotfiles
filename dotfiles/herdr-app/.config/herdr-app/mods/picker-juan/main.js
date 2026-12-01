@@ -101,7 +101,7 @@ export default class Picker extends View {
     if (!r) return;
     this.close();
     if (r.kind === "ctx") run("tab.select", { id: r.ctx.id });
-    else if (r.kind === "new") run("tabs-juan.new-tab");
+    else if (r.kind === "new") run("workbench.new-tab");
     else if (r.kind === "space") run("space.new", r.machine ? { machine: r.machine } : {});
   }
 
