@@ -109,8 +109,7 @@ export default class Notes extends View {
   render(cx) {
     const t = theme();
     const space = this.space();
-    // Snoozed sessions (dev herdr snooze) stay out.
-    const list = space ? family(agents().filter((a) => a.space === space.id && !a.labels?.["juan.snooze"]).sort(byUrgency)) : [];
+    const list = space ? family(agents().filter((a) => a.space === space.id).sort(byUrgency)) : [];
 
     const needs = list.filter(({ a }) => a.status === "blocked").length;
     if (shared("notes.needs") !== needs) setShared("notes.needs", needs);

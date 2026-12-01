@@ -4,7 +4,7 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
-import { find, isFactory, snoozedSet, sortedSpaces, local, byName } from "./lists.js";
+import { find, isFactory, sortedSpaces, byName } from "./lists.js";
 import { Sessions } from "./sessions.js";
 import { Companions, isCompanion } from "./companions.js";
 import { groupSessions, sessionDirs } from "./repos.js";
@@ -324,11 +324,9 @@ export default class Workbench extends View {
 
   render(cx) {
     const t = theme();
-    const snoozedIds = snoozedSet();
-    const sorted = sortedSpaces(snoozedIds);
+    const sorted = sortedSpaces();
     const all = agents();
-    const list = sorted.flatMap((s) => all.filter((a) => a.space === s.id && !snoozedIds.has(a.address)));
-    const snoozed = all.filter((a) => snoozedIds.has(a.address));
+    const list = sorted.flatMap((s) => all.filter((a) => a.space === s.id));
     this.live = terminals().filter((k) => k.state === "live");
     this.parents = new Map(this.live.filter((k) => k.parent).map((k) => [k.address, k.parent]));
     // Spaces with their tabs without agents and their unlabelled sessions, and a
@@ -359,10 +357,10 @@ export default class Workbench extends View {
     const system = target ? this.systems[target.machine ?? ""]?.value : null;
     const top = this.jobs(t, snap);
     const bottom = [this.repo(t, snap), this.system(t, system), this.usage(t)].filter(Boolean);
-    // The sessions' height comes from their fixed rows: 24 px a group's header or the
-    // Snoozed heading, 28 px a shown tab or agent, plus the list's 6 px top and 8 px bottom padding.
+    // The sessions' height comes from their fixed rows: 24 px a group's header,
+    // 28 px a shown tab or agent, plus the list's 6 px top and 8 px bottom padding.
     const shownRows = trees.reduce((n, nodes) => n + this.visible(nodes).length, 0);
-    const sessionsHeight = 6 + 24 * groups.length + 28 * shownRows + (snoozed.length ? 24 + 28 * snoozed.length : 0) + 8;
+    const sessionsHeight = 6 + 24 * groups.length + 28 * shownRows + 8;
     // Sessions always take their full height. Everything below them (jobs,
     // then GitButler, system and usage) scrolls as one area in the room left.
     // The area is absolute inside a sized box, since overflow_y_scrollbar()
@@ -371,7 +369,7 @@ export default class Workbench extends View {
     // top margin keeps it at the bottom when everything fits.
     return v_flex().size_full().min_h(0).overflow_hidden().bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
       .child(v_flex().id("wb-sessions").flex_none().h(sessionsHeight).px(8).pb(8)
-        .child(this.sessions(t, groups, trees, snoozed, reports)))
+        .child(this.sessions(t, groups, trees, reports)))
       .child(div().flex_1().min_h(0).relative()
         .child(v_flex().id("wb-below").absolute().inset_0().overflow_y_scroll()
           .child(v_flex().flex_none().min_h_full()
@@ -436,7 +434,7 @@ export default class Workbench extends View {
   // A space's agents as a tree, depth first, with their child sessions under
   // them: a listed agent whose parent is listed too, and live sub-agents other than companions
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
-  // every agent with a pane, so a snoozed one isn't drawn twice).
+  // every agent with a pane).
   // Top-level sessions go by name, then a space's tabs without agents (tabs) in tab order.
   // Each node: { a, depth, kids (all descendants) }, or a tab's
   // { tab, pane, program, depth: 0, kids: [] }.
@@ -490,34 +488,11 @@ export default class Workbench extends View {
 
   // Every space with sessions, by name, with its agents under it, then every
   // declared repo with the sessions working on it, child sessions folded under
-  // their parent. Clicking a space's name shows that space. Snoozed sessions
-  // come last, dim, under their own heading.
-  sessions(t, groups, trees, snoozed, reports) {
+  // their parent. Clicking a space's name shows that space.
+  sessions(t, groups, trees, reports) {
     return v_flex().pt(6).children(groups.flatMap((g, i) => (g.kind === "space"
       ? this.space(t, g.space, trees[i], reports)
-      : this.repoGroup(t, g, trees[i], reports))))
-      .when(snoozed.length > 0, (el) => el.children(this.snoozed(t, snoozed, reports)));
-  }
-
-  // Clicking a snoozed session wakes it (dev herdr wake, on its machine) and shows it.
-  snoozed(t, snoozed, reports) {
-    const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
-    return [
-      h_flex().id("sp-snoozed").px(8).pt(4).h(24).flex_none().items_center().text_size(11).text_color(t.dim).child("Snoozed"),
-      ...snoozed.map((a) => {
-        const machine = machineOf.get(a.space) ?? null;
-        return div().opacity(0.6).child(this.row(t, `zz-${a.address}`, {
-          height: 28,
-          icon: programIcon(a.program, t.muted),
-          text: agentName(a, reports),
-          color: t.muted,
-          tail: div().flex_none().text_size(11).text_color(t.dim).child([a.space_name, machine].filter(Boolean).join(" · ")),
-          onClick: () => exec("dev", ["herdr", "wake", local(a.address)], { on: machine })
-            .catch(() => {})
-            .then(() => run("pane.focus", { pane: a.pane })),
-        }));
-      }),
-    ];
+      : this.repoGroup(t, g, trees[i], reports))));
   }
 
   space(t, s, nodes, reports) {

@@ -5,8 +5,8 @@ import { div, h_flex, v_flex, icon, input } from "herdr-ui";
 import { run, shared, openOverlay, closeOverlay, notify, props } from "herdr";
 import { items, loadInbox, loadMe, loadWork, markDone, markRead, unsubscribe, target, webUrl, errorText, failed } from "./api.js";
 import { ago, avatar, chip, spinner, sheetRow } from "./ui.js";
-import { listSessions, send, goTo, spaceFor } from "./sessions.js";
-import { linkIndex, labelKey, presets } from "./routing.js";
+import { listSessions, goTo, spaceFor } from "./sessions.js";
+import { linkIndex, labelKey } from "./routing.js";
 
 export const open = (p, title) => run("screen.open", { mod: "github", props: p, title }).catch(failed);
 
@@ -71,7 +71,6 @@ function noteLook(t, n) {
 // Desktop also moves merged or closed PRs out of Review requested and bot
 // threads into CI, from each thread it loads; the phone loads none up front.
 const SECTIONS = [
-  ["snoozed", "Snoozed sessions"],
   ["review", "Review requested"],
   ["mention", "Mentioned"],
   ["yours", "Yours"],
@@ -79,11 +78,7 @@ const SECTIONS = [
   ["other", "CI, releases & bots"],
 ];
 
-// A thread that changed after its session was snoozed (dev herdr snooze sets
-// juan.snooze=<time>) waits on Juan first.
-function sectionOf(n, link) {
-  const since = link?.labels?.["juan.snooze"];
-  if (since && Date.parse(n.updated_at) > Date.parse(since)) return "snoozed";
+function sectionOf(n) {
   if (n.reason === "review_requested") return "review";
   if (["mention", "team_mention", "assign"].includes(n.reason)) return "mention";
   if (n.reason === "author") return "yours";
@@ -114,26 +109,12 @@ function linkOf(links, n) {
   return key ? links.get(key)?.[0]?.session ?? null : null;
 }
 
-// Wakes the notification's snoozed session and sends it the New activity
-// message, like y in the desktop inbox, and marks the notification read.
-function wakeAndSend(n, link) {
-  const r = noteRoute(n);
-  const subject = { notification: r.notification, repo: r.target.repo, number: r.target.number, kind: r.kind, url: r.url, title: r.title, reason: r.reason, failing: r.failing };
-  const text = presets(subject, { linkedAt: link.labels[labelKey(subject)] })[0].text;
-  markRead(n);
-  send(link, text, subject)
-    .then(() => notify({ title: `Woke ${link.name}` }))
-    .catch((e) => notify({ title: "Could not wake it", body: errorText(e), level: "error" }));
-}
-
 function noteRow(t, n, link) {
   const look = noteLook(t, n);
-  const snoozed = Boolean(link?.labels?.["juan.snooze"]);
   return h_flex().id(n.id).min_h(68).pl(10).pr(16).py(10).gap(10).items_center()
     .on_click(() => openNote(n))
     .on_long_press(() => openOverlay({ mod: "github", kind: "sheet", props: { sheet: "item", item: n } }))
     .swipe("right", { label: "Done", color: t.done, action: () => markDone([n]) })
-    .when(snoozed, (el) => el.swipe("left", { label: "Wake", color: t.accent, action: () => wakeAndSend(n, link) }))
     .child(div().size(8).rounded_full().bg(n.unread ? t.accent : t.background))
     .child(h_flex().size(34).flex_none().rounded_full().bg(look.color + "1f").items_center().justify_center()
       .child(icon(look.icon).size(18).text_color(n.unread ? look.color : t.dim)))
@@ -141,7 +122,7 @@ function noteRow(t, n, link) {
       .child(div().truncate().text_size(12).text_color(t.muted).child(`${n.repo}${number(n)}`))
       .child(div().line_clamp(2).text_size(15).text_color(n.unread ? t.foreground : t.muted).when(n.unread, (e) => e.font_semibold()).child(n.title))
       .child(h_flex().gap(8).items_center().child(div().flex_none().text_size(12).text_color(n.reason === "review_requested" || n.reason === "mention" ? t.working : t.dim).child(REASON[n.reason] ?? n.reason.replace(/_/g, " ")))
-        .when(Boolean(link), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(snoozed ? t.dim : t[link.status] ?? t.muted).child(`→ ${link.name}${snoozed ? " · snoozed" : ""}`)))))
+        .when(Boolean(link), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t[link.status] ?? t.muted).child(`→ ${link.name}`)))))
     .child(div().self_start().pt(2).text_size(12).text_color(t.dim).child(ago(n.updated_at)));
 }
 
@@ -243,7 +224,7 @@ export const inbox = {
     for (const n of all ?? []) {
       const link = linkOf(links, n);
       if (q && !fuzzy(`${n.repo} ${n.title} ${REASON[n.reason] ?? n.reason} ${n.type}`, q)) continue;
-      groups.find((g) => g.key === sectionOf(n, link)).list.push({ n, link });
+      groups.find((g) => g.key === sectionOf(n)).list.push({ n, link });
     }
     const shown = groups.filter((g) => g.list.length);
     const matched = shown.reduce((k, g) => k + g.list.length, 0);
@@ -258,7 +239,7 @@ export const inbox = {
     for (const g of shown) {
       const asking = v.confirm === g.key;
       rows.push(h_flex().id(`s-${g.key}`).pl(16).pr(8).pt(14).pb(2).gap(8).items_center()
-        .child(div().text_size(12).font_bold().text_color(g.key === "snoozed" ? t.accent : t.dim).child(g.label.toUpperCase()))
+        .child(div().text_size(12).font_bold().text_color(t.dim).child(g.label.toUpperCase()))
         .child(div().flex_1().text_size(12).text_color(t.dim).child(String(g.list.length)))
         .child(h_flex().id("done-all").h(32).px(10).rounded(8).items_center().when(asking, (el) => el.bg(t.done + "22"))
           .on_click((_e, cx) => inbox.doneAll(v, cx, { ...g, list: g.list.map((x) => x.n) }))
@@ -315,11 +296,10 @@ export const itemSheet = {
       .child(v_flex().px(14).pb(10).gap(4)
         .child(div().text_size(12).text_color(t.muted).child(`${n.repo}${number(n)}`))
         .child(div().line_clamp(3).text_size(17).font_bold().text_color(t.foreground).child(n.title)))
-      .when(Boolean(link?.labels?.["juan.snooze"]), (el) => el.child(act("wake", "Wake and send", () => wakeAndSend(n, link), { icon: "alarm-outline", color: t.accent, detail: `Bring back ${link.name} with this activity` })))
       .when(Boolean(tg), (el) => el.child(act("open", "Open", () => openNote(n), { icon: "open-outline" })))
       .child(act("route", "Send to a session", () => sendTo(noteRoute(n)), { icon: "sparkles-outline", color: t.accent, detail: "A running agent, or a new one" }))
       .when(Boolean(link), (el) => el.child(act("session", `Go to ${link.name}`, () => goTo(link).catch((e) => notify({ title: "Could not go there", body: errorText(e), level: "error" })),
-        { icon: "arrow-forward-circle-outline", detail: link.labels["juan.snooze"] ? "Wakes it first" : [link.space, link.machine].filter(Boolean).join(" · ") })))
+        { icon: "arrow-forward-circle-outline", detail: [link.space, link.machine].filter(Boolean).join(" · ") })))
       .when(Boolean(space), (el) => el.child(act("space", `Go to ${space.name}`, () => run("screen.open", { mod: "space", props: { space: space.id }, title: space.name }),
         { icon: "albums-outline", detail: "The repo's space" })))
       .when(Boolean(num), (el) => el.child(act("labels", "Labels", () => openOverlay({ mod: "github", kind: "sheet", props: { sheet: "labels", target: { repo: n.repo, number: num }, title: n.title } }), { icon: "pricetag-outline" })))

@@ -90,7 +90,6 @@ const copyLink = (id) => gmail.webUrl(id).then((url) => copy(url, "Gmail link"))
 
 // The one line a session gets: enough to find the mail with gog.
 const prompt = (th) => `Check the email "${th.subject || "(no subject)"}" from ${sender(th.from)}: gog gmail thread get ${th.id}`;
-const hcId = (a) => a.address.split("/").pop();
 
 // Every running agent, as the Spaces list orders them: by machine (the
 // definition machine first), then sessions in their space, then sessions
@@ -108,12 +107,7 @@ function sessions() {
       || (x.repo ?? x.a.space_name ?? "").localeCompare(y.repo ?? y.a.space_name ?? "") || x.title.localeCompare(y.title));
 }
 
-// A snoozed session wakes first, as desktop's picker does.
 async function deliver(a, text) {
-  if (a.labels?.["juan.snooze"]) {
-    const r = await exec("dev", ["herdr", "wake", hcId(a)], { on: a.machine });
-    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "dev herdr wake failed");
-  }
   await run("terminal.send", { terminal: a.address, text });
   await run("terminal.show", { terminal: a.address });
 }
@@ -528,9 +522,8 @@ const routeSheet = {
       f().then(() => notify({ title, level: "success" })).catch((e) => notify({ title: "Could not send it", body: errorText(e), level: "error" }));
     };
     const rows = sessions().filter((s) => !q || `${s.title} ${s.where}`.toLowerCase().includes(q)).map(({ a, title, where }) => {
-      const snoozed = Boolean(a.labels?.["juan.snooze"]);
       return sheetRow(t, a.address, title, {
-        icon: "ellipse", color: snoozed ? t.dim : t[a.status] ?? t.muted, detail: `${where}${snoozed ? " · snoozed" : ""}`,
+        icon: "ellipse", color: t[a.status] ?? t.muted, detail: where,
         action: a.status === "blocked"
           ? (_e, cx) => { v.error = `${title} needs you first. Answer it, then send.`; cx.notify(); }
           : go(() => deliver(a, text), `Sent to ${title}`),

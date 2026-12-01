@@ -1,6 +1,6 @@
 // A session picker that looks like the workbench sidebar: every space with its
 // sessions (including the notes space on mini, which the sidebar hides), then
-// every declared repo with its sessions (repos.js), in the sidebar's order and with its rows, then snoozed sessions,
+// every declared repo with its sessions (repos.js), in the sidebar's order and with its rows,
 // then ways to start a new session; and currentSession(), the session p sends
 // to without a picker. j/k move, ↵ picks, / opens a search box
 // that fuzzy filters the rows; while it has the keyboard the arrows, ⌃n/⌃p and
@@ -19,16 +19,10 @@ import { declaredRepos, groupSessions } from "./repos.js";
 
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
-// `dev herdr snooze` labels a snoozed session juan.snooze=<its waiter>.
-const snoozedSet = () => new Set(terminals().filter((k) => k.labels?.["juan.snooze"]).map((k) => k.address));
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 
-function sortedSpaces(all, snoozed) {
-  const allSnoozed = (s) => {
-    const members = all.filter((a) => a.space === s.id);
-    return members.length > 0 && members.every((a) => snoozed.has(a.address));
-  };
-  return spaces().filter((s) => s.active || (!isFactory(s) && !allSnoozed(s))).sort((a, b) =>
+function sortedSpaces() {
+  return spaces().filter((s) => s.active || !isFactory(s)).sort((a, b) =>
     (a.machine !== null) - (b.machine !== null) || byName(a.machine, b.machine) ||
     isFactory(a) - isFactory(b) || byName(a.name, b.name));
 }
@@ -99,25 +93,18 @@ export function pickerKey(search, k) {
 // match it, and the starts whose title or detail do.
 export function pickerRows(starts = [], query = "") {
   const all = agents();
-  const snoozed = snoozedSet();
   const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
   const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
-  const session = (a, extra = {}) => ({ kind: "session", agent: a, name: agentName(a, reports), machine: machineOf.get(a.space) ?? null, ...extra });
+  const session = (a) => ({ kind: "session", agent: a, name: agentName(a, reports), machine: machineOf.get(a.space) ?? null });
   const spaceOf = new Map(spaces().map((s) => [s.id, s]));
   const labelsOf = new Map(terminals().map((k) => [k.address, k.labels]));
   const hit = (a) => !query || fuzzy([agentName(a, reports), spaceOf.get(a.space)?.name ?? a.space_name, machineOf.get(a.space), ...declaredRepos(labelsOf.get(a.address))].filter(Boolean).join(" "), query);
   const rows = [];
-  const awake = all.filter((a) => !snoozed.has(a.address));
-  for (const g of groupSessions(sortedSpaces(all, snoozed), awake, terminals(), machineOf)) {
-    const members = g.agents.filter(hit);
+  for (const g of groupSessions(sortedSpaces(), all, terminals(), machineOf)) {
+    const members = g.agents.filter(hit).sort((a, b) => byName(agentName(a, reports), agentName(b, reports)));
     if (!members.length) continue;
     rows.push(g.kind === "space" ? { kind: "space", space: g.space } : { kind: "repo", repo: g.repo, machine: g.machine });
     for (const a of members) rows.push(session(a));
-  }
-  const asleep = all.filter((a) => snoozed.has(a.address) && hit(a));
-  if (asleep.length) {
-    rows.push({ kind: "heading", text: "Snoozed" });
-    for (const a of asleep) rows.push(session(a, { snoozed: true }));
   }
   const fresh = starts.filter((s) => !query || fuzzy(`${s.title} ${s.detail ?? ""}`, query));
   if (fresh.length) {
@@ -140,7 +127,7 @@ export function currentSession() {
   if (!a) return null;
   const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
   const machine = spaces().find((s) => s.id === a.space)?.machine ?? null;
-  return { kind: "session", agent: a, name: agentName(a, reports), machine, snoozed: snoozedSet().has(a.address) };
+  return { kind: "session", agent: a, name: agentName(a, reports), machine };
 }
 
 const pickable = (row) => row?.kind === "session" || row?.kind === "start";
@@ -157,14 +144,9 @@ export function move(rows, at, delta) {
   return at;
 }
 
-// Hands text to a session's agent. A snoozed one wakes first (dev herdr wake, on its machine).
+// Hands text to a session's agent.
 export async function deliver(row, text) {
-  const a = row.agent;
-  if (row.snoozed) {
-    const r = await exec("dev", ["herdr", "wake", a.address.split("/").pop()], { on: row.machine });
-    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "dev herdr wake failed");
-  }
-  const r = await exec("hc", ["send", a.address, text]);
+  const r = await exec("hc", ["send", row.agent.address, text]);
   if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "hc send failed");
 }
 
@@ -214,13 +196,11 @@ export function renderRows(t, rows, at, { onPick, note } = {}) {
     }
     const a = r.agent;
     const word = note?.(r);
-    const row = base
-      .child(programIcon(a.program, 14, r.snoozed ? t.dim : t.muted) ?? div().w(14).flex_none())
-      .child(div().flex_1().min_w(0).truncate().text_color(r.snoozed ? t.muted : t.foreground).child(r.name))
+    return base
+      .child(programIcon(a.program, 14, t.muted) ?? div().w(14).flex_none())
+      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(r.name))
       .when(Boolean(word), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child(word)))
-      .when(r.snoozed, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child([a.space_name, r.machine].filter(Boolean).join(" · "))))
       .child(status(t, a.status));
-    return r.snoozed ? div().opacity(0.6).child(row) : row;
   });
 }
 
