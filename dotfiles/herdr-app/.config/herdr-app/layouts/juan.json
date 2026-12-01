@@ -43,57 +43,24 @@
       "type": "column",
       "children": [
         {
-          "id": "work-body",
-          "type": "row",
-          "children": [
-            {
-              "id": "main",
-              "type": "block",
-              "content": {
-                "tab": "active",
-                "pane": {
-                  "background": "background",
-                  "border": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "focus": {
-                    "width": 1,
-                    "color": "accent"
-                  },
-                  "radius": 10,
-                  "gap": 8
-                }
-              }
-            },
-            {
-              "id": "panel",
-              "type": "column",
-              "children": [
-                {
-                  "id": "panel-body",
-                  "type": "stack",
-                  "children": [
-                    {
-                      "id": "files",
-                      "type": "block",
-                      "content": {
-                        "mod": "files"
-                      }
-                    }
-                  ],
-                  "active": "files"
-                }
-              ],
-              "size": {
-                "px": 368
+          "id": "main",
+          "type": "block",
+          "content": {
+            "tab": "active",
+            "pane": {
+              "background": "background",
+              "border": {
+                "width": 1,
+                "color": "border"
               },
-              "min": 280,
-              "max": 900,
-              "hidden": true
+              "focus": {
+                "width": 1,
+                "color": "accent"
+              },
+              "radius": 10,
+              "gap": 8
             }
-          ],
-          "gap": 8
+          }
         }
       ],
       "resizable": false

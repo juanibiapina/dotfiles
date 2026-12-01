@@ -1,6 +1,6 @@
 // Juan's Spaces, as the app looked before the definition, in the order of
-// desktop's workbench Sessions list: every space with agents, under it (most urgent
-// first, sub-agents under their parent), by machine (the definition machine
+// desktop's workbench Sessions list: every space with agents, under it (by
+// name, sub-agents under their parent), by machine (the definition machine
 // first), leaving out factory spaces, with a group per repo that sessions
 // declared (repos.js) sorted among them by name, and a round + that starts pi in the home space
 // (home.js) on a machine you pick. Every new session is pi. Below them, the
@@ -85,7 +85,7 @@ function grouped() {
     .filter((s) => !isNotes(s) && !isFactory(s))
     .sort((a, b) => first(a.machine) - first(b.machine) || byName(a.machine, b.machine) || byName(a.name, b.name));
   const machineOf = new Map(spaces().map((s) => [s.id, s.machine]));
-  const groups = groupSessions(sorted, [...all].sort(byUrgency), terminals(), machineOf)
+  const groups = groupSessions(sorted, [...all].sort((a, b) => byName(title(a), title(b))), terminals(), machineOf)
     .filter((g) => g.agents.length > 0)
     .map((g) => ({ ...g, agents: family(g.agents) }));
   const machine = (g) => (g.kind === "space" ? g.space.machine : g.machine);

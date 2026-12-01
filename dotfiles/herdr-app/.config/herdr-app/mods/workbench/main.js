@@ -5,7 +5,7 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
 import { find, isFactory, snoozedSet, sortedSpaces, local, byName } from "./lists.js";
-import { Tabs } from "./tabs.js";
+import { Sessions } from "./sessions.js";
 import { Companions, isCompanion } from "./companions.js";
 import { groupSessions, sessionDirs } from "./repos.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
@@ -105,9 +105,9 @@ function mergeSameName(groups) {
 const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // The whole sidebar: every space with its tabs, then the focused session's
-// jobs, then GitButler, system and usage at the bottom. It also runs the tab
-// and space keys (tabs.js), since Herdr sends commands only to shown mods and
-// the sidebar always shows: cmd-b narrows it instead of hiding it. snapshot.js
+// jobs, then GitButler, system and usage at the bottom. It also runs the
+// session keys (sessions.js), since Herdr sends commands only to shown mods and
+// the sidebar always shows: ctrl-space B narrows it instead of hiding it. snapshot.js
 // gathers jobs and system from the active space's machine, refreshWorkspace
 // asks it for GitButler's state, and usage.js fetches usage on this Mac.
 export default class Workbench extends View {
@@ -138,7 +138,7 @@ export default class Workbench extends View {
     this.live = [];
     // The list's rows at the last render, for the step keys.
     this.entries = [];
-    this.tabs = new Tabs();
+    this.upkeep = new Sessions();
     this.companions = new Companions();
     cx.spawn(async () => {
       for (;;) {
@@ -149,7 +149,7 @@ export default class Workbench extends View {
         else if (["nvim", "deltoids", "shell"].includes(command)) this.companions.toggle(command);
         else if (command === "show-nvim") this.companions.show("nvim");
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
-        else this.tabs.command(command);
+        else this.upkeep.command(command);
       }
     });
     cx.timer.every(POLL, (cx) => {
@@ -158,11 +158,6 @@ export default class Workbench extends View {
       this.refreshUsage(cx);
     });
     this.refreshUsage(cx);
-  }
-
-  // The sessions among the list's rows.
-  sessionEntries() {
-    return this.entries.filter((e) => e.address && !e.peek);
   }
 
   // Go to the next or previous row of the list, tabs and sessions alike,
@@ -184,7 +179,7 @@ export default class Workbench extends View {
   }
 
   // The rows the list shows, in order: { active, tab, go }, and for a session
-  // also { address, space, peek, depth }.
+  // also { address, depth }.
   listEntries(trees) {
     const focusedTab = focused()?.tab;
     return trees.flatMap((nodes) => this.visible(nodes).map(({ a, depth, kids, tab, pane }) => tab
@@ -193,8 +188,6 @@ export default class Workbench extends View {
         active: a.focused || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => k.focused)),
         tab: a.tab,
         address: a.address,
-        space: a.space,
-        peek: Boolean(a.peek),
         depth,
         go: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
       }));
@@ -352,7 +345,7 @@ export default class Workbench extends View {
     const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs, reports));
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => n.a && !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
-    this.tabs.upkeep(this.sessionEntries());
+    this.upkeep.upkeep();
     if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes).filter((n) => !n.a?.peek)));
 
     const target = this.target();
