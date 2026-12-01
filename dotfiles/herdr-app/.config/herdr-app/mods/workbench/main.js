@@ -1,6 +1,6 @@
-import { View, div, svg } from "gpui-kit";
+import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar } from "gpui-base";
-import { agents, terminals, spaces, focused, run, exec, theme, layout, setAgentOrder, shared, setShared } from "herdr";
+import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, setAgentOrder, shared, setShared, nextCommand } from "herdr";
 
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
@@ -95,6 +95,35 @@ function level(t, percent, high = 60, critical = 80) {
   return t.ansi2;
 }
 
+// A program's icon as the tab bar draws it: a one-color glyph in the text's color, else the picture.
+const programIcon = (program, color) => !program?.icon ? null
+  : program.tint ? svg(program.icon).size(13).flex_none().text_color(color) : image(program.icon).size(13).flex_none();
+
+// The tabs of a space without an agent (an editor, deltoids, gob, a shell),
+// each with the program of its first pane, as the tab bar shows it.
+function plainTabs(space, all, paneList) {
+  const withAgent = new Set(all.map((a) => a.tab));
+  return space.tabs.filter((c) => !withAgent.has(c.id)).map((c) => {
+    const first = paneList.find((p) => p.tab === c.id);
+    return { tab: c, space: space.id, pane: first, program: first?.program ?? null };
+  });
+}
+
+// A space and the repo group of the same name on its machine are one group:
+// the space's tabs and sessions, then the repo's sessions. groupSessions
+// sorts them next to each other, so the sessions keep their order.
+function mergeSameName(groups) {
+  const out = [];
+  for (const g of groups) {
+    const prev = out.at(-1);
+    if (g.kind === "repo" && prev?.kind === "space" && (prev.space.machine ?? null) === g.machine &&
+        prev.space.name === g.repo.split("/").pop()) {
+      out[out.length - 1] = { ...prev, agents: [...prev.agents, ...g.agents] };
+    } else out.push(g);
+  }
+  return out;
+}
+
 const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // The whole sidebar: every space with its agents, then the focused session's
@@ -127,12 +156,45 @@ export default class Workbench extends View {
     this.expanded = new Set();
     this.parents = new Map();
     this.live = [];
+    // The list's rows at the last render, for entry-next and entry-prev.
+    this.entries = [];
+    cx.spawn(async () => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "entry-next") this.stepEntry(1);
+        else if (command === "entry-prev") this.stepEntry(-1);
+      }
+    });
     cx.timer.every(POLL, (cx) => {
       this.refresh(cx);
       this.refreshWorkspace(cx);
       this.refreshUsage(cx);
     });
     this.refreshUsage(cx);
+  }
+
+  // Go to the next or previous row of the list, tabs and sessions alike,
+  // wrapping. From a pane no row stands for, start at its tab's first session.
+  stepEntry(delta) {
+    const list = this.entries;
+    if (!list.length) return;
+    const f = focused();
+    let i = list.findIndex((e) => e.active);
+    if (i < 0) i = list.findIndex((e) => e.tab === f?.tab);
+    const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : (i + delta + list.length) % list.length;
+    list[next].go();
+  }
+
+  // The rows the list shows, in order: { active, tab, go }.
+  listEntries(trees) {
+    const focusedTab = focused()?.tab;
+    return trees.flatMap((nodes) => this.visible(nodes).map(({ a, kids, tab, pane }) => tab
+      ? { active: tab.id === focusedTab, tab: tab.id, go: () => pane && run("pane.focus", { pane: pane.pane }) }
+      : {
+        active: a.focused || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => k.focused)),
+        tab: a.tab,
+        go: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
+      }));
   }
 
   refreshUsage(cx) {
@@ -273,16 +335,20 @@ export default class Workbench extends View {
     const snoozed = all.filter((a) => snoozedIds.has(a.address));
     this.live = terminals().filter((k) => k.state === "live");
     this.parents = new Map(this.live.filter((k) => k.parent).map((k) => [k.address, k.parent]));
-    // Spaces with their unlabelled sessions and a group per declared repo, together by name (repos.js).
-    // A space without sessions is left out: the home space's sessions usually
-    // declare a repo and move to that repo's group.
+    // Spaces with their tabs without agents and their unlabelled sessions, and a
+    // group per declared repo, together by name (repos.js). A space with nothing
+    // to list is left out: the home space's sessions usually declare a repo and
+    // move to that repo's group.
     const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
-    const groups = groupSessions(sorted, list, terminals(), machineOf)
-      .filter((g) => g.agents.length > 0);
+    const paneList = panes();
+    const groups = mergeSameName(groupSessions(sorted, list, terminals(), machineOf))
+      .map((g) => ({ ...g, tabs: g.kind === "space" ? plainTabs(g.space, all, paneList) : [] }))
+      .filter((g) => g.agents.length + g.tabs.length > 0);
     const paned = new Set(all.map((a) => a.address));
-    const trees = groups.map((g) => this.tree(g.agents, paned));
-    setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => !n.a.peek).map((n) => n.a.address)));
-    if (narrow()) return this.narrowList(t, groups.flatMap((g) => g.agents));
+    const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs));
+    setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => n.a && !n.a.peek).map((n) => n.a.address)));
+    this.entries = this.listEntries(trees);
+    if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes).filter((n) => !n.a?.peek)));
 
     const target = this.target();
     const key = JSON.stringify(target);
@@ -296,7 +362,7 @@ export default class Workbench extends View {
     const top = this.jobs(t, snap);
     const bottom = [this.repo(t, snap), this.system(t, system), this.usage(t)].filter(Boolean);
     // The sessions' height comes from their fixed rows: 24 px a group's header or the
-    // Snoozed heading, 28 px a shown agent, plus the list's 6 px top and 8 px bottom padding.
+    // Snoozed heading, 28 px a shown tab or agent, plus the list's 6 px top and 8 px bottom padding.
     const shownRows = trees.reduce((n, nodes) => n + this.visible(nodes).length, 0);
     const sessionsHeight = 6 + 24 * groups.length + 28 * shownRows + (snoozed.length ? 24 + 28 * snoozed.length : 0) + 8;
     // Sessions always take their full height. Everything below them (jobs,
@@ -318,13 +384,21 @@ export default class Workbench extends View {
         .child(Scrollbar.vertical("wb-below").absolute().inset_0()));
   }
 
-  narrowList(t, list) {
+  // Each tab's icon and each session's status, in the list's order.
+  narrowList(t, nodes) {
+    const tab = focused()?.tab;
     return v_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pt(8).gap(2).items_center()
-      .children(list.map((a) => h_flex().id(`ag-${a.address}`).h(26).w_full().items_center().justify_center()
-        .when(a.focused, (el) => el.bg(t.selected))
-        .hover((s) => s.bg(t.hover))
-        .on_click(() => run("pane.focus", { pane: a.pane }))
-        .child(this.status(t, a.status))));
+      .children(nodes.map(({ a, tab: c, pane, program }) => c
+        ? h_flex().id(`tb-${c.id}`).h(26).w_full().items_center().justify_center()
+          .when(c.id === tab, (el) => el.bg(t.selected))
+          .hover((s) => s.bg(t.hover))
+          .when(Boolean(pane), (el) => el.on_click(() => run("pane.focus", { pane: pane.pane })))
+          .child(programIcon(program, t.muted) ?? div().size(7).rounded(4).bg(t.dim))
+        : h_flex().id(`ag-${a.address}`).h(26).w_full().items_center().justify_center()
+          .when(a.focused, (el) => el.bg(t.selected))
+          .hover((s) => s.bg(t.hover))
+          .on_click(() => run("pane.focus", { pane: a.pane }))
+          .child(this.status(t, a.status))));
   }
 
   heading(t, text, extra) {
@@ -340,10 +414,11 @@ export default class Workbench extends View {
     return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
   }
 
-  row(t, id, { text, color, tail, onClick, height = 26, active = false }) {
+  row(t, id, { text, color, icon, tail, onClick, height = 26, active = false }) {
     return h_flex().id(id).h(height).px(8).gap(8).flex_none().rounded(7).items_center().text_size(12.5)
       .when(active, (el) => el.bg(t.selected))
       .when(Boolean(onClick), (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click(onClick))
+      .when(Boolean(icon), (el) => el.child(icon))
       .child(div().flex_1().min_w(0).truncate().text_color(color ?? t.foreground).child(text))
       .when(Boolean(tail), (el) => el.child(tail));
   }
@@ -364,8 +439,10 @@ export default class Workbench extends View {
   // them: a listed agent whose parent is listed too, and live sub-agents
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
   // every agent with a pane, so a snoozed one isn't drawn twice).
-  // Each node: { a, depth, kids (all descendants) }.
-  tree(members, paned) {
+  // A space's tabs without agents (tabs) go between its agents in tab order.
+  // Each node: { a, depth, kids (all descendants) }, or a tab's
+  // { tab, pane, program, depth: 0, kids: [] }.
+  tree(members, paned, tabs = []) {
     const listed = new Set(members.map((a) => a.address));
     const kidsOf = (address) => [
       ...members.filter((k) => this.parents.get(k.address) === address),
@@ -382,16 +459,27 @@ export default class Workbench extends View {
       const below = kidsOf(a.address).flatMap((k) => walk(k, depth + 1));
       return [{ a, depth, kids: below.map((n) => n.a) }, ...below];
     };
-    return members.filter((a) => !listed.has(this.parents.get(a.address))).flatMap((a) => walk(a, 0));
+    const chunks = members.filter((a) => !listed.has(this.parents.get(a.address))).map((a) => walk(a, 0));
+    // Agents come in tab order within a space: a tab goes before the first of
+    // its space's agents in a later tab, else after its space's last one.
+    const space = ([n]) => n.a?.space ?? n.space;
+    const index = ([n]) => n.a?.tab_index ?? n.tab.index;
+    for (const c of tabs) {
+      const own = chunks.map((n, i) => [n, i]).filter(([n]) => space(n) === c.space);
+      const later = own.find(([n]) => index(n) > c.tab.index);
+      const at = later ? later[1] : own.length ? own.at(-1)[1] + 1 : 0;
+      chunks.splice(at, 0, [{ ...c, depth: 0, kids: [] }]);
+    }
+    return chunks.flat();
   }
 
   // The nodes a fold leaves showing: an agent's descendants show only while it is expanded.
   visible(nodes) {
     const hidden = new Set();
     for (const n of nodes) {
-      if (hidden.has(n.a.address) || !this.expanded.has(n.a.address)) n.kids.forEach((k) => hidden.add(k.address));
+      if (n.a && (hidden.has(n.a.address) || !this.expanded.has(n.a.address))) n.kids.forEach((k) => hidden.add(k.address));
     }
-    return nodes.filter((n) => !hidden.has(n.a.address));
+    return nodes.filter((n) => !n.a || !hidden.has(n.a.address));
   }
 
   // The fold chevron of an agent with child sessions; folded, their count too,
@@ -432,6 +520,7 @@ export default class Workbench extends View {
         const machine = machineOf.get(a.space) ?? null;
         return div().opacity(0.6).child(this.row(t, `zz-${a.address}`, {
           height: 28,
+          icon: programIcon(a.program, t.muted),
           text: agentName(a, reports),
           color: t.muted,
           tail: div().flex_none().text_size(11).text_color(t.dim).child([a.space_name, machine].filter(Boolean).join(" · ")),
@@ -471,15 +560,26 @@ export default class Workbench extends View {
     ];
   }
 
-  // A group's agent rows, child sessions indented under their parent.
+  // A group's rows: tabs without agents, and agents with child sessions
+  // indented under their parent, each with its program's icon.
   members(t, nodes, reports) {
+    const focusedTab = focused()?.tab;
     return [
-      ...this.visible(nodes).map(({ a, depth, kids }) => {
+      ...this.visible(nodes).map(({ a, depth, kids, tab, pane, program }) => {
+        if (tab) return this.row(t, `tb-${tab.id}`, {
+          height: 28,
+          active: tab.id === focusedTab,
+          icon: programIcon(program, t.muted),
+          text: tab.named ? tab.name : program?.name ?? pane?.title ?? "Terminal",
+          color: t.muted,
+          onClick: pane ? () => run("pane.focus", { pane: pane.pane }) : null,
+        });
         const folded = kids.length > 0 && !this.expanded.has(a.address);
         return div().pl(14 * depth).child(this.row(t, `ag-${a.address}`, {
           height: 28,
           // A folded parent stands for its focused child.
           active: a.focused || (folded && kids.some((k) => k.focused)),
+          icon: programIcon(a.program, a.peek ? t.muted : t.foreground),
           text: a.peek ? a.name : agentName(a, reports),
           color: a.peek ? t.muted : undefined,
           tail: kids.length
