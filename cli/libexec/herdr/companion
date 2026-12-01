@@ -28,9 +28,9 @@ session="${args[session]}"
 cwd="${args[cwd]:-$PWD}"
 
 case "$kind" in
-  nvim) program=nvim-server ;;
-  deltoids) program=deltoids ;;
-  shell) program=zsh ;;
+  nvim) program=(nvim-server -c "Neotree focus") ;;
+  deltoids) program=(deltoids) ;;
+  shell) program=(zsh) ;;
   *)
     echo "Unknown companion: $kind (nvim, deltoids or shell)" >&2
     exit 1
@@ -49,5 +49,5 @@ socket="$HOME/.local/state/nvim/sessions/$session.sock"
 mkdir -p "$(dirname "$socket")"
 
 hc run --json --bg --rm --no-notify --parent "$session" "${labels[@]}" --cwd "$cwd" -- \
-  env "NVIM_SERVER_SOCKET=$socket" "JUAN_SESSION=$session" login-exec "$program" |
+  env "NVIM_SERVER_SOCKET=$socket" "JUAN_SESSION=$session" login-exec "${program[@]}" |
   jq -r '.address'
