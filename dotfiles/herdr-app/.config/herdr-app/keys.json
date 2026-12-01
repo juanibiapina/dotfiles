@@ -2,11 +2,7 @@
   "global": {
     "cmd-q": "app.quit",
     "cmd-h": "app.hide",
-    "ctrl-tab": "workbench.tab-next",
-    "ctrl-shift-tab": "workbench.tab-prev",
     "cmd-,": "app.settings",
-    "f2": "tab.rename",
-    "shift-f2": "space.rename",
     "cmd-=": "app.zoom_in",
     "cmd-+": "app.zoom_in",
     "cmd--": "app.zoom_out",

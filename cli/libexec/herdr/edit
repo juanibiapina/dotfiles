@@ -4,11 +4,10 @@
 #
 # Usage: {cmd} <filename>
 #
-# Deltoids and lazygit run this to edit a file. In a pi session's companion
-# (dev herdr companion), the file opens in that session's nvim, which starts
-# first when it isn't running, and Herdr shows it (workbench.show-nvim). Elsewhere
-# it opens in the nvim-server of the current project, as in tmux. On a remote
-# machine, where herdr-app does not exist, only the file opens.
+# Deltoids and lazygit run this to edit a file from a pi session's companion
+# (dev herdr companion): the file opens in that session's nvim, which starts
+# first when it isn't running, and Herdr shows it (workbench.show-nvim). On a
+# remote machine, where herdr-app does not exist, only the file opens.
 
 set -e
 
@@ -19,12 +18,12 @@ if [ -z "$filename" ]; then
   exit 1
 fi
 
-if [ -z "${NVIM_SERVER_SOCKET:-}" ]; then
-  nvim --server "$(dev tmux nvim-socket)" --remote "$filename"
-  exit 0
+if [ -z "${NVIM_SERVER_SOCKET:-}" ] || [ -z "${JUAN_SESSION:-}" ]; then
+  echo "dev herdr edit: run it from a session's deltoids or shell (ctrl-space d or c)" >&2
+  exit 1
 fi
 
-if [ ! -S "$NVIM_SERVER_SOCKET" ] && [ -n "${JUAN_SESSION:-}" ]; then
+if [ ! -S "$NVIM_SERVER_SOCKET" ]; then
   dev herdr companion nvim "$JUAN_SESSION" >/dev/null
   for _ in $(seq 50); do
     [ -S "$NVIM_SERVER_SOCKET" ] && break
