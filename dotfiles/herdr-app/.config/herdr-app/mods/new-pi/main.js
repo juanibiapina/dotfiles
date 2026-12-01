@@ -2,8 +2,8 @@
 // Key actions can't pass argv, so ctrl-space i opens this mod, which
 // starts the tab and closes itself. With props {space, folder} it starts pi
 // in that space, and with {newSpace: true, folder?, machine?} it makes a new
-// space whose only tab is pi, like a tmux session (new-space, the projects
-// picker and the inbox). Without props it starts in the active space's folder,
+// space whose only tab is pi, like a tmux session (the projects picker and
+// the inbox). Without props it starts in the active space's folder,
 // like a tmux session's directory. A `task` prop becomes pi's first message,
 // and a `label` prop (`key=value`, or a list of them) goes on pi's terminal
 // before pi starts: the inbox links a GitHub thread to the session this way
