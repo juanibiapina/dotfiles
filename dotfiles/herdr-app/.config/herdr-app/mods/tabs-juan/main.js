@@ -1,11 +1,10 @@
-import { View, div, svg, image } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { spaces, panes, agents, terminals, machines, run, exec, notify, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, nextCommand } from "herdr";
 import { groupSessions } from "./repos.js";
 
 // Agents marked with "tabs-juan.close-when-done", by terminal address.
 const CLOSE_WHEN_DONE = "juan.close-when-done";
-const ARROW = "icons-juan/powerline-right.svg";
 
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
@@ -79,13 +78,14 @@ export default class Tabs extends View {
   init(_props, cx) {
     // The copy snooze() opens is the snooze picker and nothing else.
     if (props()?.snooze) return this.initPicker(cx);
-    this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
-    // Each space's tabs, most recently shown first, for "tabs-juan.last" and
-    // for going back to the previous tab when the shown one closes.
+    // Each space's tabs, most recently shown first, for going back to the
+    // previous tab when the shown one closes.
     this.recent = {};
     // The two most recent spaces, newest first, for "tabs-juan.last-space".
     this.recentSpaces = [];
+    // Tabs of every space, most recently shown first, for "tabs-juan.last".
+    this.recentTabs = [];
     // Each agent's last seen status, to catch the moment a marked one stops working.
     this.statuses = {};
     // Each space's tab ids as last seen, to spot new tabs.
@@ -156,11 +156,25 @@ export default class Tabs extends View {
     this.recent[space.id] = active ? [active, ...left.filter(id => id !== active)] : left;
   }
 
+  noteActiveTab(space) {
+    const active = space?.tabs.find(c => c.active)?.id;
+    if (!active || this.recentTabs[0] === active) return;
+    this.recentTabs = [active, ...this.recentTabs.filter(id => id !== active)].slice(0, 20);
+  }
+
+  // Go to the tab shown before this one, in any space, so pressing it again
+  // comes back: it alternates between the last two. A closed tab is passed over.
   selectLast() {
-    const space = spaces().find(p => p.active);
-    const shown = visibleTabs(space);
-    const prev = this.recent[space?.id]?.find(id => id !== space.tabs.find(c => c.active)?.id && shown.some(c => c.id === id));
-    if (prev) run("tab.select", { id: prev });
+    const all = spaces();
+    const current = all.find(p => p.active)?.tabs.find(c => c.active)?.id;
+    for (const id of this.recentTabs) {
+      if (id === current) continue;
+      const space = all.find(s => s.tabs.some(c => c.id === id));
+      if (!space) continue;
+      if (!space.active) run("space.select", { id: space.id });
+      run("tab.select", { id });
+      return;
+    }
   }
 
   // Herdr's tab.next, tab.prev and tab.select would reach hidden tabs.
@@ -407,52 +421,16 @@ export default class Tabs extends View {
     const t = theme();
     const space = spaces().find(p => p.active);
     const hidden = hiddenTabs();
-    // A hidden tab still shows while it is the shown one.
-    const shown = (space?.tabs ?? []).filter(c => c.active || !hidden.has(c.id));
     this.moveNewTabs();
     this.noteActive(space);
     this.noteActiveSpace(space);
+    this.noteActiveTab(space);
     this.closeFinished();
     this.closeWithoutPi();
     this.leaveSnoozedTab(space, hidden);
-    const marked = shared(CLOSE_WHEN_DONE) ?? [];
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
-    // Tabs drawn like Juan's old tmux status line: plain segments on the bar, the
-    // shown one a raised powerline segment with a notch on its left and an arrow on its right.
-    const H = 24, active = t.ansi8;
-    const edge = (fg, bg) => div().w(H / 2).h(H).flex_none().bg(bg).child(svg(ARROW).w(H / 2).h(H).text_color(fg));
-    const item = (c, i) => {
-      const tabPanes = panes().filter(p => p.tab === c.id);
-      const program = tabPanes.find(p => p.program?.agent)?.program ?? tabPanes[0]?.program;
-      const fg = c.active ? t.accent : t.muted;
-      // Like tmux's @window_icon: the program's icon when it has one, else the tab's name.
-      const label = program?.icon ? null : c.named ? c.name : program?.name ?? "Terminal";
-      const dot = { working: t.ansi3, done: t.ansi5, blocked: t.ansi1 }[c.status];
-      return h_flex().id(`tab-${c.id}`).h(H).items_center().flex_none().text_size(13)
-        .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
-        .on_mouse_up("left", () => {
-          const from = this.pressed; this.pressed = null;
-          if (from !== null && from !== i) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex(x => x.id === c.id) + 1 });
-          else run("tab.select", { id: c.id });
-        })
-        .on_mouse_up("middle", () => run("tab.close", { id: c.id }))
-        .on_mouse_down("right", () => openOverlay({ mod: "menu-juan", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }))
-        .child(h_flex().h_full().px(6).gap(8).items_center().text_color(fg)
-          .bg(c.active ? active : t.chrome).when(!c.active, el => el.hover(s => s.text_color(t.foreground)))
-          .child(div().flex_none().child(String(i + 1)))
-          .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(13).text_color(fg) : image(program.icon).size(13)))
-          .when(Boolean(label), el => el.child(div().max_w(170).truncate().child(label)))
-          .when(c.zoomed, el => el.child(div().text_color(t.ansi3).child("⛶")))
-          .when(agents().some(a => a.tab === c.id && marked.includes(a.address)), el => el.child(svg("mods/workspace-chrome/circle-check.svg").size(12).flex_none().text_color(t.accent)))
-          .when(Boolean(dot), el => el.child(div().size(7).rounded(4).flex_none().bg(dot)
-            .when(c.status === "working", d => d.loop("opacity", { from: 0.6, to: 1, period: 1200 })))))
-        // One arrow slot after each tab, shared with the next: this tab's arrow when it's
-        // shown, the next tab's notch when that one is, else blank. The first tab's notch
-        // is the space segment's arrow. Fixed slots: selecting a tab doesn't resize any.
-        .child(c.active ? edge(active, t.chrome) : edge(t.chrome, shown[i + 1]?.active ? active : t.chrome));
-    };
     const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
     // Only panels this layout has: Juan's layout drops Changes.
     const enabled = (shared("workspace.panels") ?? ["files"]).filter(id => body?.children?.some(c => c.id === id));
@@ -467,17 +445,8 @@ export default class Tabs extends View {
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
         }).child(svg(icon).size(14)).child(label);
     };
-    // The space's name in front, like tmux's status-left session segment.
-    // Its arrow points into the first tab (raised when shown), and -3 cancels the bar's gap.
-    const session = h_flex().h(H).flex_none().items_center().mr(-3)
-      .child(div().h_full().pl(8).pr(6).flex().items_center().max_w(200).truncate().text_size(13).font_bold()
-        .bg(t.accent).text_color(t.accent_foreground).child(space?.name ?? ""))
-      .child(edge(t.accent, shown[0]?.active ? active : t.chrome));
-    return h_flex().size_full().min_w(0).pr(10).gap(3).items_center().bg(t.chrome)
-      .on_mouse_up("left", () => { this.pressed = null; })
-      .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) this.stepTab(e.delta.y > 0 ? -1 : 1); })
-      .when(Boolean(space), el => el.child(session))
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().overflow_x_scrollbar().children(shown.map(item)))
+    // The sidebar lists the tabs: the bar keeps the panel and window buttons, on the right.
+    return h_flex().size_full().min_w(0).pr(10).gap(3).items_center().justify_end().bg(t.chrome)
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(window()?.buttons, el => el.child(button("minimize", "−", () => run("window.minimize")))
         .child(button("maximize", "□", () => run("window.maximize")))
