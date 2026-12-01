@@ -2,7 +2,7 @@
 // this mod, which starts a pi tab (new-pi) in the space whose folder is
 // ~/workspace/juanibiapina/home and goes there. When this Mac has none, it
 // makes one named "home" whose first tab is pi. Like every space, it closes
-// when its last pi ends (tabs-juan). A `task` prop (linear's n) becomes pi's
+// when its last pi ends (workbench). A `task` prop (linear's n) becomes pi's
 // first message.
 
 import { View, div } from "gpui-kit";

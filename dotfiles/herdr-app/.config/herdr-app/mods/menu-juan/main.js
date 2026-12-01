@@ -33,9 +33,9 @@ function items(p, git) {
       // Once they go to the program, Shift+right-click still opens this menu.
       const toProgram = term?.labels?.["herdr.right-click"] === "program";
       return [
-        // tabs-juan splits the focused pane in the space's folder; choose() focuses tg.pane first.
-        ["Split right", "tabs-juan.split-right", { pane: tg.pane }],
-        ["Split down", "tabs-juan.split-down", { pane: tg.pane }],
+        // workbench splits the focused pane in the space's folder; choose() focuses tg.pane first.
+        ["Split right", "workbench.split-right", { pane: tg.pane }],
+        ["Split down", "workbench.split-down", { pane: tg.pane }],
         ["Zoom", "pane.zoom", { pane: tg.pane }],
         ...(term
           ? [
@@ -51,7 +51,7 @@ function items(p, git) {
     case "tab":
       return [
         ["Rename", "tab.rename", { id: tg.id }],
-        ["New tab", "tabs-juan.new-tab", {}],
+        ["New tab", "workbench.new-tab", {}],
         ["Close", "tab.close", { id: tg.id }],
       ];
     case "space":
@@ -74,7 +74,7 @@ function items(p, git) {
 }
 
 function menuIcon(command) {
-  const name = command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") || command === "tabs-juan.new-tab" ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command.startsWith("tabs-juan.split") ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
+  const name = command.endsWith(".close") ? "x" : command.endsWith(".rename") ? "square-pen" : command.endsWith(".new") || command === "workbench.new-tab" ? "plus" : command === "worktree" ? "git-branch" : command === "app.help" ? "terminal" : command === "app.theme" ? "settings" : command.startsWith("workbench.split") ? "panel-right" : command === "pane.zoom" ? "square" : "terminal";
   return `mods/workspace-chrome/${name}.svg`;
 }
 
@@ -107,7 +107,7 @@ export default class Menu extends View {
     if (!it) return;
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
-    else if (it[1].startsWith("tabs-juan.")) {
+    else if (it[1].startsWith("workbench.")) {
       if (it[2].pane) run("pane.focus", { pane: it[2].pane });
       run(it[1]);
     } else run(it[1], it[2]);
