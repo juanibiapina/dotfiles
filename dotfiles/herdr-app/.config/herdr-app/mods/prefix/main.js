@@ -4,7 +4,6 @@ import { closeOverlay, commands, exec, focused, hc, nextCommand, props, run, the
 
 const CATEGORIES = [
   ["Tabs", [
-    ["c", "workbench.new-tab", "New tab"],
     ["n", "workbench.tab-next", "Next tab"],
     ["p", "workbench.tab-prev", "Previous tab"],
     ["space", "workbench.last", "Last tab, any space"],
@@ -39,6 +38,7 @@ const CATEGORIES = [
     ["t", "mod.open:todo", "Todo"],
     ["d", "workbench.deltoids", "Session's deltoids"],
     ["f", "workbench.nvim", "Session's nvim"],
+    ["c", "workbench.shell", "Session's shell"],
     ["m", "mod.open:inbox", "GitHub inbox"],
     ["e", "mod.open:mail", "Mail"],
     ["w", "mod.open:linear", "Linear"],

@@ -145,7 +145,7 @@ export default class Workbench extends View {
         const command = await nextCommand();
         if (command === "next") this.step(1);
         else if (command === "prev") this.step(-1);
-        else if (command === "nvim" || command === "deltoids") this.companions.toggle(command);
+        else if (["nvim", "deltoids", "shell"].includes(command)) this.companions.toggle(command);
         else if (command === "show-nvim") this.companions.show("nvim");
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
         else this.tabs.command(command);

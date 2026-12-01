@@ -2,7 +2,7 @@ import { agents, terminals, panes, spaces, focused, exec, notify, openOverlay, c
 import { currentDir } from "./repos.js";
 import { local } from "./lists.js";
 
-// A pi session's nvim and deltoids (dev herdr companion): one of each per
+// A pi session's nvim, deltoids and shell (dev herdr companion): one of each per
 // session, started on first use in the session's current repo, else its
 // folder, and ended by herdr-core with the session. One shows at a time, in a
 // dialog over the whole window; the sidebar leaves them out.
