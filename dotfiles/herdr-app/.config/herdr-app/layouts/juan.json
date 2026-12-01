@@ -94,16 +94,6 @@
             }
           ],
           "gap": 8
-        },
-        {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "tabs-juan"
-          },
-          "size": {
-            "px": 0
-          }
         }
       ],
       "resizable": false

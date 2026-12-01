@@ -6,7 +6,7 @@
 // Notes tab lists the same space. With a `task` prop (mail's n), it starts pi
 // on that task in the space instead, making the space first when needed.
 //
-// workbench and tabs-juan hide it unless it is active; the session picker lists it.
+// workbench hides it unless it is active; the session picker lists it.
 
 import { View, div } from "gpui-kit";
 import { spaces, run, exec, notify, props, openOverlay, closeOverlay } from "herdr";
@@ -27,7 +27,7 @@ export default class Notes extends View {
       return done();
     }
     if (space) {
-      if (space.active) run("tabs-juan.last-space");
+      if (space.active) run("workbench.last-space");
       else run("space.select", { id: space.id });
       return done();
     }
