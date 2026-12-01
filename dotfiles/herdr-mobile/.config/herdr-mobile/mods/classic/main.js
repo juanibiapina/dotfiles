@@ -10,10 +10,9 @@
 //   { header: true }   the header's settings button
 //   { hosts: true }    the machine picker for the round +
 //   { actions: addr }  an agent's actions
-//   { snooze: {...} }  what an agent can be snoozed on
 
 import { View, div, h_flex, v_flex, svg, icon } from "herdr-ui";
-import { spaces, agents, terminals, machines, theme, safeArea, layout, run, exec, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
+import { spaces, agents, terminals, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
 import { declaredRepos, groupSessions } from "./repos.js";
 import { homeMachine, piArgv, startInHome } from "./home.js";
 import { USAGE_KEY, usageDue, fetchUsage, usageRows } from "./usage.js";
@@ -57,10 +56,6 @@ function ago(ms) {
 
 const shortPath = (p) => p.replace(/^\/(home|Users)\/[^/]+/, "~");
 
-// `dev herdr snooze` labels a snoozed session juan.snooze=<time snoozed>.
-const isSnoozed = (a) => Boolean(a.labels?.["juan.snooze"]);
-// The id hc gives the terminal on its own machine.
-const hcId = (a) => a.address.split("/").pop();
 
 // The notes space on mini: the Notes tab (the notes mod) lists its sessions.
 const isNotes = (s) => s.machine === "mini" && s.named && s.name === "notes";
@@ -71,14 +66,12 @@ const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivi
 // Groups as desktop's workbench lists them: by machine (the definition
 // machine first, then by name), then spaces, each with its sessions that
 // declared no repo, and a group per current repo, together by name
-// (groupSessions). Agents in no space and snoozed agents are apart. A space
-// with only snoozed agents hides, and so do factory spaces and the notes
-// space, with their sessions; snoozed ones still show under Snoozed. A space without
+// (groupSessions). Agents in no space are apart. Factory spaces and the notes
+// space hide, with their sessions. A space without
 // sessions hides too, such as the home space once its sessions declare a
 // repo and move.
 function grouped() {
-  const every = agents();
-  const all = every.filter((a) => !isSnoozed(a));
+  const all = agents();
   const def = homeMachine();
   const first = (m) => (m === def ? 0 : 1);
   const sorted = spaces()
@@ -91,8 +84,7 @@ function grouped() {
   const machine = (g) => (g.kind === "space" ? g.space.machine : g.machine);
   const list = groups.sort((x, y) => first(machine(x)) - first(machine(y)));
   const loose = family(all.filter((a) => !a.space).sort(byUrgency));
-  const snoozed = every.filter(isSnoozed).sort(byUrgency);
-  return { list, loose, snoozed };
+  return { list, loose };
 }
 
 // "gitbutler, dotfiles": the repos a session declared, as desktop's rows name them.
@@ -108,20 +100,6 @@ const piInSpace = (s) => startPi(async () => {
   await run("terminal.show", { terminal: r.terminal });
 });
 
-function snoozedSection(t, snoozed) {
-  const names = new Map(spaces().map((s) => [s.id, s.name]));
-  return v_flex().id("snoozed").mb(16).opacity(0.6)
-    .child(h_flex().px(8).min_h(36).items_center().child(div().text_size(15).font_bold().font_mono().text_color(t.muted).child("Snoozed")))
-    .children(snoozed.map((a) => agentRow(t, { a, sub: false }, {
-      swipe: false,
-      place: names.get(a.space) ?? "",
-      // Wake it (no message to pi) before showing it.
-      before: () => exec("dev", ["herdr", "wake", hcId(a)], { on: a.machine })
-        .then((r) => { if (r.code !== 0) notify({ title: "Could not wake it", body: (r.stderr || r.stdout).trim(), level: "error" }); })
-        .catch((e) => notify({ title: "Could not wake it", body: e.message, level: "error" })),
-    })));
-}
-
 // ---- Pieces ----
 
 function dot(t, a, size = 10) {
@@ -131,16 +109,13 @@ function dot(t, a, size = 10) {
   return div().size(size).rounded_full().border(2).border_color(t.done);
 }
 
-function agentRow(t, { a, sub }, opts = {}) {
+function agentRow(t, { a, sub }) {
   const msg = a.message && !title(a).includes(a.message) ? a.message : null;
-  const place = [opts.place, repoNames(a)].filter(Boolean).join(" · ");
+  const place = repoNames(a);
   return h_flex().id(`a-${a.address}`).gap(12).pl(sub ? 32 : 8).pr(8).py(12).items_center().rounded(10)
-    .on_click(() => {
-      opts.before?.();
-      run("terminal.show", { terminal: a.address });
-    })
+    .on_click(() => run("terminal.show", { terminal: a.address }))
     .on_long_press(() => openOverlay({ mod: "classic", kind: "sheet", props: { actions: a.address } }))
-    .when(opts.swipe !== false, (el) => el.swipe("right", { label: "Close", color: t.blocked, action: () => run("terminal.close", { terminal: a.address }) }))
+    .swipe("right", { label: "Close", color: t.blocked, action: () => run("terminal.close", { terminal: a.address }) })
     .child(h_flex().w(20).justify_center().child(dot(t, a)))
     .child(v_flex().flex_1().min_w(0)
       .child(div().truncate().text_size(15).text_color(t.foreground).child(title(a)))
@@ -149,16 +124,8 @@ function agentRow(t, { a, sub }, opts = {}) {
     .child(div().text_size(12).font_mono().text_color(t.muted).child(ago(changed(a))));
 }
 
-// What the agent can wait on (dev herdr snooze-candidates, on its machine,
-// which says why when it refuses), then a sheet to pick from.
-async function snooze(a) {
-  const r = await exec("dev", ["herdr", "snooze-candidates", hcId(a)], { on: a.machine });
-  if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "dev herdr snooze-candidates failed");
-  openOverlay({ mod: "classic", kind: "sheet", props: { snooze: { address: a.address, name: title(a), candidates: JSON.parse(r.stdout) } } });
-}
-
 // A space's + starts pi in it; a repo group's + starts pi in home on that repo, on the group's machine.
-function spaceList(t, list, loose, showMachine, opts = {}) {
+function spaceList(t, list, loose, showMachine) {
   const plus = (id, action) => h_flex().id(id).size(32).rounded_full().bg(t.surface).items_center().justify_center()
     .on_click(action)
     .child(icon("add").size(20).text_color(t.foreground));
@@ -177,12 +144,12 @@ function spaceList(t, list, loose, showMachine, opts = {}) {
         .child(plus(`new-r-${g.machine}-${g.repo}`, () => startPi(() => startInHome({ machine: g.machine, repo: g.repo }))));
     return v_flex().id(g.kind === "space" ? `s-${s.id}` : `r-${g.machine}-${g.repo}`).mb(16)
       .child(head)
-      .children(g.agents.map((x) => agentRow(t, x, opts)));
+      .children(g.agents.map((x) => agentRow(t, x)));
   });
   if (loose.length) {
     sections.push(v_flex().id("loose").mb(16)
       .child(h_flex().px(8).min_h(36).items_center().child(div().text_size(15).font_bold().font_mono().text_color(t.muted).child("Not in a space")))
-      .children(loose.map((x) => agentRow(t, x, opts))));
+      .children(loose.map((x) => agentRow(t, x))));
   }
   return sections;
 }
@@ -243,8 +210,6 @@ const roundButton = (id, size, bg, border, child, action) =>
 export default class Classic extends View {
   init(_props, cx) {
     const p = props();
-    // Every candidate starts chosen.
-    if (p.snooze) this.chosen = new Set(p.snooze.candidates.map((c) => c.ref));
     if (!Object.keys(p).filter((k) => k !== "overlay").length) {
       this.refreshUsage(cx);
       cx.timer.every(15000, (cx) => {
@@ -273,7 +238,7 @@ export default class Classic extends View {
   // ---- Spaces ----
 
   home(t) {
-    const { list, loose, snoozed } = grouped();
+    const { list, loose } = grouped();
     const ms = machines();
     const down = ms.filter((m) => m.state !== "connected");
     const connected = ms.some((m) => m.state === "connected");
@@ -304,8 +269,7 @@ export default class Classic extends View {
         .when(ms.length === 0, (el) => el.child(empty("No machines yet", "Add a machine that runs herdr-core to see its agents here.",
           div().id("add-machine").mt(8).px(16).py(10).rounded(10).bg(t.accent).on_click(() => run("app.machines")).child(div().text_size(15).font_semibold().text_color(t.accent_foreground).child("Add a machine")))))
         .children(spaceList(t, list, loose, ms.length > 1))
-        .when(snoozed.length > 0, (el) => el.child(snoozedSection(t, snoozed)))
-        .when(connected && !list.length && !loose.length && !snoozed.length, (el) => el.child(empty("No spaces yet", "Tap + to start pi."))))
+        .when(connected && !list.length && !loose.length, (el) => el.child(empty("No spaces yet", "Tap + to start pi."))))
       .when(connected, (el) => el.child(h_flex().absolute().right(20).bottom(below + 20).gap(8).items_center()
         .child(roundButton("open", 56, t.accent, null, icon("add").size(32).text_color(t.accent_foreground), newSession)))))
       .when(Boolean(usage), (el) => el.child(div().px(12).pt(8).pb(bottom + 8).border_t(1).border_color(t.border).child(usage)));
@@ -360,53 +324,10 @@ export default class Classic extends View {
       .child(v_flex().px(14).pb(8)
         .child(div().truncate().text_size(17).font_bold().text_color(t.foreground).child(title(a)))
         .child(div().truncate().mt(2).text_size(13).text_color(t.muted).child([a.machine, shortPath(a.cwd), live ? `started ${ago(a.createdAt)} ago` : "ended"].join(" · "))))
-      .when(live && a.status !== "working" && !isSnoozed(a), (el) => el.child(action("Snooze until activity", "Hide it until you send it new activity", () => snooze(a))))
       .when(live, (el) => el.child(action("Interrupt", "Stop what it is doing", () => run("terminal.interrupt", { terminal: a.address }))))
       .child(action("Copy output", "Its screen and history", () => run("terminal.copy", { terminal: a.address }).then(() => notify({ title: "Output copied" }))))
       .when(live, (el) => el.child(action("Kill", "End its program; the session stays", () => run("terminal.kill", { terminal: a.address }), true)))
       .child(action("Close", "End it and remove the session", () => run("terminal.close", { terminal: a.address }), true));
-  }
-
-  // ---- What to snooze on ----
-
-  snoozeSheet(t) {
-    const p = props().snooze;
-    const a = agents().find((x) => x.address === p.address);
-    if (!a) return div().p(14).text_color(t.muted).child("That agent is gone.");
-    const refs = p.candidates.map((c) => c.ref).filter((r) => this.chosen.has(r));
-    const confirm = (_e, cx) => {
-      if (this.starting || !refs.length) return;
-      this.starting = true;
-      cx.notify();
-      exec("dev", ["herdr", "snooze", hcId(a), ...refs], { on: a.machine })
-        .then((r) => r.code === 0
-          ? notify({ title: "Snoozed", body: r.stdout.trim() })
-          : notify({ title: "Could not snooze it", body: (r.stderr || r.stdout).trim(), level: "error" }))
-        .catch((e) => notify({ title: "Could not snooze it", body: e.message, level: "error" }))
-        .finally(() => closeOverlay(props().overlay));
-    };
-    return v_flex().w_full().px(4).pb(8)
-      .child(v_flex().px(14).pb(8)
-        .child(div().truncate().text_size(17).font_bold().text_color(t.foreground).child(`Snooze ${p.name}`))
-        .child(div().mt(2).text_size(13).text_color(t.muted).child("Their notifications wait for you in the GitHub inbox.")))
-      .children(p.candidates.map((c) => {
-        const on = this.chosen.has(c.ref);
-        return h_flex().id(`sz-${c.ref}`).gap(12).px(14).py(12).items_center().rounded(10)
-          .on_click((_e, cx) => {
-            if (on) this.chosen.delete(c.ref); else this.chosen.add(c.ref);
-            cx.notify();
-          })
-          .child(icon(on ? "checkmark-circle" : "ellipse-outline").size(24).text_color(on ? t.accent : t.muted))
-          .child(v_flex().flex_1().min_w(0)
-            .child(div().truncate().text_size(15).font_mono().text_color(t.foreground).child(c.ref))
-            .when(Boolean(c.title), (el) => el.child(div().line_clamp(2).mt(2).text_size(13).text_color(t.muted).child(c.title))));
-      }))
-      .child(h_flex().id("snooze").mx(14).mt(8).py(14).rounded(10).justify_center().items_center()
-        .bg(refs.length ? t.accent : t.surface)
-        .on_click(confirm)
-        .child(this.starting
-          ? svg("icons/ui/spinner.svg").size(20).text_color(t.accent_foreground).spin(900)
-          : div().text_size(17).font_semibold().text_color(refs.length ? t.accent_foreground : t.muted).child("Snooze")));
   }
 
   render(cx) {
@@ -415,7 +336,6 @@ export default class Classic extends View {
     if (p.header) return roundButton("settings", 36, null, null, icon("settings-outline").size(24).text_color(t.foreground), () => run("app.settings"));
     if (p.hosts) return this.hostSheet(t);
     if (p.actions) return this.actionSheet(t);
-    if (p.snooze) return this.snoozeSheet(t);
     return this.home(t);
   }
 }

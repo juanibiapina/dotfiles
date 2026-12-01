@@ -57,16 +57,8 @@ function hcAddress(session) {
   return session.machine && session.machine !== definition() ? `${session.machine}/${id}` : id;
 }
 
-// Brings back a snoozed session (dev herdr wake, on its machine).
-export async function wake(session) {
-  if (!session.labels["juan.snooze"]) return;
-  const r = await exec("dev", ["herdr", "wake", session.address.split("/").pop()], { on: session.machine });
-  if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "dev herdr wake failed");
-}
-
-// Shows the session's terminal, waking it first, like s in the desktop inbox.
+// Shows the session's terminal, like s in the desktop inbox.
 export async function goTo(session) {
-  await wake(session);
   await run("terminal.show", { terminal: session.address });
 }
 
@@ -76,9 +68,7 @@ export function spaceFor(repo) {
   return spaces().filter((s) => inRepo(s.folder, repo)).sort((a, b) => (a.machine === def ? 0 : 1) - (b.machine === def ? 0 : 1))[0] ?? null;
 }
 
-// A snoozed session wakes first.
 export async function send(session, text, subject) {
-  await wake(session);
   await run("terminal.send", { terminal: session.address, text });
   const l = label(subject);
   if (!l) return;

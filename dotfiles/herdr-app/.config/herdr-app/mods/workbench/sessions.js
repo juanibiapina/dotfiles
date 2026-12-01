@@ -1,5 +1,4 @@
-import { spaces, agents, terminals, machines, run, exec, notify, openOverlay, shared, setShared } from "herdr";
-import { snoozedSet, local } from "./lists.js";
+import { spaces, agents, terminals, machines, run, shared, setShared } from "herdr";
 
 // Agents marked with "workbench.close-when-done", by terminal address.
 const CLOSE_WHEN_DONE = "juan.close-when-done";
@@ -22,8 +21,6 @@ export class Sessions {
     this.statuses = {};
     // The spaces that had a pi agent at the last render.
     this.piSpaces = new Set();
-    // The snoozed sessions at the last render, null before the first.
-    this.snoozed = null;
   }
 
   // The commands bound in the prefix as workbench.<name>.
@@ -32,7 +29,6 @@ export class Sessions {
       "last": () => this.selectLast(),
       "attention": () => this.showAttention(),
       "close-when-done": () => this.toggleCloseWhenDone(),
-      "snooze": () => this.snooze(),
     };
     commands[name]?.();
   }
@@ -41,7 +37,6 @@ export class Sessions {
     this.noteFocused();
     this.closeFinished();
     this.closeWithoutPi();
-    this.leaveSnoozed();
   }
 
   noteFocused() {
@@ -50,52 +45,20 @@ export class Sessions {
   }
 
   // Go to the session focused before this one, so pressing it again comes
-  // back: it alternates between the last two. A gone or snoozed one is passed over.
+  // back: it alternates between the last two. A gone one is passed over.
   selectLast() {
     const live = new Set(agents().map((a) => a.address));
-    const snoozed = snoozedSet();
     const current = agents().find((a) => a.focused)?.address;
-    const prev = this.recent.find((a) => a !== current && live.has(a) && !snoozed.has(a));
+    const prev = this.recent.find((a) => a !== current && live.has(a));
     if (prev) run("agent.focus", { terminal: prev });
   }
 
-  // The moment the focused session is snoozed, go back to the previous one.
-  leaveSnoozed() {
-    const snoozed = snoozedSet();
-    const was = this.snoozed;
-    this.snoozed = snoozed;
-    const focused = agents().find((a) => a.focused)?.address;
-    if (was && focused && snoozed.has(focused) && !was.has(focused)) this.selectLast();
-  }
-
-  // Hide the focused session until its issues or PRs have activity: list what
-  // it can wait on (dev herdr snooze-candidates, on the session's machine,
-  // which refuses a working one), then let Juan pick in the snooze dialog.
-  snooze() {
-    const agent = agents().find((a) => a.focused);
-    if (!agent) return;
-    const machine = spaces().find((s) => s.id === agent.space)?.machine ?? null;
-    const terminal = local(agent.address);
-    const fail = (body) => notify({ title: "Can't snooze", body, level: "error" });
-    exec("dev", ["herdr", "snooze-candidates", terminal], { on: machine })
-      .then((r) => {
-        if (r.code !== 0) return fail((r.stderr || r.stdout).trim());
-        // Named as the Sessions list names it.
-        const name = terminals().find((k) => k.address === agent.address)?.report?.msg ||
-          (agent.tab_name && !/^\d+$/.test(agent.tab_name) ? agent.tab_name : agent.title);
-        openOverlay({ mod: "snooze", kind: "dialog", width: 560, props: { terminal, machine, name, candidates: JSON.parse(r.stdout) } });
-      })
-      .catch((e) => fail(e.message));
-  }
-
   // An agent waiting on the person: blocked before done, the longest waiting
-  // first. Snoozed ones wait for GitHub; factory ones are skipped, as in the
-  // notices dot.
+  // first. Factory ones are skipped, as in the notices dot.
   showAttention() {
     const rank = { blocked: 0, done: 1 };
-    const snoozed = snoozedSet();
     const factory = factorySet();
-    const next = agents().filter((a) => a.status in rank && !a.focused && !snoozed.has(a.address) && !factory.has(a.address))
+    const next = agents().filter((a) => a.status in rank && !a.focused && !factory.has(a.address))
       .sort((a, b) => rank[a.status] - rank[b.status] || a.seq - b.seq)[0];
     if (next) run("agent.focus", { terminal: next.address });
   }

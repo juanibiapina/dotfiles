@@ -1,12 +1,12 @@
 // Session switcher, like `prefix s` in tmux: every session grouped by space,
 // as the workbench sidebar lists them, with the same picker the mail and
 // GitHub inboxes send threads with. It opens on the focused session.
-// j/k move, / searches, ↵ goes there (waking a snoozed session first), Esc
+// j/k move, / searches, ↵ goes there, Esc
 // leaves the search, then the switcher.
 
 import { View } from "gpui-kit";
 import { ScrollHandle } from "gpui-base";
-import { exec, focused, run, theme, props, closeOverlay } from "herdr";
+import { focused, run, theme, props, closeOverlay } from "herdr";
 import { pickerRows, settle, move, renderPicker, PickerSearch, pickerKey } from "./session-picker.js";
 
 export default class Switch extends View {
@@ -41,11 +41,7 @@ export default class Switch extends View {
   go(row) {
     if (row?.kind !== "session") return;
     this.close();
-    const a = row.agent;
-    if (!row.snoozed) return run("pane.focus", { pane: a.pane });
-    exec("dev", ["herdr", "wake", a.address.split("/").pop()], { on: row.machine })
-      .catch(() => {})
-      .then(() => run("pane.focus", { pane: a.pane }));
+    run("pane.focus", { pane: row.agent.pane });
   }
 
   render() {

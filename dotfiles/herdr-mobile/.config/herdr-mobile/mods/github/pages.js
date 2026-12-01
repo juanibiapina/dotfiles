@@ -76,8 +76,7 @@ function page(v, t, body, bar) {
 function linkChip(t, target) {
   const s = linkedSession(target.repo, target.number);
   if (!s) return [];
-  const snoozed = Boolean(s.labels["juan.snooze"]);
-  return [chip(t, `→ ${s.name}${snoozed ? " · snoozed" : ""}`, snoozed ? t.dim : t[s.status] ?? t.muted, { icon: "sparkles-outline" }).id("session")
+  return [chip(t, `→ ${s.name}`, t[s.status] ?? t.muted, { icon: "sparkles-outline" }).id("session")
     .on_click(() => goTo(s).catch(api.failed))];
 }
 

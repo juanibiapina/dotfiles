@@ -23,13 +23,10 @@ const factorySet = (all) => {
 
 // One dot for the whole window, like tmux's status bar: some agent, in any
 // space, is blocked or finished unseen. Clicking it shows that agent
-// (blocked first, then the latest to finish). Snoozed agents and factory
-// agents don't count.
+// (blocked first, then the latest to finish). Factory agents don't count.
 const attentionAgent = () => {
-  const all = terminals();
-  const snoozed = new Set(all.filter((k) => k.labels?.["juan.snooze"]).map((k) => k.address));
-  const factory = factorySet(all);
-  const waiting = agents().filter((a) => (a.status === "blocked" || a.status === "done") && !snoozed.has(a.address) && !factory.has(a.address));
+  const factory = factorySet(terminals());
+  const waiting = agents().filter((a) => (a.status === "blocked" || a.status === "done") && !factory.has(a.address));
   const blocked = waiting.filter((a) => a.status === "blocked");
   return waiting.length ? (blocked.length ? blocked : waiting).reduce((a, b) => (b.seq > a.seq ? b : a)) : null;
 };
