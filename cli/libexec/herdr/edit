@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 #
-# Summary: Open a file in the project's nvim and switch to its Herdr tab
+# Summary: Open a file in the session's nvim and show it in Herdr
 #
 # Usage: {cmd} <filename>
 #
-# Opens the file in the nvim-server of the current project, then shows the
-# first tab (the editor) of the Herdr space that holds this terminal. Herdr
-# sets HC_TERMINAL_ID in its terminals; `herdr-app ls` maps it to the space.
-# On a remote machine, where herdr-app does not exist, only the file opens.
+# Deltoids and lazygit run this to edit a file. In a pi session's companion
+# (dev herdr companion), the file opens in that session's nvim, which starts
+# first when it isn't running, and Herdr shows it (workbench.show-nvim). Elsewhere
+# it opens in the nvim-server of the current project, as in tmux. On a remote
+# machine, where herdr-app does not exist, only the file opens.
 
 set -e
 
@@ -18,17 +19,21 @@ if [ -z "$filename" ]; then
   exit 1
 fi
 
-socket_path="$(dev tmux nvim-socket)"
-nvim --server "$socket_path" --remote "$filename"
-
-if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
+if [ -z "${NVIM_SERVER_SOCKET:-}" ]; then
+  nvim --server "$(dev tmux nvim-socket)" --remote "$filename"
   exit 0
 fi
 
-tab_id="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" '
-  .spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .tabs[0].id
-')"
+if [ ! -S "$NVIM_SERVER_SOCKET" ] && [ -n "${JUAN_SESSION:-}" ]; then
+  dev herdr companion nvim "$JUAN_SESSION" >/dev/null
+  for _ in $(seq 50); do
+    [ -S "$NVIM_SERVER_SOCKET" ] && break
+    sleep 0.1
+  done
+fi
 
-if [ -n "$tab_id" ]; then
-  herdr-app do tab.select --id "$tab_id" >/dev/null
+nvim --server "$NVIM_SERVER_SOCKET" --remote "$filename"
+
+if command -v herdr-app >/dev/null; then
+  herdr-app do workbench.show-nvim >/dev/null
 fi

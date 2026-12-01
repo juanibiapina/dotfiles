@@ -4,7 +4,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextareaState, Textarea, ScrollHandle, TextView } from "gpui-base";
-import { exec, spaces, home, run, theme, props, openOverlay, closeOverlay, shared, setShared, readTextFile, writeTextFile } from "herdr";
+import { exec, spaces, run, theme, props, openOverlay, closeOverlay, shared, setShared } from "herdr";
 import * as github from "./github.js";
 import * as sessions from "./sessions.js";
 import { rank, describe, presets, blank, labelKey, linkIndex } from "./routing.js";
@@ -54,7 +54,6 @@ const KEYS = [
   { keys: ["D"], label: "dismiss section", group: "Triage", act: "dismissSection" },
   { keys: ["u"], label: "unsubscribe", group: "Triage", act: "unsubscribe" },
   { keys: ["a"], label: "review", group: "Respond", act: "review", kinds: ["pr"], footer: true },
-  { keys: ["v"], label: "diff", group: "Respond", act: "diff", kinds: ["pr"], footer: true },
   { keys: ["c"], label: "comment", group: "Respond", act: "comment", kinds: ["pr", "issue"], footer: true },
   { keys: ["r"], label: "reply", group: "Respond", act: "reply", kinds: ["pr", "issue"], footer: true },
   { keys: ["l"], label: "labels", group: "Respond", act: "label", kinds: ["pr", "issue"], footer: true },
@@ -146,15 +145,6 @@ function enterSends(state, send) {
     state.set_selected_range({ start: text.length, end: text.length });
     now = before = text;
   };
-}
-
-// Waits for a terminal to end; resolves with its exit code (null when unknown).
-async function waitForEnd(address) {
-  for (;;) {
-    const w = await exec("hc", ["wait", address, "--json", "--timeout", "300"], { timeout: 330000 });
-    const out = w.code === 0 ? JSON.parse(w.stdout) : null;
-    if (!out || out.ended) return out?.exit_code ?? null;
-  }
 }
 
 const threadNumber = (th) => Number(th.url?.match(/\/(?:pulls|issues)\/(\d+)$/)?.[1]) || null;
@@ -423,50 +413,12 @@ export default class Inbox extends View {
     return key ? this.links?.get(key)?.[0]?.session ?? null : null;
   }
 
-  async openDiff(th, v) {
-    const dir = `${home()}/workspace/${th.repo}`;
-    const cwd = (await exec("test", ["-d", dir])).code === 0 ? dir : home();
-    const r = await exec("hc", ["run", "--json", "--bg", "--no-parent", "--rm", "--cwd", cwd, "--", "login-exec", "deltoids", "pr", v.url]);
-    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-    const { address } = JSON.parse(r.stdout);
-    // Over the inbox, as Ctrl+G's Neovim: quitting deltoids comes back here.
-    openOverlay({ kind: "dialog", modal: true, width: 0.9, height: 0.9, layout: { type: "block", content: { terminal: address } } });
-    await waitForEnd(address);
-    this.handle.focus();
-  }
-
   async goToSpace(th) {
     const space = this.spaceFor(th.repo);
     const folder = space ? null : await sessions.cloneHere(th.repo);
     this.close();
     if (space) run("space.select", { id: space.id });
-    else openOverlay({ mod: "new-space", props: { folder }, kind: "popup", width: 1, height: 1, frame: "none" });
-  }
-
-  // Ctrl+G: edits the draft in Neovim, in a terminal over the inbox, and takes
-  // the text back when it quits. :cq keeps the draft as it was.
-  editInNvim(cx, state, setText) {
-    cx.spawn(async (cx) => {
-      let dir = null;
-      try {
-        dir = (await exec("mktemp", ["-d", "-t", "herdr-inbox"])).stdout.trim();
-        const file = `${dir}/draft.md`;
-        await writeTextFile(file, state.value(), null);
-        const r = await exec("hc", ["run", "--json", "--bg", "--no-parent", "--rm", "--cwd", home(), "--", "login-exec", "nvim", file]);
-        if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
-        const { address } = JSON.parse(r.stdout);
-        openOverlay({ kind: "dialog", modal: true, width: 0.8, height: 0.8, layout: { type: "block", content: { terminal: address } } });
-        const exit = await waitForEnd(address);
-        const text = await readTextFile(file);
-        if (!exit && text !== null) setText(text.replace(/\n+$/, ""));
-      } catch (e) {
-        this.msg = { level: "error", text: `Neovim failed: ${errorText(e)}` };
-      } finally {
-        if (dir) exec("rm", ["-rf", dir]);
-      }
-      state.focus();
-      cx.notify();
-    });
+    else openOverlay({ mod: "new-pi", props: { newSpace: true, folder }, kind: "popup", width: 1, height: 1, frame: "none" });
   }
 
   // ---- Modes ----
@@ -760,8 +712,7 @@ export default class Inbox extends View {
         this.mode = "route";
         this.handle.focus();
         cx.notify();
-      } else if (k === "ctrl-g") this.editInNvim(cx, this.routeText, this.setRouteText);
-      else if (k === "tab") {
+      } else if (k === "tab") {
         const list = this.routePresets(th, v);
         this.route.preset = (this.route.preset + 1) % list.length;
         this.setRouteText(list[this.route.preset].text);
@@ -771,7 +722,6 @@ export default class Inbox extends View {
     }
     if (this.mode === "compose") {
       if (k === "escape") this.endMode(cx);
-      else if (k === "ctrl-g") this.editInNvim(cx, this.text, this.setText);
       else if (k === "tab" && this.composeChoices(v)) {
         this.compose.event = (this.compose.event + 1) % this.composeChoices(v).length;
         cx.notify();
@@ -940,18 +890,6 @@ export default class Inbox extends View {
         if (!item || !REACTABLE.has(item.kind)) return this.flash(cx, "Select a comment to react to (J/K)");
         this.mode = "react";
         return cx.notify();
-      case "diff":
-        this.markRead(cx, th);
-        this.flash(cx, "Opening the diff…");
-        return cx.spawn(async (cx) => {
-          try {
-            await this.openDiff(th, v);
-            this.msg = null;
-          } catch (e) {
-            this.msg = { level: "error", text: `Opening the diff failed: ${errorText(e)}` };
-          }
-          cx.notify();
-        });
       case "merge":
         if (v.state !== "open") return this.flash(cx, `#${v.number} is ${v.state}`);
         this.markRead(cx, th);
@@ -1131,7 +1069,7 @@ export default class Inbox extends View {
         .child(h_flex().gap(8).items_center()
           .child(div().flex_none().font_semibold().text_color(t.foreground).child(`To ${title}`))
           .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(detail))
-          .child(div().flex_none().text_size(11).text_color(t.dim).child("Tab preset · ↵ send · ⇧↵ newline · ⌃G nvim · Esc back")))
+          .child(div().flex_none().text_size(11).text_color(t.dim).child("Tab preset · ↵ send · ⇧↵ newline · Esc back")))
         .child(h_flex().gap(6).flex_wrap().children(list.map((p, i) => {
           const on = i === this.route.preset;
           return div().id(`pre-${p.id}`).px(8).h(22).rounded(11).flex().items_center().cursor_pointer().text_size(11.5)
@@ -1208,7 +1146,7 @@ export default class Inbox extends View {
       }));
     }
     const optional = kind === "close" || kind === "reopen" ? "comment optional · " : "";
-    top = top.child(div().flex_1()).child(div().text_size(11).text_color(t.dim).child(`${choices ? "Tab kind · " : ""}${optional}↵ send · ⇧↵ newline · ⌃G nvim · Esc`));
+    top = top.child(div().flex_1()).child(div().text_size(11).text_color(t.dim).child(`${choices ? "Tab kind · " : ""}${optional}↵ send · ⇧↵ newline · Esc`));
     return frame.child(top).child(Textarea.new(this.text).w_full().text_size(12.5).text_color(t.foreground));
   }
 

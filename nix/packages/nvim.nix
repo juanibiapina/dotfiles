@@ -108,7 +108,9 @@ in
       # see nvim instead of this bash script.
       set -m
 
-      socket_path=".local/share/nvim/socket"
+      # A session's nvim (dev herdr companion) gets its own socket; others
+      # listen in the project they start in.
+      socket_path="''${NVIM_SERVER_SOCKET:-.local/share/nvim/socket}"
 
       # Create directory if it doesn't exist
       mkdir -p "$(dirname "$socket_path")"

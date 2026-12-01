@@ -37,7 +37,8 @@ const CATEGORIES = [
     ["g", "mod.open:browse", "Open on GitHub"],
     ["T", "mod.open:zero", "Zero"],
     ["t", "mod.open:todo", "Todo"],
-    ["d", "mod.open:deltoids", "Deltoids"],
+    ["d", "workbench.deltoids", "Session's deltoids"],
+    ["f", "workbench.nvim", "Session's nvim"],
     ["m", "mod.open:inbox", "GitHub inbox"],
     ["e", "mod.open:mail", "Mail"],
     ["w", "mod.open:linear", "Linear"],
@@ -122,7 +123,7 @@ function chordKey(e) {
 function perform(action) {
   const [name, value] = action.split(/:(.*)/s);
   // A mod opened from this key handler loses its async work (exec, timers)
-  // when the prefix closes, so todo and deltoids started their program but
+  // when the prefix closes, so todo started its program but
   // never showed it. herdr-app do opens the mod outside this mod.
   if (name === "mod.open") return exec("herdr-app", ["do", "mod.open", "--name", value]).catch(() => run(name, { name: value }));
   if (value === undefined) return run(name);
