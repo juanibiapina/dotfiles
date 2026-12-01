@@ -46,10 +46,8 @@ const CATEGORIES = [
     ["X", "workbench.close-space", "Close space"],
   ]],
   ["Agents", [
-    ["j", "workbench.agent-next", "Next session"],
-    ["k", "workbench.agent-prev", "Previous session"],
-    ["J", "workbench.entry-next", "Next in sidebar"],
-    ["K", "workbench.entry-prev", "Previous in sidebar"],
+    ["j", "workbench.next", "Next in sidebar"],
+    ["k", "workbench.prev", "Previous in sidebar"],
     ["i", "mod.open:home", "Home pi"],
     ["I", "mod.open:new-pi", "New pi here"],
     ["a", "workbench.attention", "Needs attention"],
