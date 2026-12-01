@@ -71,7 +71,7 @@ export async function send(session, text, subject) {
   if (l) await hc(["label", session.address, l]);
 }
 
-// new-pi and new-space label the new terminal themselves (their `label` prop).
+// new-pi labels the new terminal itself (its `label` prop).
 export async function start(place, text, subject) {
   const props = { task: text, ...(label(subject) ? { label: label(subject) } : {}) };
   const popup = (mod, p) => openOverlay({ mod, props: p, kind: "popup", width: 1, height: 1, frame: "none" });
@@ -79,8 +79,8 @@ export async function start(place, text, subject) {
     return popup("new-pi", { space: place.space.id, folder: place.space.folder, task: text, label: [label(subject), `repos=${place.declare}`].filter(Boolean) });
   }
   if (place.kind === "space") return popup("new-pi", { space: place.space.id, folder: place.space.folder, ...props });
-  if (place.kind === "clone") return popup("new-space", { folder: place.folder, ...(place.machine ? { machine: place.machine } : {}), ...props });
-  return popup("new-space", { folder: await cloneHere(subject.repo), ...props });
+  if (place.kind === "clone") return popup("new-pi", { newSpace: true, folder: place.folder, ...(place.machine ? { machine: place.machine } : {}), ...props });
+  return popup("new-pi", { newSpace: true, folder: await cloneHere(subject.repo), ...props });
 }
 
 export async function cloneHere(repo) {

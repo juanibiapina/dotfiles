@@ -6,6 +6,7 @@ import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
 import { find, isFactory, snoozedSet, sortedSpaces, local } from "./lists.js";
 import { Tabs } from "./tabs.js";
+import { Companions, isCompanion } from "./companions.js";
 import { groupSessions, sessionDirs } from "./repos.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
@@ -76,7 +77,7 @@ function level(t, percent, high = 60, critical = 80) {
 const programIcon = (program, color) => !program?.icon ? null
   : program.tint ? svg(program.icon).size(13).flex_none().text_color(color) : image(program.icon).size(13).flex_none();
 
-// The tabs of a space without an agent (an editor, deltoids, gob, a shell),
+// The tabs of a space without an agent (a shell, a server),
 // each with the program of its first pane.
 function plainTabs(space, all, paneList) {
   const withAgent = new Set(all.map((a) => a.tab));
@@ -138,11 +139,14 @@ export default class Workbench extends View {
     // The list's rows at the last render, for the step keys.
     this.entries = [];
     this.tabs = new Tabs();
+    this.companions = new Companions();
     cx.spawn(async () => {
       for (;;) {
         const command = await nextCommand();
         if (command === "next") this.step(1);
         else if (command === "prev") this.step(-1);
+        else if (command === "nvim" || command === "deltoids") this.companions.toggle(command);
+        else if (command === "show-nvim") this.companions.show("nvim");
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
         else this.tabs.command(command);
       }
@@ -429,7 +433,7 @@ export default class Workbench extends View {
   }
 
   // A space's agents as a tree, depth first, with their child sessions under
-  // them: a listed agent whose parent is listed too, and live sub-agents
+  // them: a listed agent whose parent is listed too, and live sub-agents other than companions
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
   // every agent with a pane, so a snoozed one isn't drawn twice).
   // A space's tabs without agents (tabs) go between its agents in tab order.
@@ -439,7 +443,7 @@ export default class Workbench extends View {
     const listed = new Set(members.map((a) => a.address));
     const kidsOf = (address) => [
       ...members.filter((k) => this.parents.get(k.address) === address),
-      ...this.live.filter((k) => k.parent === address && !paned.has(k.address)).map((k) => ({
+      ...this.live.filter((k) => k.parent === address && !paned.has(k.address) && !isCompanion(k)).map((k) => ({
         address: k.address,
         program: k.program,
         name: k.name || k.template || k.program?.name || k.address,

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#
+# Summary: Find or start a pi session's nvim or deltoids and print its address
+#
+# Usage: {cmd} <kind> <session> [cwd]
+# Options:
+#   kind: nvim or deltoids
+#   session: The pi session's terminal, as hc names it on this machine (t7)
+#   cwd: The folder a new companion starts in (default: the current folder)
+#
+# A session's companion is a terminal of kind nvim or deltoids that belongs to
+# one pi session: at most one of each kind per session, labelled
+# juan.companion=<kind> and juan.session=<session>. It is the session's child,
+# so herdr-core ends it when the session ends. <session> is the session's
+# terminal id on this machine. An existing companion is reused; a new one
+# starts in [cwd], else the current folder.
+#
+# Companions get NVIM_SERVER_SOCKET, the session's nvim socket, so the nvim
+# listens there and `dev herdr edit` in the deltoids finds it, and
+# JUAN_SESSION, so `dev herdr edit` can start the nvim when it isn't running.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+kind="${args[kind]}"
+session="${args[session]}"
+cwd="${args[cwd]:-$PWD}"
+
+case "$kind" in
+  nvim) program=nvim-server ;;
+  deltoids) program=deltoids ;;
+  *)
+    echo "Unknown companion: $kind (nvim or deltoids)" >&2
+    exit 1
+    ;;
+esac
+
+labels=(--label "juan.companion=$kind" --label "juan.session=$session")
+
+address="$(hc ls --json "${labels[@]}" | jq -r '.terminals[] | select(.state == "live" and (.address | contains("/") | not)) | .address' | head -n 1)"
+if [ -n "$address" ]; then
+  echo "$address"
+  exit 0
+fi
+
+socket="$HOME/.local/state/nvim/sessions/$session.sock"
+mkdir -p "$(dirname "$socket")"
+
+hc run --json --bg --rm --no-notify --parent "$session" "${labels[@]}" --cwd "$cwd" -- \
+  env "NVIM_SERVER_SOCKET=$socket" "JUAN_SESSION=$session" login-exec "$program" |
+  jq -r '.address'
