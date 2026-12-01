@@ -8,8 +8,6 @@
     "ctrl-shift-tab": "workbench.tab-prev",
     "cmd-shift-]": "workbench.tab-next",
     "cmd-shift-[": "workbench.tab-prev",
-    "cmd-]": "workbench.next",
-    "cmd-[": "workbench.prev",
     "cmd-shift-l": "layout.switch",
     "cmd-n": "mod.open:new-space",
     "cmd-p": "mod.open:picker-juan",
