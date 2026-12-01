@@ -5,7 +5,11 @@
 // a mod's websocket, so this process holds the socket with the session from
 // slack-session and writes each event as one line of JSON to every client on
 // 127.0.0.1:47613. Characters outside ASCII are \u-escaped, so a client can
-// read the bytes without a UTF-8 decoder. One copy runs: a second one finds
+// read the bytes without a UTF-8 decoder. A client may write one line of JSON
+// back: {"type":"presence_sub","ids":[...]} asks for presence_change events
+// for those people. Slack keeps one list per socket, so this process sends it
+// the ids of every client together, again after each reconnect, and Slack
+// answers with each person's current presence. One copy runs: a second one finds
 // the port taken and exits. It exits by itself after 10 minutes without a
 // client.
 //
@@ -27,6 +31,13 @@ if (process.argv[2] === "--daemon") {
 const clients = new Set();
 let idleSince = Date.now();
 let socket = null;
+const presence = new Map(); // client -> user ids it asked about
+
+function subscribe() {
+  if (socket?.readyState !== WebSocket.OPEN) return;
+  const ids = [...new Set([...presence.values()].flat())];
+  socket.send(JSON.stringify({ type: "presence_sub", ids }));
+}
 
 const ascii = (s) => s.replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
@@ -45,7 +56,7 @@ async function connect(attempt = 0) {
     const r = await fetch("https://slack.com/api/rtm.connect", {
       method: "POST",
       headers: { Cookie: `d=${s.xoxd}`, "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token: s.xoxc }),
+      body: new URLSearchParams({ token: s.xoxc, batch_presence_aware: "1" }),
     });
     const body = await r.json();
     if (!body.ok) throw new Error(body.error);
@@ -57,6 +68,7 @@ async function connect(attempt = 0) {
     };
     socket.onmessage = (m) => {
       const event = JSON.parse(String(m.data));
+      if (event.type === "hello") subscribe();
       if (event.type !== "pong") broadcast(event);
     };
     socket.onclose = () => {
@@ -78,8 +90,24 @@ function retry(attempt) {
 const server = net.createServer((c) => {
   clients.add(c);
   c.on("error", () => {});
+  let buffer = "";
+  c.setEncoding("utf8");
+  c.on("data", (piece) => {
+    const lines = (buffer + piece).split("\n");
+    buffer = lines.pop();
+    for (const line of lines) {
+      try {
+        const m = JSON.parse(line);
+        if (m.type === "presence_sub" && Array.isArray(m.ids)) {
+          presence.set(c, m.ids.map(String));
+          subscribe();
+        }
+      } catch {}
+    }
+  });
   c.on("close", () => {
     clients.delete(c);
+    if (presence.delete(c)) subscribe();
     if (!clients.size) idleSince = Date.now();
   });
   // A client that connects after the hello still learns the socket is live.
