@@ -2,7 +2,6 @@
   "global": {
     "cmd-q": "app.quit",
     "cmd-h": "app.hide",
-    "cmd-t": "workbench.new-tab",
     "cmd-w": "tab.close",
     "ctrl-tab": "workbench.tab-next",
     "ctrl-shift-tab": "workbench.tab-prev",
