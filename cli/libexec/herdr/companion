@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
-# Summary: Find or start a pi session's nvim or deltoids and print its address
+# Summary: Find or start a pi session's nvim, deltoids or shell and print its address
 #
 # Usage: {cmd} <kind> <session> [cwd]
 # Options:
-#   kind: nvim or deltoids
+#   kind: nvim, deltoids or shell
 #   session: The pi session's terminal, as hc names it on this machine (t7)
 #   cwd: The folder a new companion starts in (default: the current folder)
 #
-# A session's companion is a terminal of kind nvim or deltoids that belongs to
+# A session's companion is a terminal of kind nvim, deltoids or shell that belongs to
 # one pi session: at most one of each kind per session, labelled
 # juan.companion=<kind> and juan.session=<session>. It is the session's child,
 # so herdr-core ends it when the session ends. <session> is the session's
@@ -30,8 +30,9 @@ cwd="${args[cwd]:-$PWD}"
 case "$kind" in
   nvim) program=nvim-server ;;
   deltoids) program=deltoids ;;
+  shell) program=zsh ;;
   *)
-    echo "Unknown companion: $kind (nvim or deltoids)" >&2
+    echo "Unknown companion: $kind (nvim, deltoids or shell)" >&2
     exit 1
     ;;
 esac
