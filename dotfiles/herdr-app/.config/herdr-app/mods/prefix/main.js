@@ -5,7 +5,7 @@ import { closeOverlay, commands, exec, focused, hc, nextCommand, props, run, the
 const CATEGORIES = [
   ["Tabs", [
     ["space", "workbench.last", "Last tab, any space"],
-    ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `workbench.select-${i + 1}`, "Select tab"]),
+    ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `workbench.select-${i + 1}`, "Select session"]),
     [",", "tab.rename", "Rename tab"],
     ["&", "tab.close", "Close tab"],
   ]],

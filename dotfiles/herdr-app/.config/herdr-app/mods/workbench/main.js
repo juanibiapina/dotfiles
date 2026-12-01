@@ -4,7 +4,7 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
-import { find, isFactory, snoozedSet, sortedSpaces, local } from "./lists.js";
+import { find, isFactory, snoozedSet, sortedSpaces, local, byName } from "./lists.js";
 import { Tabs } from "./tabs.js";
 import { Companions, isCompanion } from "./companions.js";
 import { groupSessions, sessionDirs } from "./repos.js";
@@ -143,7 +143,8 @@ export default class Workbench extends View {
     cx.spawn(async () => {
       for (;;) {
         const command = await nextCommand();
-        if (command === "next") this.step(1);
+        if (/^select-[1-9]$/.test(command)) this.selectSession(Number(command.slice(7)));
+        else if (command === "next") this.step(1);
         else if (command === "prev") this.step(-1);
         else if (["nvim", "deltoids", "shell"].includes(command)) this.companions.toggle(command);
         else if (command === "show-nvim") this.companions.show("nvim");
@@ -177,11 +178,16 @@ export default class Workbench extends View {
     list[next].go();
   }
 
+  // Go to the list's nth top-level session, counted from 1.
+  selectSession(n) {
+    this.entries.filter((e) => e.address && e.depth === 0)[n - 1]?.go();
+  }
+
   // The rows the list shows, in order: { active, tab, go }, and for a session
-  // also { address, space, peek }.
+  // also { address, space, peek, depth }.
   listEntries(trees) {
     const focusedTab = focused()?.tab;
-    return trees.flatMap((nodes) => this.visible(nodes).map(({ a, kids, tab, pane }) => tab
+    return trees.flatMap((nodes) => this.visible(nodes).map(({ a, depth, kids, tab, pane }) => tab
       ? { active: tab.id === focusedTab, tab: tab.id, go: () => pane && run("pane.focus", { pane: pane.pane }) }
       : {
         active: a.focused || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => k.focused)),
@@ -189,6 +195,7 @@ export default class Workbench extends View {
         address: a.address,
         space: a.space,
         peek: Boolean(a.peek),
+        depth,
         go: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
       }));
   }
@@ -341,7 +348,8 @@ export default class Workbench extends View {
       .map((g) => ({ ...g, tabs: g.kind === "space" ? plainTabs(g.space, all, paneList) : [] }))
       .filter((g) => g.agents.length + g.tabs.length > 0);
     const paned = new Set(all.map((a) => a.address));
-    const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs));
+    const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
+    const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs, reports));
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => n.a && !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
     this.tabs.upkeep(this.sessionEntries());
@@ -370,7 +378,7 @@ export default class Workbench extends View {
     // top margin keeps it at the bottom when everything fits.
     return v_flex().size_full().min_h(0).overflow_hidden().bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
       .child(v_flex().id("wb-sessions").flex_none().h(sessionsHeight).px(8).pb(8)
-        .child(this.sessions(t, groups, trees, snoozed)))
+        .child(this.sessions(t, groups, trees, snoozed, reports)))
       .child(div().flex_1().min_h(0).relative()
         .child(v_flex().id("wb-below").absolute().inset_0().overflow_y_scroll()
           .child(v_flex().flex_none().min_h_full()
@@ -436,10 +444,10 @@ export default class Workbench extends View {
   // them: a listed agent whose parent is listed too, and live sub-agents other than companions
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
   // every agent with a pane, so a snoozed one isn't drawn twice).
-  // A space's tabs without agents (tabs) go between its agents in tab order.
+  // Top-level sessions go by name, then a space's tabs without agents (tabs) in tab order.
   // Each node: { a, depth, kids (all descendants) }, or a tab's
   // { tab, pane, program, depth: 0, kids: [] }.
-  tree(members, paned, tabs = []) {
+  tree(members, paned, tabs, reports) {
     const listed = new Set(members.map((a) => a.address));
     const kidsOf = (address) => [
       ...members.filter((k) => this.parents.get(k.address) === address),
@@ -456,18 +464,9 @@ export default class Workbench extends View {
       const below = kidsOf(a.address).flatMap((k) => walk(k, depth + 1));
       return [{ a, depth, kids: below.map((n) => n.a) }, ...below];
     };
-    const chunks = members.filter((a) => !listed.has(this.parents.get(a.address))).map((a) => walk(a, 0));
-    // Agents come in tab order within a space: a tab goes before the first of
-    // its space's agents in a later tab, else after its space's last one.
-    const space = ([n]) => n.a?.space ?? n.space;
-    const index = ([n]) => n.a?.tab_index ?? n.tab.index;
-    for (const c of tabs) {
-      const own = chunks.map((n, i) => [n, i]).filter(([n]) => space(n) === c.space);
-      const later = own.find(([n]) => index(n) > c.tab.index);
-      const at = later ? later[1] : own.length ? own.at(-1)[1] + 1 : 0;
-      chunks.splice(at, 0, [{ ...c, depth: 0, kids: [] }]);
-    }
-    return chunks.flat();
+    const roots = members.filter((a) => !listed.has(this.parents.get(a.address)))
+      .sort((a, b) => byName(agentName(a, reports), agentName(b, reports)));
+    return [...roots.flatMap((a) => walk(a, 0)), ...tabs.map((c) => ({ ...c, depth: 0, kids: [] }))];
   }
 
   // The nodes a fold leaves showing: an agent's descendants show only while it is expanded.
@@ -500,8 +499,7 @@ export default class Workbench extends View {
   // declared repo with the sessions working on it, child sessions folded under
   // their parent. Clicking a space's name shows that space. Snoozed sessions
   // come last, dim, under their own heading.
-  sessions(t, groups, trees, snoozed) {
-    const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
+  sessions(t, groups, trees, snoozed, reports) {
     return v_flex().pt(6).children(groups.flatMap((g, i) => (g.kind === "space"
       ? this.space(t, g.space, trees[i], reports)
       : this.repoGroup(t, g, trees[i], reports))))
