@@ -141,10 +141,8 @@ export default class Workbench extends View {
     cx.spawn(async () => {
       for (;;) {
         const command = await nextCommand();
-        if (command === "entry-next") this.step(1, this.entries);
-        else if (command === "entry-prev") this.step(-1, this.entries);
-        else if (command === "agent-next") this.step(1, this.sessionEntries());
-        else if (command === "agent-prev") this.step(-1, this.sessionEntries());
+        if (command === "next") this.step(1);
+        else if (command === "prev") this.step(-1);
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
         else this.tabs.command(command);
       }
@@ -157,26 +155,21 @@ export default class Workbench extends View {
     this.refreshUsage(cx);
   }
 
-  // The sessions among the list's rows: what agent-next and agent-prev step
-  // through. Herdr's agent.next would also reach agents the list hides.
+  // The sessions among the list's rows.
   sessionEntries() {
     return this.entries.filter((e) => e.address && !e.peek);
   }
 
-  // Go to the next or previous row of list (some of the list's rows),
-  // wrapping, counted from the focused row: the shown session or tab, else
-  // the first row of the focused tab.
-  step(delta, list) {
+  // Go to the next or previous row of the list, tabs and sessions alike,
+  // wrapping. From a pane no row stands for, start at its tab's first row.
+  // Herdr's agent.next would skip tabs and reach agents the list hides.
+  step(delta) {
+    const list = this.entries;
     if (!list.length) return;
     const tab = focused()?.tab;
-    let at = this.entries.findIndex((e) => e.active);
-    if (at < 0) at = this.entries.findIndex((e) => e.tab === tab);
-    const places = list.map((e) => this.entries.indexOf(e));
-    const after = places.findIndex((p) => p > at);
-    const before = places.map((p, i) => [p, i]).filter(([p]) => p < at).at(-1)?.[1];
-    const next = at < 0 ? (delta > 0 ? 0 : list.length - 1)
-      : delta > 0 ? (after < 0 ? 0 : after)
-      : before ?? list.length - 1;
+    let i = list.findIndex((e) => e.active);
+    if (i < 0) i = list.findIndex((e) => e.tab === tab);
+    const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : (i + delta + list.length) % list.length;
     list[next].go();
   }
 
