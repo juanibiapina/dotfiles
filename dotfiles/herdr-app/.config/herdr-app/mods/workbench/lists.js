@@ -19,7 +19,7 @@ const allSnoozed = (s, all, snoozed) => {
   const members = all.filter((a) => a.space === s.id);
   return members.length > 0 && members.every((a) => snoozed.has(a.address));
 };
-const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
+export const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 // Spaces by machine (this one first, then by machine name), then by name.
 // Factory spaces, the notes space and spaces whose agents are all snoozed are
 // hidden unless active; factory spaces sort last.

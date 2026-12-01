@@ -71,8 +71,7 @@ export class Tabs {
       "split-right": () => openInSpace("right"),
       "split-down": () => openInSpace("down"),
     };
-    if (/^select-[1-9]$/.test(name)) this.selectTab(Number(name.slice(7)));
-    else commands[name]?.();
+    commands[name]?.();
   }
 
   // sessions: the sidebar's sessions in its order, without snoozed ones.
@@ -166,11 +165,6 @@ export class Tabs {
       ? shown.find((c) => index(c) > at) ?? shown[0]
       : [...shown].reverse().find((c) => index(c) < at) ?? shown.at(-1);
     if (next && !next.active) run("tab.select", { id: next.id });
-  }
-
-  selectTab(n) {
-    const tab = visibleTabs(activeSpace())[n - 1];
-    if (tab) run("tab.select", { id: tab.id });
   }
 
   // The moment the shown tab becomes hidden (its session was just snoozed), go
