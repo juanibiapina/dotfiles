@@ -136,16 +136,24 @@ export default class Workbench extends View {
     this.expanded = new Set();
     this.parents = new Map();
     this.live = [];
+    // Each pane terminal by address, to find where a child session shows.
+    this.paneOf = new Map();
     // The list's rows at the last render, for the step keys.
     this.entries = [];
+    // Every group's nodes at the last render (tree()), for toggle-children.
+    this.trees = [];
     this.upkeep = new Sessions();
     this.companions = new Companions();
-    cx.spawn(async () => {
+    cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
         if (/^select-[1-9]$/.test(command)) this.selectSession(Number(command.slice(7)));
         else if (command === "next") this.step(1);
         else if (command === "prev") this.step(-1);
+        else if (command === "toggle-children") {
+          this.toggleChildren();
+          cx.notify();
+        }
         else if (["nvim", "deltoids", "shell"].includes(command)) this.companions.toggle(command);
         else if (command === "show-nvim") this.companions.show("nvim");
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
@@ -173,6 +181,43 @@ export default class Workbench extends View {
     list[next].go();
   }
 
+  // Expands or folds the child sessions of the session on screen: its own
+  // when it has some, else its parent's, so folding works from a child too.
+  toggleChildren() {
+    const nodes = this.trees.flat().filter((n) => n.a);
+    const on = nodes.find((n) => this.isOn(n.a)) ?? nodes.find((n) => n.a.focused);
+    if (!on) return;
+    const address = on.kids.length ? on.a.address : this.parents.get(on.a.address);
+    if (!address) return;
+    this.expanded.has(address) ? this.expanded.delete(address) : this.expanded.add(address);
+  }
+
+  // Whether the session is the one on screen. A child session without a pane
+  // shows in its nearest ancestor's pane (terminal.show), and then its
+  // ancestors are not on screen. A companion shown there leaves the session on.
+  isOn(a) {
+    const shown = focused()?.shown;
+    if (a.peek) return Boolean(shown) && shown === a.address;
+    if (!a.focused) return false;
+    if (!shown || isCompanion(this.live.find((k) => k.address === shown))) return true;
+    for (let p = this.parents.get(shown); p; p = this.parents.get(p)) if (p === a.address) return false;
+    return true;
+  }
+
+  // Shows a session: an agent's pane, or a child without a pane in place of
+  // its nearest ancestor with one, like a session of its own. Focusing the
+  // pane first brings the ancestor back from any other replacement. Without
+  // such an ancestor, the child peeks.
+  go(a) {
+    if (!a.peek) return run("pane.focus", { pane: a.pane });
+    let p = this.parents.get(a.address);
+    while (p && !this.paneOf.has(p)) p = this.parents.get(p);
+    const pane = this.paneOf.get(p);
+    if (!pane) return run("terminal.peek", { terminal: a.address });
+    run("pane.focus", { pane });
+    run("terminal.show", { terminal: a.address, pane });
+  }
+
   // Go to the list's nth top-level session, counted from 1.
   selectSession(n) {
     this.entries.filter((e) => e.address && e.depth === 0)[n - 1]?.go();
@@ -185,12 +230,18 @@ export default class Workbench extends View {
     return trees.flatMap((nodes) => this.visible(nodes).map(({ a, depth, kids, tab, pane }) => tab
       ? { active: tab.id === focusedTab, tab: tab.id, go: () => pane && run("pane.focus", { pane: pane.pane }) }
       : {
-        active: a.focused || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => k.focused)),
+        active: this.active(a, kids),
         tab: a.tab,
         address: a.address,
         depth,
-        go: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
+        go: () => this.go(a),
       }));
+  }
+
+  // A row is highlighted while its session is on screen; a folded parent
+  // stands for its children.
+  active(a, kids) {
+    return this.isOn(a) || (kids.length > 0 && !this.expanded.has(a.address) && kids.some((k) => this.isOn(k)));
   }
 
   refreshUsage(cx) {
@@ -335,16 +386,18 @@ export default class Workbench extends View {
     // move to that repo's group.
     const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
     const paneList = panes();
+    this.paneOf = new Map(paneList.filter((p) => p.terminal).map((p) => [p.terminal, p.pane]));
     const groups = mergeSameName(groupSessions(sorted, list, terminals(), machineOf))
       .map((g) => ({ ...g, tabs: g.kind === "space" ? plainTabs(g.space, all, paneList) : [] }))
       .filter((g) => g.agents.length + g.tabs.length > 0);
     const paned = new Set(all.map((a) => a.address));
     const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
     const trees = groups.map((g) => this.tree(g.agents, paned, g.tabs, reports));
+    this.trees = trees;
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => n.a && !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
     this.upkeep.upkeep();
-    if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes).filter((n) => !n.a?.peek)));
+    if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes)));
 
     const target = this.target();
     const key = JSON.stringify(target);
@@ -384,16 +437,16 @@ export default class Workbench extends View {
   narrowList(t, nodes) {
     const tab = focused()?.tab;
     return v_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pt(8).gap(2).items_center()
-      .children(nodes.map(({ a, tab: c, pane, program }) => c
+      .children(nodes.map(({ a, kids, tab: c, pane, program }) => c
         ? h_flex().id(`tb-${c.id}`).h(26).w_full().items_center().justify_center()
           .when(c.id === tab, (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
           .when(Boolean(pane), (el) => el.on_click(() => run("pane.focus", { pane: pane.pane })))
           .child(programIcon(program, t.muted) ?? div().size(7).rounded(4).bg(t.dim))
         : h_flex().id(`ag-${a.address}`).h(26).w_full().items_center().justify_center()
-          .when(a.focused, (el) => el.bg(t.selected))
+          .when(this.active(a, kids), (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
-          .on_click(() => run("pane.focus", { pane: a.pane }))
+          .on_click(() => this.go(a))
           .child(this.status(t, a.status))));
   }
 
@@ -537,18 +590,16 @@ export default class Workbench extends View {
           color: t.muted,
           onClick: pane ? () => run("pane.focus", { pane: pane.pane }) : null,
         });
-        const folded = kids.length > 0 && !this.expanded.has(a.address);
         return div().pl(14 * depth).child(this.row(t, `ag-${a.address}`, {
           height: 28,
-          // A folded parent stands for its focused child.
-          active: a.focused || (folded && kids.some((k) => k.focused)),
+          active: this.active(a, kids),
           icon: programIcon(a.program, a.peek ? t.muted : t.foreground),
           text: a.peek ? a.name : agentName(a, reports),
           color: a.peek ? t.muted : undefined,
           tail: kids.length
             ? h_flex().flex_none().gap(6).items_center().child(this.fold(t, a, kids)).child(this.status(t, a.status))
             : this.status(t, a.status),
-          onClick: () => (a.peek ? run("terminal.peek", { terminal: a.address }) : run("pane.focus", { pane: a.pane })),
+          onClick: () => this.go(a),
         }));
       }),
     ];

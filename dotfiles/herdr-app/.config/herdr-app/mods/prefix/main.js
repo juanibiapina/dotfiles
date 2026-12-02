@@ -9,6 +9,7 @@ const CATEGORIES = [
     ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `workbench.select-${i + 1}`, "Select session"]),
     ["j", "workbench.next", "Next in sidebar"],
     ["k", "workbench.prev", "Previous in sidebar"],
+    ["v", "workbench.toggle-children", "Expand sub-sessions"],
     ["i", "mod.open:home", "Home pi"],
     ["a", "workbench.attention", "Needs attention"],
     ["q", "workbench.close-when-done", "Close when done"],
