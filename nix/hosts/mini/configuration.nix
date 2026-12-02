@@ -31,6 +31,7 @@
       ./modules/android.nix
       ./modules/agent-jobs.nix
       ./modules/factory.nix
+      ./modules/screensaver.nix
       ../../modules/nixos/herdr-core.nix
       ./agent-jobs.nix
     ];
