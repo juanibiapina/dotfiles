@@ -71,7 +71,7 @@ The `notifications` job (`agents/jobs/clean-notifications.md`) runs at 05:00 Ber
 
 ```bash
 systemctl status screensaver
-journalctl -u screensaver -f
+sudo journalctl -u screensaver -f
 ```
 
 ## Software factory
