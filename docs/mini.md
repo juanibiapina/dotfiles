@@ -12,6 +12,15 @@ systemctl list-timers sway-chromium-restart
 browse tab.list
 ```
 
+## MQTT
+
+`nix/hosts/mini/modules/mqtt.nix` runs Mosquitto on `127.0.0.1:1883` with no passwords, so only processes on mini can connect. Home Assistant's MQTT integration connects to it through the container's host network.
+
+```bash
+systemctl status mosquitto
+mosquitto_sub -h localhost -t '#' -v      # watch every message
+```
+
 ## Scheduled agent jobs
 
 `nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input.

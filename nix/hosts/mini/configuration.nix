@@ -20,6 +20,7 @@
       ./modules/system.nix
       ./modules/prometheus.nix
       ./modules/grafana.nix
+      ./modules/mqtt.nix
       ./modules/notes.nix
       ../../modules/nixos/headless-wayland.nix
       ./modules/dotfiles-autoupdate.nix
