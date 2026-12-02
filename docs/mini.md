@@ -21,6 +21,19 @@ systemctl status mosquitto
 mosquitto_sub -h localhost -t '#' -v      # watch every message
 ```
 
+## Zigbee
+
+`nix/hosts/mini/modules/zigbee.nix` runs Zigbee2MQTT on the Sonoff ZBDongle-E (EmberZNet 7.4.4, software flow control). Home Assistant finds the devices through MQTT discovery. The frontend is at http://192.168.188.30:8080; its `auth_token` and the network key are in the agenix secret `zigbee2mqtt-secret.age`.
+
+The NixOS module copies the generated `configuration.yaml` over the live one on every start. Device names and groups live in `devices.yaml` and `groups.yaml` in `/var/lib/zigbee2mqtt`, which it never overwrites; restic backs that directory up. Changing the channel, PAN ID, extended PAN ID or network key in Nix forces every device to be paired again.
+
+To add a device, permit joining from the frontend and put the device in pairing mode, then rename it there, set its Home Assistant area with `hass`, and expose its entities to Assist when the MCP server should see them.
+
+```bash
+journalctl -u zigbee2mqtt -f
+mosquitto_sub -h localhost -t 'zigbee2mqtt/#' -v
+```
+
 ## Scheduled agent jobs
 
 `nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input.
