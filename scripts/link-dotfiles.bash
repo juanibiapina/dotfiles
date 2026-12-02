@@ -33,6 +33,19 @@ for path in $prefix/*; do
   # mod's sibling files when the mod folder itself resolves to the repository
   fold_dirs=$(find "$path" -name .stow-fold -exec dirname {} \;)
 
+  # Stow only folds a folder that doesn't exist yet, so remove one left from
+  # linking file by file when it holds nothing but links and generated types
+  for dir in $fold_dirs; do
+    target="$HOME/${dir#"$prefix/$name/"}"
+    if [ -d "$target" ] && [ ! -L "$target" ]; then
+      if [ -z "$(find "$target" -mindepth 1 ! -type l ! -name gpui-kit.d.ts ! -name jsconfig.json)" ]; then
+        rm -r "$target"
+      else
+        echo "Not folding $target: it holds files that aren't links"
+      fi
+    fi
+  done
+
   # Loop through all config files recursively (skip node_modules)
   for file in `find "$path/" -not -path "*/node_modules/*" -not -name "node_modules"`; do
     # Remove `prefix/name` to get the final relative path of the config file or directory
