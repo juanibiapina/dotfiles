@@ -22,6 +22,7 @@
       ./modules/grafana.nix
       ./modules/mqtt.nix
       ./modules/zigbee.nix
+      ./modules/home-assistant-backup.nix
       ./modules/notes.nix
       ../../modules/nixos/headless-wayland.nix
       ./modules/dotfiles-autoupdate.nix

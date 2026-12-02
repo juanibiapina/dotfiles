@@ -45,7 +45,7 @@ hass api POST config/automation/config/<id> - < automation.json        # saves a
 hass api GET 'history/period/2026-11-29T00:00:00+01:00?filter_entity_id=sensor.x&minimal_response'
 </example>
 
-Back up before bulk changes: `ssh mini` and tar `.storage` from the `home-assistant` podman volume.
+Back up before bulk changes: `ssh mini sudo systemctl start home-assistant-backup`, which replaces the single archive described in the `Home Assistant backup` section of `docs/mini.md` in the dotfiles.
 
 ## MCP
 

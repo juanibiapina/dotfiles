@@ -21,6 +21,17 @@ systemctl status mosquitto
 mosquitto_sub -h localhost -t '#' -v      # watch every message
 ```
 
+## Home Assistant backup
+
+`nix/hosts/mini/modules/home-assistant-backup.nix` replaces `~/Sync/home-assistant-backups/home-assistant.tar.gz` every night at 01:30 with the whole `home-assistant` volume, databases copied with `sqlite3 .backup`; the restic job at 02:00 takes it to B2. Only the latest archive is kept on mini.
+
+To restore, stop `podman-homeassistant`, empty the volume's `_data`, unpack the archive into it as root, and start the service.
+
+```bash
+sudo systemctl start home-assistant-backup   # back up now
+journalctl -u home-assistant-backup
+```
+
 ## Zigbee
 
 `nix/hosts/mini/modules/zigbee.nix` runs Zigbee2MQTT on the Sonoff ZBDongle-E (EmberZNet 7.4.4, software flow control). Home Assistant finds the devices through MQTT discovery. The frontend is at http://192.168.188.30:8080; its `auth_token` and the network key are in the agenix secret `zigbee2mqtt-secret.age`.
