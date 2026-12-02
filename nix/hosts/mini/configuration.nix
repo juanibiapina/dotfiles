@@ -21,6 +21,7 @@
       ./modules/prometheus.nix
       ./modules/grafana.nix
       ./modules/mqtt.nix
+      ./modules/zigbee.nix
       ./modules/notes.nix
       ../../modules/nixos/headless-wayland.nix
       ./modules/dotfiles-autoupdate.nix
@@ -113,7 +114,6 @@
       image = "ghcr.io/home-assistant/home-assistant:2026.11.3"; # Warning: if the tag does not change, the image will not be updated
       extraOptions = [
         "--network=host"
-        "--device=/dev/ttyUSB0:/dev/ttyUSB0"
       ];
     };
   };

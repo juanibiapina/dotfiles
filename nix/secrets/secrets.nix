@@ -35,6 +35,7 @@ in
   "hcloud-cli.age".publicKeys = all;
   "linear-api-key.age".publicKeys = all;
   "home-assistant-token.age".publicKeys = all;
+  "zigbee2mqtt-secret.age".publicKeys = all;
   "adbkey.age".publicKeys = adbHosts;
   "adbkey-pub.age".publicKeys = adbHosts;
   "zerocoding-app-key.age".publicKeys = zerocodingHosts;

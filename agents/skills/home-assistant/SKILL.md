@@ -5,7 +5,7 @@ description: Reads, controls and administers Juan's Home Assistant with the `has
 
 # Home Assistant
 
-Home Assistant runs as the podman container `homeassistant` on `mini` (NixOS service `podman-homeassistant`) and answers at https://juanibiapina.mywire.org. Zigbee devices go through ZHA and the Sonoff dongle at `/dev/ttyUSB0`; the container does not start when the dongle is unplugged.
+Home Assistant runs as the podman container `homeassistant` on `mini` (NixOS service `podman-homeassistant`) and answers at https://juanibiapina.mywire.org. Zigbee devices go through Zigbee2MQTT and the Mosquitto broker on mini, and reach Home Assistant through its MQTT integration; pairing and device names are in the `Zigbee` section of `docs/mini.md` in the dotfiles.
 
 The house, its rooms and where devices sit are in the `Smart Home` and `Lovely Girl House` notes (load the `notes` skill).
 
