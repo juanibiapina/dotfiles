@@ -45,6 +45,15 @@ sudo journalctl -u zigbee2mqtt -f
 mosquitto_sub -h localhost -t 'zigbee2mqtt/#' -v
 ```
 
+## Voice
+
+`nix/hosts/mini/modules/voice.nix` runs the speech services for Home Assistant's Assist pipelines over the Wyoming protocol, on localhost: Whisper `base-int8` on port 10300 ("Whisper base", about 5 s per sentence on this CPU), Whisper `tiny.en` on 10301 ("Whisper tiny", about 2 s, less accurate) and Piper on 10200. Home Assistant has one Wyoming entry for each. The Pixel 7 on mini's USB is the voice satellite: the Ava app (`com.example.ava`) joins Home Assistant through the ESPHome integration on port 6053 of the phone.
+
+```bash
+systemctl status wyoming-faster-whisper-main wyoming-faster-whisper-tiny wyoming-piper-main
+sudo journalctl -u wyoming-faster-whisper-main -f
+```
+
 ## Scheduled agent jobs
 
 `nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input. A job with `pull = true` fast-forwards its checkout to the upstream branch, and `dotfiles-autoupdate` pulls `origin/main`, so mini's dotfiles checkout must stay on `main` tracking `origin/main`; on a work branch the jobs keep running an old prompt, and the retro reports it.
