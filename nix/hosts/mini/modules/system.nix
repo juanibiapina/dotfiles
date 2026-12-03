@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   imports = [ ../../../modules/nixos/system.nix ];
@@ -15,6 +15,12 @@
   # Enable zfs during boot
   boot.supportedFilesystems = ["zfs"];
   boot.kernelParams = [ "zfs.zfs_arc_max=1073741824" ];
+
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+  };
+  systemd.services.nix-gc.preStart = "${config.nix.package}/bin/nix-env --profile /nix/var/nix/profiles/system --delete-generations +2";
 
   # Add certificates
   security.pki.certificates = [
