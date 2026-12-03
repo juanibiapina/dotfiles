@@ -67,7 +67,7 @@ The `notifications` job (`agents/jobs/clean-notifications.md`) runs at 05:00 Ber
 
 ## Screensaver
 
-`nix/hosts/mini/modules/screensaver.nix` runs the backend of the TV screensaver (juanibiapina/screensaver) as the system service `screensaver` on port 8090. The module only defines the service; `make deploy` in the screensaver repo builds the binary into `/var/lib/screensaver/server` and restarts it. Until the first deploy the unit is skipped.
+`nix/hosts/mini/modules/screensaver.nix` runs the backend of the TV screensaver as the system service `screensaver` on port 8090. The binary and its state come from the juanibiapina/screensaver repo (`make deploy`, see its README); until the first deploy the unit is skipped.
 
 ```bash
 systemctl status screensaver
