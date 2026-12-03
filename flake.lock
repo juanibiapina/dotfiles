@@ -436,16 +436,16 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1794312108,
-        "narHash": "sha256-0dKtABQqfvCLF0WOydu5rpycMqC+N8Pc9Ex4BWKElyw=",
+        "lastModified": 1795797299,
+        "narHash": "sha256-EevNAo5UMNFm9PqKnBpShkbzw+qUtSgdmd5K+bY/EGc=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "b4afdddf44e059c67ccf5097e5317d913521b470",
+        "rev": "fb0fe823539f6d04850f6e34748c01f01f212e1f",
         "type": "github"
       },
       "original": {
         "owner": "earendil-works",
-        "ref": "v1.5.2",
+        "ref": "v1.7.0",
         "repo": "pi",
         "type": "github"
       }
@@ -453,11 +453,11 @@
     "pi-extension-settings": {
       "flake": false,
       "locked": {
-        "lastModified": 1795080199,
-        "narHash": "sha256-s69ufHXkfXNXJoxeecKdmQyS5sAjdDVjBXZ6ek+t3Rw=",
+        "lastModified": 1795687519,
+        "narHash": "sha256-zNWtOhw/wDnlWYbpqt0yu4dBHA6LEHs5wSBtMA2JJOE=",
         "owner": "juanibiapina",
         "repo": "pi-extension-settings",
-        "rev": "3b655b4a27771fbe349f559c88a7e94149608e14",
+        "rev": "09776482e3179680db20975fb34269097394d7e7",
         "type": "github"
       },
       "original": {
@@ -469,11 +469,11 @@
     "pi-gob": {
       "flake": false,
       "locked": {
-        "lastModified": 1795081547,
-        "narHash": "sha256-O9q6cuQxtLSn4cS01KVQe6E2+ZvHZWwGUje7KqNKmFA=",
+        "lastModified": 1795687535,
+        "narHash": "sha256-fHFIGMBwSUwV4iCRzVoo8HPwLsQC3FAdx/+6x0sJm8U=",
         "owner": "juanibiapina",
         "repo": "pi-gob",
-        "rev": "305978bed446b1528cf66e1f39dc39d79f65622f",
+        "rev": "6a5539b6dce8c66189043940ad9ee30b7e4e5212",
         "type": "github"
       },
       "original": {
@@ -485,11 +485,11 @@
     "pi-powerbar": {
       "flake": false,
       "locked": {
-        "lastModified": 1795081547,
-        "narHash": "sha256-MwqFnnwyxoXTXkQFaVEQKQyTs13z1XkIAYDrPUok2l8=",
+        "lastModified": 1795781521,
+        "narHash": "sha256-JwX3s95aDcQmhcwpRt+EIyV/FxCzWISvraVZulBAyhk=",
         "owner": "juanibiapina",
         "repo": "pi-powerbar",
-        "rev": "9a88080e45a91a5c8442357160804046b427aaa4",
+        "rev": "6e230e7c2d88ddffa0e96e774fff3574d52de492",
         "type": "github"
       },
       "original": {
@@ -517,11 +517,11 @@
     "pi-usage": {
       "flake": false,
       "locked": {
-        "lastModified": 1795081547,
-        "narHash": "sha256-wMd55tP5kvM9DWqZsjtKkXHnP9VBVsy66QDKA9s1m28=",
+        "lastModified": 1795781296,
+        "narHash": "sha256-mznEMNCZKuSZsvYvbRRXR5HypWZVIc8LCllUpeoCwr8=",
         "owner": "juanibiapina",
         "repo": "pi-usage",
-        "rev": "6f36887a7245ec4a35bc09ef27ec7da4caab8387",
+        "rev": "a7890582fde4a978094c5d0fe1f18d40a28f8608",
         "type": "github"
       },
       "original": {
