@@ -123,6 +123,11 @@
     };
   };
 
+  systemd.services.podman-homeassistant = {
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+  };
+
   services.caddy = {
     enable = true;
     virtualHosts."juanibiapina.mywire.org".extraConfig = ''
