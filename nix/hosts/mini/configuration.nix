@@ -43,6 +43,8 @@
   networking.hostId = "1855342b";
   networking.hostName = "mini";
 
+  networking.dhcpcd.extraConfig = "timeout 120";
+
   # Configure /etc/hosts
   networking.hosts = {
     "192.168.100.1" = [ "modem.home.arpa" ];
