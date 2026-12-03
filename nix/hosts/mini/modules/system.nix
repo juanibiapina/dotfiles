@@ -14,7 +14,7 @@
   boot.loader.systemd-boot.netbootxyz.enable = true;
   # Enable zfs during boot
   boot.supportedFilesystems = ["zfs"];
-  boot.kernelParams = [ "zfs.zfs_arc_max=1073741824" ];
+  boot.kernelParams = [ "zfs.zfs_arc_max=1073741824" "zfs.zfs_arc_dnode_limit_percent=25" ];
 
   nix.gc = {
     automatic = true;
