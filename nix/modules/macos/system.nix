@@ -322,6 +322,7 @@ in
       casks = [
         "android-platform-tools" # adb, fastboot for Android development
         "nikitabobko/tap/aerospace" # window manager
+        "ausweisapp" # German eID card authentication
         "betterdisplay" # external monitor management
         "blender" # 3D creation suite
         "claude" # Anthropic desktop app
