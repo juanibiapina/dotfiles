@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.7.0",
   "theme": "light/tokyonight-moon",
   "tuiMode": "fullscreen",
   "defaultProvider": "anthropic",
@@ -47,7 +47,7 @@
   "defaultProjectTrust": "always",
   "extensionChangelogVersions": {
     "{\"source\":\"~/.pi/agent/pi-packages/pi-extension-settings\",\"scope\":\"user\"}": "0.10.0",
-    "{\"source\":\"~/.pi/agent/pi-packages/pi-powerbar\",\"scope\":\"user\"}": "0.16.0",
+    "{\"source\":\"~/.pi/agent/pi-packages/pi-powerbar\",\"scope\":\"user\"}": "0.18.0",
     "{\"source\":\"~/.pi/agent/pi-packages/pi-gob\",\"scope\":\"user\"}": "0.7.1"
   }
 }
