@@ -35,7 +35,7 @@ const KEYS = [
   { keys: ["z"], label: "undo", group: "Triage", act: "undo" },
   { keys: ["p"], label: "send to this session", group: "Go", act: "routeHere", footer: true },
   { keys: ["P"], label: "send to a session", group: "Go", act: "route" },
-  { keys: ["n"], label: "send to a new session in notes", group: "Go", act: "routeNew", footer: true },
+  { keys: ["n"], label: "send to a new session in home", group: "Go", act: "routeNew", footer: true },
   { keys: ["o", "enter"], label: "open in Gmail", group: "Go", act: "open", footer: true },
   { keys: ["ctrl-r"], label: "reload", group: "Other", act: "reload" },
   { keys: ["?"], label: "all keys", group: "Other", act: "help", footer: true },
@@ -408,16 +408,12 @@ export default class Mail extends View {
     return `Check the email "${item.subject || "(no subject)"}" from ${sender(item.from)}: gog gmail thread get ${item.id}`;
   }
 
-  // New sessions start in the notes space, where mail gets handled, or in the active space.
-  notesSpace() {
-    return spaces().find((s) => s.machine === "mini" && s.named && s.name === "notes");
-  }
-
+  // New sessions start in the home space on this Mac, or in the active space.
   starts() {
     const all = spaces();
-    const notes = this.notesSpace();
+    const homeSpace = all.find((s) => s.machine === null && s.name === "home");
     const active = all.find((s) => s.active);
-    return [notes, active && active.id !== notes?.id ? active : null].filter(Boolean)
+    return [homeSpace, active && active.id !== homeSpace?.id ? active : null].filter(Boolean)
       .map((s) => ({ title: `New session in ${s.name}`, detail: s.machine ?? "", value: s }));
   }
 
@@ -446,11 +442,11 @@ export default class Mail extends View {
     this.sendTo(cx, row, this.prompt(item));
   }
 
-  // n: a new session in the notes space on mini; the notes mod opens the space first when it isn't.
+  // n: a new session in the home space on this Mac; the home mod makes the space first when it isn't open.
   routeNew(cx) {
     const item = this.list[this.index()];
     if (!item) return;
-    openOverlay({ mod: "notes", props: { task: this.prompt(item) }, kind: "popup", width: 1, height: 1, frame: "none" });
+    openOverlay({ mod: "home", props: { task: this.prompt(item) }, kind: "popup", width: 1, height: 1, frame: "none" });
     closeOverlay(props().overlay);
   }
 
