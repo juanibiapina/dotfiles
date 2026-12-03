@@ -14,6 +14,7 @@
   boot.loader.systemd-boot.netbootxyz.enable = true;
   # Enable zfs during boot
   boot.supportedFilesystems = ["zfs"];
+  boot.kernelParams = [ "zfs.zfs_arc_max=1073741824" ];
 
   # Add certificates
   security.pki.certificates = [
