@@ -19,7 +19,7 @@ When a signup or activation needs a new password, create the entry first, then f
 kp new /Personal/Vattenfall --username user@example.com --url https://service.vattenfall.de
 </example>
 
-`kp new` generates a 32-character password inside the database, refuses to overwrite an existing entry, and prints only the reference with length and hash prefix. Put the entry in the group that holds similar accounts (`kp find` shows paths; the group must exist). Use `--no-special` when the site rejects symbols and `--length <n>` for length limits.
+`kp new` generates a 32-character password inside the database, refuses to overwrite an existing entry, and prints only the reference with length and hash prefix. Put the entry in the group that holds similar accounts (`kp find` shows paths; the group must exist). Use `--no-special` when the site rejects symbols, `--symbols '<chars>'` when the site names the symbols it allows (DPD: `--symbols '@$!%*?&#.:,;+-=_~^'`), and `--length <n>` for length limits. A site can accept a symbol at signup and still reject it at login, so pass `--symbols` whenever the site lists its allowed set.
 
 If the site rejects the generated password or the signup does not go ahead, remove the entry you created with `kp rm <entry>`, giving its full path. It moves the entry to the recycle bin. Then create it again with the options the site needs.
 
