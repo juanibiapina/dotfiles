@@ -15,15 +15,15 @@
           };
         };
 
-        # Remap area screenshot shortcuts to use 'e' key
-        "30" = {
+        # Flameshot owns ⇧⌘E; macOS copies a picture of an area on ⌃⇧⌘E
+        "30" = { enabled = 0; };  # ⇧⌘4 - Save picture of area
+        "31" = {
           enabled = 1;
           value = {
-            parameters = [ 101 14 1179648 ];  # ⇧⌘E - Save picture of area
+            parameters = [ 101 14 1441792 ];  # ⌃⇧⌘E - Copy picture of area
             type = "standard";
           };
         };
-        "31" = { enabled = 0; }; # ⌃⇧⌘E - Copy picture of area (Shottr owns this hotkey)
 
         # Disable input source switching shortcuts (interfere with tmux C-Space prefix)
         "60" = { enabled = 0; };  # ⌃Space - Select previous input source

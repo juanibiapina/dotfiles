@@ -89,6 +89,10 @@ in
     #   while Spotify is not running.
     # - Tinycast: define its custom commands. Tinycast reads them as JSON data,
     #   a type system.defaults cannot write. It loads them at launch.
+    # - Flameshot: open it at login and set its capture hotkey (Qt names Ctrl
+    #   for ⌘, so ⇧⌘E). It reloads its config file when it changes. Its login
+    #   item is made again on every switch: a rebuild replaces the bundle in
+    #   Nix Apps, and the old item no longer finds it.
     system.activationScripts.postActivation.text = lib.mkAfter (''
       launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} \
         ${pkgs.defaultbrowser}/bin/defaultbrowser firefoxdeveloperedition || true
@@ -138,6 +142,18 @@ in
       launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} \
         /usr/bin/defaults write com.abueammar.tinycast customCommands -data \
         "$(printf '%s' ${lib.escapeShellArg tinycastCustomCommands} | /usr/bin/xxd -p | /usr/bin/tr -d '\n')" || true
+      launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} /usr/bin/osascript \
+        -e 'tell application "System Events" to if exists login item "Flameshot" then delete login item "Flameshot"' \
+        -e 'tell application "System Events" to make login item at end with properties {path:"/Applications/Nix Apps/flameshot.app", hidden:false}' \
+        >/dev/null || true
+      sudo -u ${cfg.username} /bin/sh -c '
+        ini="$1/.config/flameshot/flameshot.ini"
+        mkdir -p "$(dirname "$ini")"
+        put() { ${pkgs.crudini}/bin/crudini --set "$ini" "$@"; }
+        put Shortcuts TAKE_SCREENSHOT Ctrl+Shift+E
+        put General showStartupLaunchMessage false
+        put General showHelp false
+      ' sh "${config.users.users.${cfg.username}.home}" || true
     '');
 
     # No chime when the Mac starts.
@@ -190,6 +206,7 @@ in
     [
       inputs.agenix.packages."${pkgs.stdenv.hostPlatform.system}".default
       inputs.sub.packages."${pkgs.stdenv.hostPlatform.system}".sub
+      (callPackage ../../packages/flameshot.nix { src = inputs.flameshot; }) # screenshot annotation for pasting into agents
 
       nvimPackages.nvim
       nvimPackages.nvim-server
@@ -339,7 +356,6 @@ in
         "modrinth" # Minecraft launcher
         "obs"
         "orbstack" # docker https://docs.orbstack.dev/
-        "shottr" # screenshot annotation for pasting into agents
         "slack"
         "spotify"
         "steam"
