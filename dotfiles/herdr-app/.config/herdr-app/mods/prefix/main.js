@@ -11,6 +11,7 @@ const CATEGORIES = [
     ["k", "workbench.prev", "Previous in sidebar"],
     ["v", "workbench.toggle-children", "Expand sub-sessions"],
     ["i", "mod.open:home", "Home pi"],
+    ["I", "mod.open:home-mini", "Home pi on mini"],
     ["a", "workbench.attention", "Needs attention"],
     ["q", "workbench.close-when-done", "Close when done"],
     ["f", "workbench.nvim", "Session's nvim"],
