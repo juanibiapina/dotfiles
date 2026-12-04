@@ -13,6 +13,7 @@ Options for new:
   --url <url>         URL of the entry
   --length <n>        password length (default 32)
   --no-special        letters and digits only, for sites that reject symbols
+  --symbols <chars>   use only these symbols, for sites that allow a fixed set
 
 References:
   kp://<entry>              password
@@ -91,9 +92,11 @@ class Vault:
     def exists(self, entry):
         return self._cli("show", "-q", self.db, entry).returncode == 0
 
-    def add_generated(self, entry, username, url, length, special):
+    def add_generated(self, entry, username, url, length, special, symbols):
         args = ["add", "-q", "-g", "-L", str(length), "-l", "-U", "-n", "--every-group"]
-        if special:
+        if symbols:
+            args += ["-c", symbols]
+        elif special:
             args.append("-s")
         if username:
             args += ["-u", username]
@@ -241,15 +244,18 @@ def cmd_find(args):
 
 
 def cmd_new(args):
-    usage = "usage: kp new <entry> [--username <name>] [--url <url>] [--length <n>] [--no-special]"
+    usage = (
+        "usage: kp new <entry> [--username <name>] [--url <url>] [--length <n>]"
+        " [--no-special | --symbols <chars>]"
+    )
     entry = None
-    username = url = None
+    username = url = symbols = None
     length = 32
     special = True
     i = 0
     while i < len(args):
         arg = args[i]
-        if arg in ("--username", "--url", "--length"):
+        if arg in ("--username", "--url", "--length", "--symbols"):
             if i + 1 >= len(args):
                 raise KpError(usage)
             value = args[i + 1]
@@ -257,6 +263,10 @@ def cmd_new(args):
                 username = value
             elif arg == "--url":
                 url = value
+            elif arg == "--symbols":
+                if not value or any(c.isalnum() or c.isspace() for c in value):
+                    raise KpError("--symbols takes symbol characters only")
+                symbols = value
             else:
                 if not value.isdigit() or not 8 <= int(value) <= 128:
                     raise KpError("--length must be a number from 8 to 128")
@@ -270,14 +280,14 @@ def cmd_new(args):
         else:
             entry = arg.removeprefix(PREFIX)
             i += 1
-    if not entry:
+    if not entry or (symbols and not special):
         raise KpError(usage)
 
     vault = Vault()
     vault.check_unlock()
     if vault.exists(entry):
         raise KpError(f"entry already exists: {entry}")
-    vault.add_generated(entry, username, url, length, special)
+    vault.add_generated(entry, username, url, length, special, symbols)
     return cmd_check([PREFIX + entry])
 
 
