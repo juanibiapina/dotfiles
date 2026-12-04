@@ -204,7 +204,7 @@ automatically-unhide-macos-hidden-apps = true
     run = ['layout floating']
 
 [[on-window-detected]]
-    if.app-id = 'cc.ffitch.shottr'
+    if.app-id = 'org.flameshot.Flameshot'
     run = ['layout floating']
 
 # Minecraft's fullscreen window is exactly the monitor's size and refuses resizes;

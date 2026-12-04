@@ -40,6 +40,13 @@
       url = "github:ghostty-org/ghostty";
     };
 
+    # Flameshot source for nix/packages/flameshot.nix, which patches it. Check
+    # the patches still apply after `nix flake update flameshot`.
+    flameshot = {
+      url = "github:flameshot-org/flameshot";
+      flake = false;
+    };
+
     gh-cleanup-notifications = {
       url = "github:awendt/gh-cleanup-notifications";
       flake = false;
