@@ -180,6 +180,22 @@
         "type": "github"
       }
     },
+    "flameshot": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796164260,
+        "narHash": "sha256-tj/QAvtsoW4X4yeACaKt6MjEOEgVF6z1XE3yCkua50Q=",
+        "owner": "flameshot-org",
+        "repo": "flameshot",
+        "rev": "e9eccbfb851c5393e343a3360ae52575fadff32e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "flameshot-org",
+        "repo": "flameshot",
+        "type": "github"
+      }
+    },
     "gh-cleanup-notifications": {
       "flake": false,
       "locked": {
@@ -558,6 +574,7 @@
         "deltoids": "deltoids",
         "disko": "disko",
         "expo-skills": "expo-skills",
+        "flameshot": "flameshot",
         "gh-cleanup-notifications": "gh-cleanup-notifications",
         "gh-notify-await": "gh-notify-await",
         "gh-pr-await": "gh-pr-await",
