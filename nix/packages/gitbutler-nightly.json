@@ -1,13 +1,13 @@
 {
   "sources": {
     "aarch64-darwin": {
-      "hash": "sha256-67rlgGEmBGyXG+97lreCanf+f1ZixI2yRPVQa6v0STI=",
-      "url": "https://releases.gitbutler.com/releases/nightly/0.5.2299-3388/macos/aarch64/GitButler_Nightly.app.tar.gz"
+      "hash": "sha256-A4Myxhclh2V/zHeBR3B0BajDxzQaPc+DN2GGaTVmmjc=",
+      "url": "https://releases.gitbutler.com/releases/nightly/0.5.2300-3390/macos/aarch64/GitButler_Nightly.app.tar.gz"
     },
     "x86_64-linux": {
-      "hash": "sha256-oYqsBEJmDzxBFXBs1DTinKIOYUBCgXgYidzzSCFwszI=",
-      "url": "https://releases.gitbutler.com/releases/nightly/0.5.2299-3388/linux/x86_64/but"
+      "hash": "sha256-tVEKFwFDoBIAwbgL7kDd/e23mbKbSbs/kC1ZZUf5bKI=",
+      "url": "https://releases.gitbutler.com/releases/nightly/0.5.2300-3390/linux/x86_64/but"
     }
   },
-  "version": "0.5.2299"
+  "version": "0.5.2300"
 }
