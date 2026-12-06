@@ -78,8 +78,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_NO,          KC_NO,          KC_NO,                          KC_NO,          KC_NO,          KC_NO
   ),
   [3] = LAYOUT_moonlander(
-    WS_0,           WS_1,           WS_2,           WS_3,           WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          KC_NO,          
-    KC_NO,          KC_NO,          WS_21,          WS_22,          WS_23,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
+    WS_0,           WS_21,          WS_22,          WS_23,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          KC_NO,          
+    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_NO,          KC_NO,          MON_LEFT,       MON_MAIN,       MON_LAPTOP,     FILES,          KC_NO,                                                                          KC_NO,          FOCUS_LEFT,     FOCUS_DOWN,     FOCUS_UP,       FOCUS_RIGHT,    KC_NO,          KC_NO,          
     KC_LEFT_SHIFT,  KC_NO,          WS_11,          WS_12,          WS_13,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                                                                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
