@@ -93,6 +93,12 @@ in
     #   for ⌘, so ⇧⌘E). It reloads its config file when it changes. Its login
     #   item is made again on every switch: a rebuild replaces the bundle in
     #   Nix Apps, and the old item no longer finds it.
+    # - WhatsApp: a sandboxed Catalyst app that ignores the global smart quotes
+    #   and dashes settings, so turn them off in its own domain. macOS lets only
+    #   apps with permission read or write another app's container, and gob's
+    #   daemon has none, so system.defaults, which writes on every switch, fails
+    #   under `gob run make`. Skip it when the domain can't be read, and write
+    #   only a missing or different value.
     system.activationScripts.postActivation.text = lib.mkAfter (''
       launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} \
         ${pkgs.defaultbrowser}/bin/defaultbrowser firefoxdeveloperedition || true
@@ -154,6 +160,17 @@ in
         put General showStartupLaunchMessage false
         put General showHelp false
       ' sh "${config.users.users.${cfg.username}.home}" || true
+      whatsapp_defaults() {
+        launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} \
+          /usr/bin/defaults "$1" net.whatsapp.WhatsApp "''${@:2}"
+      }
+      if whatsapp_defaults read >/dev/null 2>&1; then
+        for key in NSAutomaticQuoteSubstitutionEnabled NSAutomaticDashSubstitutionEnabled; do
+          if [ "$(whatsapp_defaults read "$key" 2>/dev/null)" != 0 ]; then
+            whatsapp_defaults write "$key" -bool false || true
+          fi
+        done
+      fi
     '');
 
     # No chime when the Mac starts.
@@ -414,13 +431,6 @@ in
         # off for the app, which makes terminal text bolder than in Ghostty.
         "dev.herdr.app" = {
           AppleFontSmoothing = 0;
-        };
-
-        # WhatsApp: a sandboxed Catalyst app that ignores the global smart
-        # quotes and dashes settings above, so disable them for the app.
-        "net.whatsapp.WhatsApp" = {
-          NSAutomaticQuoteSubstitutionEnabled = false;
-          NSAutomaticDashSubstitutionEnabled = false;
         };
 
         # Tailscale (Standalone variant): let brew/make own updates. Disable the
