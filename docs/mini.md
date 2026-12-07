@@ -29,7 +29,7 @@ To restore, stop `podman-homeassistant`, empty the volume's `_data`, unpack the 
 
 ```bash
 sudo systemctl start home-assistant-backup   # back up now
-journalctl -u home-assistant-backup
+sudo journalctl -u home-assistant-backup
 ```
 
 ## Zigbee
@@ -41,18 +41,18 @@ The NixOS module copies the generated `configuration.yaml` over the live one on 
 To add a device, permit joining from the frontend and put the device in pairing mode, then rename it there, set its Home Assistant area with `hass`, and expose its entities to Assist when the MCP server should see them.
 
 ```bash
-journalctl -u zigbee2mqtt -f
+sudo journalctl -u zigbee2mqtt -f
 mosquitto_sub -h localhost -t 'zigbee2mqtt/#' -v
 ```
 
 ## Scheduled agent jobs
 
-`nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input.
+`nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input. A job with `pull = true` fast-forwards its checkout to the upstream branch, and `dotfiles-autoupdate` pulls `origin/main`, so mini's dotfiles checkout must stay on `main` tracking `origin/main`; on a work branch the jobs keep running an old prompt, and the retro reports it.
 
 ```bash
 systemctl list-timers 'agent-job-*'
 sudo systemctl start --no-block agent-job-<name>
-journalctl -u agent-job-<name>
+sudo journalctl -u agent-job-<name>
 ```
 
 A job with `user = true` runs as a user unit, so it can reach herdr-core (`hc`); `extensions = true` loads pi's extensions, which the Zero MCP needs; a `gate` script runs first, and the agent starts only when it exits 0. Inspect those with `systemctl --user` and `sudo journalctl _SYSTEMD_USER_UNIT=agent-job-<name>.service`.
@@ -63,7 +63,7 @@ The `inbox` job (`agents/jobs/inbox.md`) runs every 15 minutes. It turns new Zer
 
 ## GitHub notifications
 
-The `notifications` job (`agents/jobs/clean-notifications.md`) runs at 05:00 Berlin on GPT-6.2 Sol through the ChatGPT subscription (`openai-codex`), two hours after Dependabot opens its PRs at 03:00 Berlin. It merges green minor and patch bumps and marks merged, closed, released, and fixed notifications done. Read its report with `journalctl -u agent-job-notifications`.
+The `notifications` job (`agents/jobs/clean-notifications.md`) runs at 05:00 Berlin on GPT-6.2 Sol through the ChatGPT subscription (`openai-codex`), two hours after Dependabot opens its PRs at 03:00 Berlin. It merges green minor and patch bumps and marks merged, closed, released, and fixed notifications done. Read its report with `sudo journalctl -u agent-job-notifications`.
 
 ## Screensaver
 
@@ -80,7 +80,7 @@ The `factory-pickup` user timer (`nix/hosts/mini/modules/factory.nix`) runs `dev
 
 ```bash
 systemctl --user list-timers factory-pickup
-journalctl --user -u factory-pickup
+sudo journalctl _SYSTEMD_USER_UNIT=factory-pickup.service
 hc ls --label factory.role=coordinator   # running coordinators
 hc ls --label factory.run=<clone>-<n>     # one run's coordinator
 hc attach <t>                             # take over a coordinator
