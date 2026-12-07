@@ -19,9 +19,6 @@
 #define WS_21 LCA(KC_1)
 #define WS_22 LCA(KC_2)
 #define WS_23 LCA(KC_3)
-#define WS_11 LCAG(KC_1)
-#define WS_12 LCAG(KC_2)
-#define WS_13 LCAG(KC_3)
 #define MON_LEFT LCAG(KC_S)
 #define MON_MAIN LCAG(KC_D)
 #define MON_LAPTOP LCAG(KC_F)
@@ -60,7 +57,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_CAPS,        KC_A,           KC_S,           KC_D,           KC_F,           KC_G,           KC_NO,                                                                          KC_NO,          KC_H,           KC_J,           KC_K,           KC_L,           KC_SCLN,        KC_QUOTE,       
     KC_LEFT_SHIFT,  KC_Z,           KC_X,           KC_C,           KC_V,           KC_B,                                           KC_N,           KC_M,           KC_COMMA,       KC_DOT,         KC_SLASH,       KC_RIGHT_SHIFT, 
     MO(1),          KC_MINUS,       KC_NO,          KC_LEFT_ALT,    KC_LEFT_GUI,    LAUNCHER,                                                                                                          HERDR,          KC_NO,          KC_NO,          KC_LBRC,        KC_RBRC,        MO(1),          
-    KC_SPACE,       MO(1),          KC_F24,                         MO(2),          MO(3),          KC_ENTER
+    KC_SPACE,       MO(1),          KC_F24,                         MO(2),          KC_NO,          KC_ENTER
   ),
   [1] = LAYOUT_moonlander(
     KC_ESCAPE,      KC_F1,          KC_F2,          KC_F3,          KC_F4,          KC_F5,          KC_NO,                                          KC_NO,          KC_F6,          KC_F7,          KC_F8,          KC_F9,          KC_F10,         KC_F11,         
@@ -71,19 +68,11 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     RGB_VAD,        RGB_VAI,        TOGGLE_LAYER_COLOR,                RGB_SLD,        RGB_HUD,        RGB_HUI
   ),
   [2] = LAYOUT_moonlander(
-    AU_TOGG,        KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          QK_BOOT,        
-    MU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_UP, KC_NO,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,        
-    MU_NEXT,        KC_NO,          KC_NO,          KC_AUDIO_VOL_DOWN, KC_MEDIA_PLAY_PAUSE, KC_NO,          KC_NO,                                                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,       
-    KC_NO,          KC_NO,          KC_NO,          KC_AUDIO_MUTE,  KC_NO,          HEADPHONES,                                     KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO, 
-    KC_NO,          KC_NO,          KC_NO,          KC_MEDIA_PREV_TRACK, KC_MEDIA_NEXT_TRACK, KC_NO,                                                                                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
-    KC_NO,          KC_NO,          KC_NO,                          KC_NO,          KC_NO,          KC_NO
-  ),
-  [3] = LAYOUT_moonlander(
-    WS_0,           WS_21,          WS_22,          WS_23,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          KC_NO,          
-    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
-    KC_NO,          KC_NO,          MON_LEFT,       MON_MAIN,       MON_LAPTOP,     FILES,          KC_NO,                                                                          KC_NO,          FOCUS_LEFT,     FOCUS_DOWN,     FOCUS_UP,       FOCUS_RIGHT,    KC_NO,          KC_NO,          
-    KC_LEFT_SHIFT,  KC_NO,          WS_11,          WS_12,          WS_13,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
-    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                                                                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
+    WS_0,           WS_21,          WS_22,          WS_23,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          QK_BOOT,        
+    AU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_UP, KC_NO,         KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          MON_LEFT,       MON_MAIN,       MON_LAPTOP,     KC_NO,          KC_NO,          
+    MU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_DOWN, KC_MEDIA_PLAY_PAUSE, FILES,  KC_NO,                                                                          KC_NO,          FOCUS_LEFT,     FOCUS_DOWN,     FOCUS_UP,       FOCUS_RIGHT,    KC_NO,          KC_NO,          
+    KC_LEFT_SHIFT,  KC_NO,          KC_NO,          KC_AUDIO_MUTE,  KC_NO,          HEADPHONES,                                     KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
+    KC_NO,          KC_NO,          KC_NO,          KC_MEDIA_PREV_TRACK, KC_MEDIA_NEXT_TRACK, KC_NO,                                                                                                    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_NO,          KC_NO,          KC_NO,                          KC_NO,          KC_NO,          KC_NO
   ),
 };
@@ -164,9 +153,6 @@ static HSV key_colour(uint8_t layer, keypos_t pos) {
     case WS_21:
     case WS_22:
     case WS_23:
-    case WS_11:
-    case WS_12:
-    case WS_13:
     case MON_LEFT:
     case MON_MAIN:
     case MON_LAPTOP:
@@ -295,4 +281,3 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   }
   return true;
 }
-

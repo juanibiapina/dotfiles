@@ -1,7 +1,7 @@
 { pkgs, qmkSrc, keymap, drawing }:
 
 let
-  layers = [ "Base" "Symbols" "Media" "Windows" ];
+  layers = [ "Base" "Symbols" "Media" ];
 in
 pkgs.runCommand "moonlander-keymap" {
   nativeBuildInputs = [ pkgs.qmk pkgs.keymap-drawer pkgs.yq-go pkgs.jq ];
