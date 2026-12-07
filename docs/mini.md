@@ -56,7 +56,7 @@ sudo journalctl -u wyoming-faster-whisper-main -f
 
 ## Scheduled agent jobs
 
-`nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input. A job with `pull = true` fast-forwards its checkout to the upstream branch, and `dotfiles-autoupdate` pulls `origin/main`, so mini's dotfiles checkout must stay on `main` tracking `origin/main`; on a work branch the jobs keep running an old prompt, and the retro reports it.
+`nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input. Jobs with `pull = true` and `dotfiles-autoupdate` update their checkout with `but pull`, whatever branches are checked out. When the rebase would conflict, they leave the checkout alone and log the conflicting branch, and the retro reports it.
 
 ```bash
 systemctl list-timers 'agent-job-*'

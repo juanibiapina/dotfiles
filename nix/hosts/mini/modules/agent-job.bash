@@ -26,9 +26,7 @@ fi
 
 cd "$cwd"
 
-# A failed update, such as a GitHub outage or a checkout without an upstream,
-# leaves the checked-out prompt, which is still worth running.
-if [ "$pull" = 1 ] && ! { git fetch --quiet && git merge --ff-only --quiet '@{upstream}'; }; then
+if [ "$pull" = 1 ] && ! checkout-update; then
   echo "agent-job: could not update $cwd; running the checked-out version" >&2
 fi
 

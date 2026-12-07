@@ -16,7 +16,7 @@ let
 
   runner = pkgs.writeShellApplication {
     name = "agent-job";
-    runtimeInputs = [ pkgs.git pkgs.coreutils ];
+    runtimeInputs = [ (pkgs.callPackage ./checkout-update.nix { }) pkgs.coreutils ];
     text = builtins.readFile ./agent-job.bash;
   };
 
@@ -53,7 +53,7 @@ let
       pull = mkOption {
         type = types.bool;
         default = false;
-        description = "Fast-forward cwd to its upstream branch before reading the prompt.";
+        description = "Rebase the branches checked out in cwd onto the target branch with but pull before reading the prompt, unless the rebase would conflict.";
       };
       model = mkOption {
         type = types.str;
