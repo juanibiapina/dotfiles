@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#
+# Summary: Focus the Herdr window on whichever workspace and monitor has it
+#
+# Usage: {cmd}
+#
+# Skips the sandbox window on the "sandbox" workspace (dev herdr sandbox).
+# Opens Herdr when it has no window.
+
+set -e
+
+app_bundle_id="dev.herdr.app"
+
+window_id=$(aerospace list-windows --monitor all --app-bundle-id "$app_bundle_id" \
+  --format '%{window-id} %{workspace}' | awk '$2 != "sandbox" { print $1; exit }')
+
+if [[ -z "$window_id" ]]; then
+  open -b "$app_bundle_id"
+  exit 0
+fi
+
+aerospace focus --window-id "$window_id"
