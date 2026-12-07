@@ -11,9 +11,10 @@ let
 
     cargoBuildFlags = [ "-p" "deltoids-cli" ];
 
-    # git2 -> libgit2-sys / libssh2-sys / openssl-sys need system libs
+    # syntect's regex-onig feature -> onig_sys links the system oniguruma,
+    # found through pkg-config (nixpkgs sets RUSTONIG_SYSTEM_LIBONIG=1)
     nativeBuildInputs = [ pkgs.pkg-config ];
-    buildInputs = [ pkgs.openssl pkgs.zlib ];
+    buildInputs = [ pkgs.oniguruma ];
 
     # Tests touch the filesystem and aren't needed for packaging
     doCheck = false;
