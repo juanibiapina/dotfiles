@@ -85,6 +85,9 @@ automatically-unhide-macos-hidden-apps = true
     # toggle the floating file browser on the current workspace
     ctrl-cmd-alt-e = 'exec-and-forget /run/current-system/sw/bin/zsh -lc "dev aerospace files"'
 
+    # focus Herdr on whichever monitor has it
+    ctrl-cmd-alt-r = 'exec-and-forget /run/current-system/sw/bin/zsh -lc "dev aerospace herdr"'
+
     # switch to workspaces
     ctrl-backtick = 'workspace 0'
     ctrl-1 = 'workspace 1'
