@@ -15,7 +15,7 @@ import { View, div, h_flex, v_flex, svg, icon } from "herdr-ui";
 import { spaces, agents, terminals, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
 import { declaredRepos, groupSessions } from "./repos.js";
 import { homeMachine, piArgv, startInHome } from "./home.js";
-import { USAGE_KEY, usageDue, fetchUsage, usageRows } from "./usage.js";
+import { USAGE_KEY, usageDue, usageFresh, fetchUsage, usageRows } from "./usage.js";
 
 // ---- Agents ----
 
@@ -211,7 +211,6 @@ export default class Classic extends View {
   init(_props, cx) {
     const p = props();
     if (!Object.keys(p).filter((k) => k !== "overlay").length) {
-      this.refreshUsage(cx);
       cx.timer.every(15000, (cx) => {
         this.refreshUsage(cx);
         cx.notify();
@@ -236,6 +235,15 @@ export default class Classic extends View {
   }
 
   // ---- Spaces ----
+
+  // When the definition machine connects, the first time or again after the
+  // phone slept, asks for usage now unless it is fresh.
+  usageOnConnect(cx) {
+    const machine = homeMachine();
+    const up = machines().some((m) => m.name === machine && m.state === "connected");
+    if (up && !this.homeUp) cx.spawn((cx) => this.refreshUsage(cx, !usageFresh(shared(USAGE_KEY), Date.now())));
+    this.homeUp = up;
+  }
 
   home(t) {
     const { list, loose } = grouped();
@@ -336,6 +344,7 @@ export default class Classic extends View {
     if (p.header) return roundButton("settings", 36, null, null, icon("settings-outline").size(24).text_color(t.foreground), () => run("app.settings"));
     if (p.hosts) return this.hostSheet(t);
     if (p.actions) return this.actionSheet(t);
+    this.usageOnConnect(cx);
     return this.home(t);
   }
 }
