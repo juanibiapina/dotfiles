@@ -2,7 +2,7 @@
 bindkey -e
 
 # Disable flow control
-stty -ixon
+[[ -t 0 ]] && stty -ixon
 
 # Configure aliases
 source "$ZSH_HOME/lib/aliases.zsh"
