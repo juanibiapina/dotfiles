@@ -95,6 +95,7 @@ parse_config:
     MON_LAPTOP: Laptop
     LAUNCHER: Launcher
     FILES: Files
+    HERDR: Herdr
     FOCUS_LEFT: Focus ←
     FOCUS_DOWN: Focus ↓
     FOCUS_UP: Focus ↑
