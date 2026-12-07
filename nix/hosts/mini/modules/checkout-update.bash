@@ -39,7 +39,7 @@ case "$status" in
     jq -r --arg dir "$dir" '"checkout-update: rebased \($dir) onto \(.upstreamCommitsFound) new commits; branches: \([.branchesToUpdate[]?.name] | join(", ") | if . == "" then "none" else . end)"' <<<"$result"
     ;;
   completed_with_conflicts)
-    conflicted=$(jq -r '[.conflicts[].branch] | join(", ")' <<<"$result")
+    conflicted=$(jq -r '[.conflicts[]?.branch] | join(", ")' <<<"$result")
     echo "checkout-update: $dir conflicted during the pull in: $conflicted" >&2
     exit 1
     ;;
