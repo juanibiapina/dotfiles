@@ -14,7 +14,7 @@ browse tab.list
 
 ## MQTT
 
-`nix/hosts/mini/modules/mqtt.nix` runs Mosquitto on `127.0.0.1:1883` with no passwords, so only processes on mini can connect. Home Assistant's MQTT integration connects to it through the container's host network.
+`nix/hosts/mini/modules/mqtt.nix` runs Mosquitto with two listeners. `127.0.0.1:1883` has no passwords, so only processes on mini can connect; Home Assistant's MQTT integration connects to it through the container's host network. Port 1884 accepts devices on the home network with a password: the user `jarolift` is the Jarolift blind controller (ESP32 at 192.168.188.38), its password is in KeePass as `Personal/Jarolift MQTT` and in the agenix secret `mosquitto-jarolift-password.age`.
 
 ```bash
 systemctl status mosquitto
