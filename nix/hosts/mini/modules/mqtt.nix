@@ -1,6 +1,11 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
+let
+  lanPort = 1884;
+in
 {
+  age.secrets.mosquitto-jarolift-password.file = ../../../secrets/mosquitto-jarolift-password.age;
+
   services.mosquitto = {
     enable = true;
     listeners = [
@@ -11,8 +16,17 @@
         settings.allow_anonymous = true;
         acl = [ "topic readwrite #" ];
       }
+      {
+        port = lanPort;
+        users.jarolift = {
+          passwordFile = config.age.secrets.mosquitto-jarolift-password.path;
+          acl = [ "readwrite #" ];
+        };
+      }
     ];
   };
+
+  networking.firewall.allowedTCPPorts = [ lanPort ];
 
   environment.systemPackages = [ pkgs.mosquitto ];
 }
