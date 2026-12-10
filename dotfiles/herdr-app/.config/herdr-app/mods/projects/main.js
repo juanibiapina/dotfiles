@@ -1,7 +1,7 @@
 // Project picker, like `dev tmux open`: every ~/workspace/<owner>/<repo> on
 // this computer and on each connected machine, fuzzy filtered, with its
 // README beside it. Enter goes to the project's space on that machine if one
-// is open there, else starts a new space in it through new-pi. Esc closes.
+// is open there, else starts a new space in it through new-space (nvim, deltoids, pi). Esc closes.
 // This computer's projects show at once from the last open's list (shared
 // "projects.local") and are refreshed from disk; other machines' arrive as
 // their `exec` answers.
@@ -113,8 +113,8 @@ export default class Projects extends View {
     const open = this.spaceFor(row);
     if (open) run("space.select", { id: open.id });
     else openOverlay({
-      mod: "new-pi",
-      props: { newSpace: true, folder: `${row.root}/${row.project}`, ...(row.machine ? { machine: row.machine } : {}) },
+      mod: "new-space",
+      props: { folder: `${row.root}/${row.project}`, ...(row.machine ? { machine: row.machine } : {}) },
       kind: "popup", width: 1, height: 1, frame: "none",
     });
   }
