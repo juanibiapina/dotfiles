@@ -1,7 +1,7 @@
 # Flameshot from upstream master (the flameshot flake input), with a fix that
 # gives focus back to the previous app when a capture closes
-# (flameshot-org/flameshot#784). The fix is branch juan/macos-restore-focus in
-# ~/monobutler.
+# (flameshot-org/flameshot#784). The fix is branch juan/macos-restore-focus on
+# the fork juanibiapina/flameshot, cloned in ~/workspace/flameshot-org/flameshot.
 #
 # flameshot-nix-build.patch is nixpkgs' load-missing-deps.patch and
 # macos-build.patch redone for this source: dependencies come from nixpkgs,
