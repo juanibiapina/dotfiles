@@ -17,5 +17,6 @@ vcs = "gitbutler"
 
 [[commands]]
 key = "e"
-command = "dev herdr edit {{filename}}"
-description = "edit file in nvim and switch to its Herdr tab"
+command = "nvim {{filename}}"
+subprocess = true
+description = "edit file in nvim"
