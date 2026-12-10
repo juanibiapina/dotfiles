@@ -12,17 +12,6 @@
       "type": "column",
       "children": [
         {
-          "id": "notices",
-          "type": "block",
-          "content": {
-            "mod": "notices"
-          },
-          "size": {
-            "px": 28
-          },
-          "window_drag": true
-        },
-        {
           "id": "workbench",
           "type": "block",
           "content": {
@@ -61,6 +50,36 @@
               "gap": 8
             }
           }
+        },
+        {
+          "id": "bar",
+          "type": "row",
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "content": {
+                "mod": "tabs-juan"
+              },
+              "window_drag": true
+            },
+            {
+              "id": "notices",
+              "type": "block",
+              "content": {
+                "mod": "notices"
+              },
+              "size": {
+                "px": 140
+              },
+              "window_drag": true
+            }
+          ],
+          "size": {
+            "px": 24
+          },
+          "background": "chrome",
+          "resizable": false
         }
       ],
       "resizable": false
