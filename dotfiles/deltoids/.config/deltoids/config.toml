@@ -11,6 +11,6 @@ vcs = "gitbutler"
 
 [[commands]]
 key = "e"
-command = "nvim {{filename}}"
+command = "nvim +{{line}} {{filename}}"
 subprocess = true
 description = "edit file in nvim"
