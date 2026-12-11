@@ -4,24 +4,48 @@
 // it, double click renames, middle click closes, and the wheel steps through
 // them. The home space (its folder is the home repo, as the home mod makes
 // it) shows no name or tabs: each tab is its own session, which the sidebar lists.
-// Only drawing lives here: the workbench runs the keys.
+// ctrl-space space (tabs-juan.last) shows the space's tab shown before, so
+// pressing it again alternates between the last two.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, agents, run, theme, window } from "herdr";
+import { spaces, panes, agents, run, theme, window, nextCommand } from "herdr";
 
 const ARROW = "icons-juan/powerline-right.svg";
 // The home repo, ~/workspace/juanibiapina/home on every machine.
 const HOME_REPO = /\/workspace\/juanibiapina\/home$/;
 
 export default class Tabs extends View {
-  init() {
+  init(_props, cx) {
     this.pressed = null;
+    // Each space's tabs, most recently shown first.
+    this.recent = {};
+    cx.spawn(async () => {
+      for (;;) {
+        if ((await nextCommand()) === "last") this.selectLast();
+      }
+    });
+  }
+
+  noteShown(space) {
+    const id = space?.tabs.find((c) => c.active)?.id;
+    if (!id) return;
+    const was = this.recent[space.id] ?? [];
+    if (was[0] !== id) this.recent[space.id] = [id, ...was.filter((x) => x !== id)].slice(0, 20);
+  }
+
+  selectLast() {
+    const space = spaces().find((p) => p.active);
+    if (!space) return;
+    const current = space.tabs.find((c) => c.active)?.id;
+    const prev = (this.recent[space.id] ?? []).find((id) => id !== current && space.tabs.some((c) => c.id === id));
+    if (prev) run("tab.select", { id: prev });
   }
 
   render() {
     const t = theme();
     const active = spaces().find((p) => p.active);
+    this.noteShown(active);
     const space = HOME_REPO.test(active?.folder ?? "") ? null : active;
     const shown = space?.tabs ?? [];
     const stop = (_e, cx) => cx.stop_propagation();

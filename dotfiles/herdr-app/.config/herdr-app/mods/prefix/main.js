@@ -5,7 +5,8 @@ import { closeOverlay, commands, exec, focused, hc, nextCommand, props, run, the
 const CATEGORIES = [
   ["Sessions", [
     ["s", "mod.open:switch", "Switch session"],
-    ["space", "workbench.last", "Last session"],
+    ["space", "tabs-juan.last", "Last tab"],
+    ["L", "workbench.last", "Last session"],
     ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `tab.select:${i + 1}`, "Select tab"]),
     ["j", "workbench.next", "Next in sidebar"],
     ["k", "workbench.prev", "Previous in sidebar"],
