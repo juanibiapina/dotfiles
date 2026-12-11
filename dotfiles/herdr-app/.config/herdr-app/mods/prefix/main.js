@@ -6,7 +6,7 @@ const CATEGORIES = [
   ["Sessions", [
     ["s", "mod.open:switch", "Switch session"],
     ["space", "workbench.last", "Last session"],
-    ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `workbench.select-${i + 1}`, "Select session"]),
+    ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `tab.select:${i + 1}`, "Select tab"]),
     ["j", "workbench.next", "Next in sidebar"],
     ["k", "workbench.prev", "Previous in sidebar"],
     ["v", "workbench.toggle-children", "Expand sub-sessions"],
