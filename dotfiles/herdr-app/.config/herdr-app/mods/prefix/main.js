@@ -15,6 +15,7 @@ const CATEGORIES = [
     ["I", "mod.open:home", "Home pi"],
     ["a", "workbench.attention", "Needs attention"],
     ["q", "workbench.close-when-done", "Close when done"],
+    ["M", "mod.open:move", "Move session to a space"],
   ]],
   ["Panes", [
     ["h", "pane.go:left", "Pane left"],
