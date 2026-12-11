@@ -28,7 +28,7 @@ Keyboard-first dotfiles for terminal-centric development with tmux, Neovim, and 
 
 ## Neovim
 
-The `nvim-server` command defined in `nix/packages/nvim.nix` starts a neovim instance listening to a socket in `.local/share/nvim/socket` (not in `$HOME` directory), or at `$NVIM_SERVER_SOCKET` when set. This allows neovim to be remote controlled by any other software running in the same directory.
+The `nvim-server` command defined in `nix/packages/nvim.nix` starts a neovim instance listening to a socket in `.local/share/nvim/socket` (not in `$HOME` directory). This allows neovim to be remote controlled by any other software running in the same directory.
 
 ## Dependencies
 

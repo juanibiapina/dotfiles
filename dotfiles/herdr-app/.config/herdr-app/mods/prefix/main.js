@@ -15,9 +15,6 @@ const CATEGORIES = [
     ["I", "mod.open:home", "Home pi"],
     ["a", "workbench.attention", "Needs attention"],
     ["q", "workbench.close-when-done", "Close when done"],
-    ["f", "workbench.nvim", "Session's nvim"],
-    ["d", "workbench.deltoids", "Session's deltoids"],
-    ["c", "workbench.shell", "Session's shell"],
   ]],
   ["Panes", [
     ["h", "pane.go:left", "Pane left"],

@@ -2,8 +2,7 @@
 // the Mac (mods/home): a space named "home" in ~/workspace/juanibiapina/home,
 // cloned there when missing. Each machine has its own; the definition
 // machine's is the default. A session started
-// for a repo carries the `repos` label pi's herdr extension sets (repos.js),
-// so the Spaces list groups it under that repo; the repo is cloned first,
+// for a repo carries the `repos` label (repos.js); the repo is cloned first,
 // since the desktop workbench looks for it in ~/workspace.
 // The classic mod links this file.
 

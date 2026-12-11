@@ -6,8 +6,7 @@ import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
 import { find, isFactory, sortedSpaces, byName } from "./lists.js";
 import { Sessions } from "./sessions.js";
-import { Companions, isCompanion } from "./companions.js";
-import { groupSessions, sessionDirs } from "./repos.js";
+import { sessionDirs } from "./repos.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
 const POLL = 3000;
@@ -77,21 +76,6 @@ function level(t, percent, high = 60, critical = 80) {
 const programIcon = (program, color) => !program?.icon ? null
   : program.tint ? svg(program.icon).size(13).flex_none().text_color(color) : image(program.icon).size(13).flex_none();
 
-// A space and the repo group of the same name on its machine are one group:
-// the space's sessions, then the repo's sessions. groupSessions
-// sorts them next to each other, so the sessions keep their order.
-function mergeSameName(groups) {
-  const out = [];
-  for (const g of groups) {
-    const prev = out.at(-1);
-    if (g.kind === "repo" && prev?.kind === "space" && (prev.space.machine ?? null) === g.machine &&
-        prev.space.name === g.repo.split("/").pop()) {
-      out[out.length - 1] = { ...prev, agents: [...prev.agents, ...g.agents] };
-    } else out.push(g);
-  }
-  return out;
-}
-
 const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // The whole sidebar: every space with its sessions, then the focused session's
@@ -133,7 +117,6 @@ export default class Workbench extends View {
     // Every group's nodes at the last render (tree()), for toggle-children.
     this.trees = [];
     this.upkeep = new Sessions();
-    this.companions = new Companions();
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
@@ -144,8 +127,6 @@ export default class Workbench extends View {
           this.toggleChildren();
           cx.notify();
         }
-        else if (["nvim", "deltoids", "shell"].includes(command)) this.companions.toggle(command);
-        else if (command === "show-nvim") this.companions.show("nvim");
         else if (command === "toggle-sidebar") run("layout.resize", { id: "sidebar", px: narrow() ? WIDE : NARROW });
         else this.upkeep.command(command);
       }
@@ -184,12 +165,12 @@ export default class Workbench extends View {
 
   // Whether the session is the one on screen. A child session without a pane
   // shows in its nearest ancestor's pane (terminal.show), and then its
-  // ancestors are not on screen. A companion shown there leaves the session on.
+  // ancestors are not on screen.
   isOn(a) {
     const shown = focused()?.shown;
     if (a.peek) return Boolean(shown) && shown === a.address;
     if (!a.focused) return false;
-    if (!shown || isCompanion(this.live.find((k) => k.address === shown))) return true;
+    if (!shown) return true;
     for (let p = this.parents.get(shown); p; p = this.parents.get(p)) if (p === a.address) return false;
     return true;
   }
@@ -364,15 +345,11 @@ export default class Workbench extends View {
     const t = theme();
     const sorted = sortedSpaces();
     const all = agents();
-    const list = sorted.flatMap((s) => all.filter((a) => a.space === s.id));
     this.live = terminals().filter((k) => k.state === "live");
     this.parents = new Map(this.live.filter((k) => k.parent).map((k) => [k.address, k.parent]));
-    // Spaces with their unlabelled sessions, and a group per declared repo,
-    // together by name (repos.js). A space without sessions is left out: the
-    // home space's sessions usually declare a repo and move to that repo's group.
-    const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
+    // Each space with its sessions. A space without sessions is left out.
     this.paneOf = new Map(panes().filter((p) => p.terminal).map((p) => [p.terminal, p.pane]));
-    const groups = mergeSameName(groupSessions(sorted, list, terminals(), machineOf))
+    const groups = sorted.map((space) => ({ space, agents: all.filter((a) => a.space === space.id) }))
       .filter((g) => g.agents.length > 0);
     const paned = new Set(all.map((a) => a.address));
     const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
@@ -462,7 +439,7 @@ export default class Workbench extends View {
   }
 
   // A space's agents as a tree, depth first, with their child sessions under
-  // them: a listed agent whose parent is listed too, and live sub-agents other than companions
+  // them: a listed agent whose parent is listed too, and live sub-agents
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
   // every agent with a pane).
   // Top-level sessions go by name. Each node: { a, depth, kids (all descendants) }.
@@ -470,7 +447,7 @@ export default class Workbench extends View {
     const listed = new Set(members.map((a) => a.address));
     const kidsOf = (address) => [
       ...members.filter((k) => this.parents.get(k.address) === address),
-      ...this.live.filter((k) => k.parent === address && !paned.has(k.address) && !isCompanion(k)).map((k) => ({
+      ...this.live.filter((k) => k.parent === address && !paned.has(k.address)).map((k) => ({
         address: k.address,
         program: k.program,
         name: k.name || k.template || k.program?.name || k.address,
@@ -514,13 +491,10 @@ export default class Workbench extends View {
       .when(!open, (el) => el.child(String(kids.length)));
   }
 
-  // Every space with sessions, by name, with its agents under it, then every
-  // declared repo with the sessions working on it, child sessions folded under
-  // their parent. Clicking a space's name shows that space.
+  // Every space with sessions, by name, with its agents under it, child
+  // sessions folded under their parent. Clicking a space's name shows that space.
   sessions(t, groups, trees, reports) {
-    return v_flex().pt(6).children(groups.flatMap((g, i) => (g.kind === "space"
-      ? this.space(t, g.space, trees[i], reports)
-      : this.repoGroup(t, g, trees[i], reports))));
+    return v_flex().pt(6).children(groups.flatMap((g, i) => this.space(t, g.space, trees[i], reports)));
   }
 
   space(t, s, nodes, reports) {
@@ -532,21 +506,6 @@ export default class Workbench extends View {
         .child(div().flex_1().min_w(0).truncate().child(s.name || ""))
         .when(isFactory(s), (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.accent + "26").text_size(10).font_normal().text_color(t.accent).child("factory")))
         .when(Boolean(s.machine), (el) => el.child(div().flex_none().font_normal().text_color(t.ansi6).child(s.machine))),
-      ...this.members(t, nodes, reports),
-    ];
-  }
-
-  // The sessions working on one repo (their current repo), under its name.
-  // It has no space: clicking the name shows its first session.
-  repoGroup(t, g, nodes, reports) {
-    const first = g.agents[0];
-    return [
-      h_flex().id(`rg-${g.machine ?? ""}-${g.repo}`).mx(0).px(8).pt(4).h(24).flex_none().items_center().gap(6).rounded(7)
-        .text_size(11).text_color(t.accent)
-        .cursor_pointer().hover((st) => st.text_color(t.foreground))
-        .when(Boolean(first), (el) => el.on_click(() => run("pane.focus", { pane: first.pane })))
-        .child(div().flex_1().min_w(0).truncate().child(g.repo.split("/").pop()))
-        .when(Boolean(g.machine), (el) => el.child(div().flex_none().font_normal().text_color(t.ansi6).child(g.machine))),
       ...this.members(t, nodes, reports),
     ];
   }

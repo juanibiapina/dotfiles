@@ -1,8 +1,7 @@
 // Juan's Spaces, as the app looked before the definition, in the order of
 // desktop's workbench Sessions list: every space with agents, under it (by
 // name, sub-agents under their parent), by machine (the definition machine
-// first), leaving out factory spaces, with a group per repo that sessions
-// declared (repos.js) sorted among them by name, and a round + that starts pi in the home space
+// first), leaving out factory spaces, and a round + that starts pi in the home space
 // (home.js) on a machine you pick. Every new session is pi. Below them, the
 // Claude and Codex plan usage (usage.js).
 // One mod, many faces, chosen by props:
@@ -12,8 +11,7 @@
 //   { actions: addr }  an agent's actions
 
 import { View, div, h_flex, v_flex, svg, icon } from "herdr-ui";
-import { spaces, agents, terminals, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
-import { declaredRepos, groupSessions } from "./repos.js";
+import { spaces, agents, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
 import { homeMachine, piArgv, startInHome } from "./home.js";
 import { USAGE_KEY, usageDue, usageFresh, fetchUsage, usageRows } from "./usage.js";
 
@@ -64,12 +62,9 @@ const isFactory = (s) => s.id.split("/").pop().startsWith("factory-");
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 
 // Groups as desktop's workbench lists them: by machine (the definition
-// machine first, then by name), then spaces, each with its sessions that
-// declared no repo, and a group per current repo, together by name
-// (groupSessions). Agents in no space are apart. Factory spaces and the notes
-// space hide, with their sessions. A space without
-// sessions hides too, such as the home space once its sessions declare a
-// repo and move.
+// machine first, then by name), then spaces by name, each with its sessions.
+// Agents in no space are apart. Factory spaces and the notes space hide, with
+// their sessions. A space without sessions hides too.
 function grouped() {
   const all = agents();
   const def = homeMachine();
@@ -77,18 +72,12 @@ function grouped() {
   const sorted = spaces()
     .filter((s) => !isNotes(s) && !isFactory(s))
     .sort((a, b) => first(a.machine) - first(b.machine) || byName(a.machine, b.machine) || byName(a.name, b.name));
-  const machineOf = new Map(spaces().map((s) => [s.id, s.machine]));
-  const groups = groupSessions(sorted, [...all].sort((a, b) => byName(title(a), title(b))), terminals(), machineOf)
-    .filter((g) => g.agents.length > 0)
-    .map((g) => ({ ...g, agents: family(g.agents) }));
-  const machine = (g) => (g.kind === "space" ? g.space.machine : g.machine);
-  const list = groups.sort((x, y) => first(machine(x)) - first(machine(y)));
+  const byTitle = [...all].sort((a, b) => byName(title(a), title(b)));
+  const list = sorted.map((space) => ({ space, agents: family(byTitle.filter((a) => a.space === space.id)) }))
+    .filter((g) => g.agents.length > 0);
   const loose = family(all.filter((a) => !a.space).sort(byUrgency));
   return { list, loose };
 }
-
-// "gitbutler, dotfiles": the repos a session declared, as desktop's rows name them.
-const repoNames = (a) => declaredRepos(a.labels).map((r) => r.split("/").pop()).join(", ");
 
 // Starts pi and shows it; failures become a toast.
 function startPi(f) {
@@ -111,7 +100,6 @@ function dot(t, a, size = 10) {
 
 function agentRow(t, { a, sub }) {
   const msg = a.message && !title(a).includes(a.message) ? a.message : null;
-  const place = repoNames(a);
   return h_flex().id(`a-${a.address}`).gap(12).pl(sub ? 32 : 8).pr(8).py(12).items_center().rounded(10)
     .on_click(() => run("terminal.show", { terminal: a.address }))
     .on_long_press(() => openOverlay({ mod: "classic", kind: "sheet", props: { actions: a.address } }))
@@ -119,30 +107,23 @@ function agentRow(t, { a, sub }) {
     .child(h_flex().w(20).justify_center().child(dot(t, a)))
     .child(v_flex().flex_1().min_w(0)
       .child(div().truncate().text_size(15).text_color(t.foreground).child(title(a)))
-      .when(Boolean(msg), (el) => el.child(div().truncate().mt(2).text_size(13).text_color(a.status === "blocked" ? t.blocked : t.muted).child(msg)))
-      .when(Boolean(place), (el) => el.child(div().truncate().mt(2).text_size(12).font_mono().text_color(t.muted).child(place))))
+      .when(Boolean(msg), (el) => el.child(div().truncate().mt(2).text_size(13).text_color(a.status === "blocked" ? t.blocked : t.muted).child(msg))))
     .child(div().text_size(12).font_mono().text_color(t.muted).child(ago(changed(a))));
 }
 
-// A space's + starts pi in it; a repo group's + starts pi in home on that repo, on the group's machine.
+// A space's + starts pi in it.
 function spaceList(t, list, loose, showMachine) {
   const plus = (id, action) => h_flex().id(id).size(32).rounded_full().bg(t.surface).items_center().justify_center()
     .on_click(action)
     .child(icon("add").size(20).text_color(t.foreground));
   const sections = list.map((g) => {
     const s = g.space;
-    const head = g.kind === "space"
-      ? h_flex().gap(8).px(8).min_h(36).items_center()
-        .child(div().flex_shrink().truncate().text_size(15).font_bold().font_mono().text_color(t.foreground).child(s.name))
-        .when(showMachine, (el) => el.child(div().text_size(12).text_color(t.muted).child(s.machine)))
-        .child(div().flex_1())
-        .child(plus(`new-${s.id}`, () => piInSpace(s)))
-      : h_flex().gap(8).px(8).min_h(36).items_center()
-        .child(div().flex_shrink().truncate().text_size(15).font_bold().font_mono().text_color(t.foreground).child(g.repo))
-        .when(showMachine, (el) => el.child(div().text_size(12).text_color(t.muted).child(g.machine)))
-        .child(div().flex_1())
-        .child(plus(`new-r-${g.machine}-${g.repo}`, () => startPi(() => startInHome({ machine: g.machine, repo: g.repo }))));
-    return v_flex().id(g.kind === "space" ? `s-${s.id}` : `r-${g.machine}-${g.repo}`).mb(16)
+    const head = h_flex().gap(8).px(8).min_h(36).items_center()
+      .child(div().flex_shrink().truncate().text_size(15).font_bold().font_mono().text_color(t.foreground).child(s.name))
+      .when(showMachine, (el) => el.child(div().text_size(12).text_color(t.muted).child(s.machine)))
+      .child(div().flex_1())
+      .child(plus(`new-${s.id}`, () => piInSpace(s)));
+    return v_flex().id(`s-${s.id}`).mb(16)
       .child(head)
       .children(g.agents.map((x) => agentRow(t, x)));
   });
