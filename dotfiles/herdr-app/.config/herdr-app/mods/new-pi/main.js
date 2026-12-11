@@ -1,7 +1,8 @@
 // Starts pi, then closes itself: with props {space, folder?} a tab named "pi"
-// in that space (home, notes, the inbox), and with {newSpace: true, folder?,
-// machine?, name?} a new space whose only tab is pi, like a tmux session
-// (the projects picker, the inbox, notes). A `task` prop becomes pi's first message,
+// in that space (home, new-space, notes, the inbox), without props
+// (ctrl-space i) a tab in the active space in its folder, and with
+// {newSpace: true, folder?, machine?, name?} a new space whose only tab is pi,
+// like a tmux session (home, the inbox, notes). A `task` prop becomes pi's first message,
 // and a `label` prop (`key=value`, or a list of them) goes on pi's terminal
 // before pi starts: the inbox links a GitHub thread to the session this way
 // (see mods/inbox/routing.js, whose startArgv does the same).
@@ -16,7 +17,7 @@ import { run, props, spaces, closeOverlay } from "herdr";
 export default class NewPi extends View {
   init() {
     const { space, newSpace, machine, name, task, label, overlay } = props() ?? {};
-    const folder = props()?.folder || (newSpace ? null : spaces().find((s) => s.id === space)?.folder);
+    const folder = props()?.folder || (newSpace ? null : spaces().find((s) => (space ? s.id === space : s.active))?.folder);
     const argv = ["exec", "zsh", "-c",
       'h=$(command -v hc || echo "$HOME/.local/bin/hc"); [ -n "$1" ] && [ -n "$HC_TERMINAL_ID" ] && "$h" label "$HC_TERMINAL_ID" ${=1} >/dev/null 2>&1; shift; exec ${CODING_AGENT:-pi} "$@"',
       "zsh", [label ?? []].flat().filter(Boolean).join(" "), ...(task ? [task] : [])];
