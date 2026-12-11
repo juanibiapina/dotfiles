@@ -4,13 +4,10 @@
 #
 # Usage: {cmd} <filename>
 #
-# Deltoids and lazygit run this to edit a file. In a pi session's companion
-# (dev herdr companion), the file opens in that session's nvim, which starts
-# first when it isn't running, and Herdr shows it (workbench.show-nvim).
-# Elsewhere, as in a space from the projects picker, it opens in the
-# nvim-server of the current project and Herdr shows the first tab (the
-# editor) of the space that holds this terminal. On a remote machine, where
-# herdr-app does not exist, only the file opens.
+# Deltoids and lazygit run this to edit a file. It opens in the nvim-server
+# of the current project and Herdr shows the first tab (the editor) of the
+# space that holds this terminal. On a remote machine, where herdr-app does
+# not exist, only the file opens.
 
 set -e
 
@@ -21,40 +18,20 @@ if [ -z "$filename" ]; then
   exit 1
 fi
 
-open_remote() {
-  if [ ! -S "$1" ]; then
-    echo "dev herdr edit: no nvim server at $1" >&2
-    exit 1
-  fi
-  nvim --server "$1" --remote "$filename"
-}
+socket="$(dev tmux nvim-socket)"
+if [ ! -S "$socket" ]; then
+  echo "dev herdr edit: no nvim server at $socket" >&2
+  exit 1
+fi
+nvim --server "$socket" --remote "$filename"
 
-if [ -z "${NVIM_SERVER_SOCKET:-}" ] || [ -z "${JUAN_SESSION:-}" ]; then
-  open_remote "$(dev tmux nvim-socket)"
-
-  if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
-    exit 0
-  fi
-
-  tab_id="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" '
-    .spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .tabs[0].id
-  ')"
-  if [ -n "$tab_id" ]; then
-    herdr-app do tab.select --id "$tab_id" >/dev/null
-  fi
+if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
   exit 0
 fi
 
-if [ ! -S "$NVIM_SERVER_SOCKET" ]; then
-  dev herdr companion nvim "$JUAN_SESSION" >/dev/null
-  for _ in $(seq 50); do
-    [ -S "$NVIM_SERVER_SOCKET" ] && break
-    sleep 0.1
-  done
-fi
-
-open_remote "$NVIM_SERVER_SOCKET"
-
-if command -v herdr-app >/dev/null; then
-  herdr-app do workbench.show-nvim >/dev/null
+tab_id="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" '
+  .spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .tabs[0].id
+')"
+if [ -n "$tab_id" ]; then
+  herdr-app do tab.select --id "$tab_id" >/dev/null
 fi
