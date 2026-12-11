@@ -9,12 +9,11 @@
 //
 // The order and the row drawing mirror mods/workbench/main.js; change both
 // together. A mod can only import files inside its own folder, so
-// scripts/link-dotfiles.bash copies this file, and the repos.js it imports, into the mail and switch mods.
+// scripts/link-dotfiles.bash copies this file into the mail, switch and linear mods.
 
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { agents, terminals, spaces, exec, focused } from "herdr";
-import { declaredRepos } from "./repos.js";
 
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
@@ -87,16 +86,14 @@ export function pickerKey(search, k) {
 }
 
 // The picker's rows. Sessions and starts can be picked; spaces and headings only label them. starts: [{ title, detail?, value }] for new sessions.
-// query keeps the sessions whose name, space, machine or declared repos fuzzy
-// match it, and the starts whose title or detail do.
+// query keeps the sessions whose name, space or machine fuzzy match it, and the starts whose title or detail do.
 export function pickerRows(starts = [], query = "") {
   const all = agents();
   const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
   const machineOf = new Map(spaces().map((s) => [s.id, s.machine ?? null]));
   const session = (a) => ({ kind: "session", agent: a, name: agentName(a, reports), machine: machineOf.get(a.space) ?? null });
   const spaceOf = new Map(spaces().map((s) => [s.id, s]));
-  const labelsOf = new Map(terminals().map((k) => [k.address, k.labels]));
-  const hit = (a) => !query || fuzzy([agentName(a, reports), spaceOf.get(a.space)?.name ?? a.space_name, machineOf.get(a.space), ...declaredRepos(labelsOf.get(a.address))].filter(Boolean).join(" "), query);
+  const hit = (a) => !query || fuzzy([agentName(a, reports), spaceOf.get(a.space)?.name ?? a.space_name, machineOf.get(a.space)].filter(Boolean).join(" "), query);
   const rows = [];
   for (const space of sortedSpaces()) {
     const members = all.filter((a) => a.space === space.id && hit(a)).sort((a, b) => byName(agentName(a, reports), agentName(b, reports)));

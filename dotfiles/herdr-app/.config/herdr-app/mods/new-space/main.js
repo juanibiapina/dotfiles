@@ -1,7 +1,8 @@
 // A new space with tabs 1 "nvim" (nvim-server), 2 "deltoids" (quitting
 // either leaves a shell) and 3 "pi" (started by new-pi, so quitting pi closes
-// the tab), like tmux's default windows. The projects picker opens this mod
-// with props {folder, machine?}; it makes the space and closes itself. run()
+// the tab), like tmux's default windows. The projects picker and the GitHub
+// inbox open this mod with props {folder, machine?, task?, label?}, the last
+// two for pi (new-pi); it makes the space and closes itself. run()
 // returns before the command lands, so the tabs go through `herdr-app do`,
 // which returns once each one exists.
 
@@ -16,13 +17,13 @@ async function herdr(command, args) {
 
 export default class NewSpace extends View {
   init(_props, cx) {
-    const { folder, machine, overlay } = props() ?? {};
+    const { folder, machine, task, label, overlay } = props() ?? {};
     const at = folder ? { folder } : {};
     cx.spawn(async () => {
       try {
         const { space } = await herdr("space.new", { ...at, ...(machine ? { machine } : {}), tab: "nvim", argv: ["nvim-server"] });
         await herdr("tab.new", { space, ...at, name: "deltoids", argv: ["deltoids"] });
-        openOverlay({ mod: "new-pi", props: { space, ...at }, kind: "popup", width: 1, height: 1, frame: "none" });
+        openOverlay({ mod: "new-pi", props: { space, ...at, task, label }, kind: "popup", width: 1, height: 1, frame: "none" });
       } catch (e) {
         notify({ title: "New space failed", body: String(e.message ?? e), level: "error" });
       }

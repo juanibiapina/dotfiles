@@ -6,7 +6,6 @@ import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
 import { find, isFactory, sortedSpaces, byName } from "./lists.js";
 import { Sessions } from "./sessions.js";
-import { sessionDirs } from "./repos.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
 const POLL = 3000;
@@ -99,8 +98,6 @@ export default class Workbench extends View {
     this.systems = {};
     // Providers whose usage fetch is running, by shared key.
     this.usageBusy = new Set();
-    // The checkouts the focused session is about: [{ repo, dir }] (repos.js).
-    this.dirs = [];
     // GitButler's state per checkout folder, null outside a GitButler workspace.
     this.workspaces = {};
     this.workspaceBusy = false;
@@ -227,32 +224,29 @@ export default class Workbench extends View {
     }
   }
 
-  // GitButler's applied branches for each of the session's checkouts, from
-  // `but status`, then their PRs from GitHub.
+  // GitButler's applied branches in the session's folder, from `but status`,
+  // then their PRs from GitHub.
   refreshWorkspace(cx) {
     const target = this.target();
-    const dirs = this.dirs;
-    if (!target || !dirs.length || this.workspaceBusy) return;
+    if (!target?.dir || this.workspaceBusy) return;
     this.workspaceBusy = true;
     cx.spawn(async (cx) => {
-      await Promise.all(dirs.map(async ({ dir }) => {
-        const key = JSON.stringify({ machine: target.machine, dir });
-        try {
-          const on = target.machine;
-          const r = await exec("sh", ["-c", WORKSPACE], { cwd: dir, on });
-          const [remote = "", ...rest] = r.stdout.split("\n");
-          if (r.code !== 0) {
-            this.workspaces[key] = null;
-          } else {
-            const repo = githubRepo(remote.trim());
-            this.workspaces[key] = { repo, status: JSON.parse(rest.join("\n")) };
-            cx.notify();
-            if (repo) await this.refreshPrs(repo, this.workspaces[key].status, dir, on);
-          }
-        } catch (_error) {
-          // Machine away, no but, or a half-written status: keep what we had.
+      const { machine: on, dir } = target;
+      const key = JSON.stringify({ machine: on, dir });
+      try {
+        const r = await exec("sh", ["-c", WORKSPACE], { cwd: dir, on });
+        const [remote = "", ...rest] = r.stdout.split("\n");
+        if (r.code !== 0) {
+          this.workspaces[key] = null;
+        } else {
+          const repo = githubRepo(remote.trim());
+          this.workspaces[key] = { repo, status: JSON.parse(rest.join("\n")) };
+          cx.notify();
+          if (repo) await this.refreshPrs(repo, this.workspaces[key].status, dir, on);
         }
-      }));
+      } catch (_error) {
+        // Machine away, no but, or a half-written status: keep what we had.
+      }
       this.workspaceBusy = false;
       cx.notify();
     });
@@ -282,16 +276,14 @@ export default class Workbench extends View {
   }
 
   // What the snapshot is about: the active space's machine, the focused
-  // terminal's folder, the Pi agent in the focused tab, and that agent's
-  // labels, whose repos (repos.js) replace the folder's repo.
+  // terminal's folder, and the Pi agent in the focused tab.
   target() {
     const f = focused();
     const space = spaces().find((s) => s.active);
     if (!f || !space) return null;
     const list = agents().filter((a) => a.tab === f.tab);
     const agent = list.find((a) => a.address === f.terminal) ?? list.find((a) => a.app === "pi") ?? list[0];
-    const labels = terminals().find((k) => k.address === agent?.address)?.labels ?? {};
-    return { machine: space.machine ?? null, dir: f.cwd || space.folder, terminal: agent?.address ?? null, labels };
+    return { machine: space.machine ?? null, dir: f.cwd || space.folder, terminal: agent?.address ?? null };
   }
 
   refresh(cx) {
@@ -310,22 +302,11 @@ export default class Workbench extends View {
         const machine = on ?? "";
         const last = this.systems[machine];
         const sample = !last || Date.now() - last.at >= SYSTEM_EVERY;
-        const found = await sessionDirs({ labels: target.labels, cwd: target.dir, machine: on }, exec);
-        const dirs = found.length ? found : [{ repo: null, dir: target.dir }];
-        if (run === this.runs) {
-          const changed = JSON.stringify(dirs) !== JSON.stringify(this.dirs);
-          this.dirs = dirs;
-          if (changed) this.refreshWorkspace(cx);
-        }
-        // One snapshot per checkout; the first also reads the machine.
-        const snaps = await Promise.all(dirs.map(({ dir }, i) => snapshot(
-          { machine: on, dir },
-          { exec },
-          { system: i === 0 && sample })));
-        if (sample) this.systems[machine] = { at: Date.now(), value: snaps[0].system ?? last?.value ?? null };
+        const snap = await snapshot({ machine: on, dir: target.dir }, { exec }, { system: sample });
+        if (sample) this.systems[machine] = { at: Date.now(), value: snap.system ?? last?.value ?? null };
         const key = sessionKey(target);
         this.snaps.delete(key);
-        this.snaps.set(key, { jobs: snaps.flatMap((s) => s.jobs), repos: dirs });
+        this.snaps.set(key, { jobs: snap.jobs, dir: target.dir });
         if (this.snaps.size > KEPT) this.snaps.delete(this.snaps.keys().next().value);
       } catch (_error) {
         // Machine away: keep what we had.
@@ -546,17 +527,12 @@ export default class Workbench extends View {
     }));
   }
 
-  // A GitButler section per GitButler workspace checkout; with declared repos,
-  // each heading names its repo. Plain Git checkouts show nothing.
+  // A GitButler section when the session's folder is a GitButler workspace.
+  // Plain Git checkouts show nothing.
   repo(t, snap) {
     const target = this.target();
-    if (!target || !snap?.repos) return null;
-    const sections = snap.repos.map((r, i) => {
-      const title = (kind) => (r.repo ? `${kind} · ${r.repo.split("/").pop()}` : kind);
-      const w = this.workspaceOf(target.machine, r.dir);
-      return w ? this.gitbutler(t, w, title("GitButler"), i) : null;
-    }).filter(Boolean);
-    return sections.length ? v_flex().children(sections) : null;
+    const w = target && snap?.dir && this.workspaceOf(target.machine, snap.dir);
+    return w ? this.gitbutler(t, w, "GitButler", 0) : null;
   }
 
   // The applied branches, stack by stack, top of the stack first, as but status

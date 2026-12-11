@@ -530,9 +530,8 @@ export default class Inbox extends View {
     this.deliverRoute(cx, th, v, { kind: "session", session, why, blocked: false }, text);
   }
 
-  // n: a new session on this computer with the best message: in the home space
-  // with the repo declared, else in the repo's space there, else in its clone
-  // there, else in a fresh clone.
+  // n: a new session on this computer with the best message: in the repo's
+  // space there, else in a new space in its clone there, else in a fresh clone.
   startNewSession(cx, th, v) {
     this.flash(cx, "Finding the repo on this computer…");
     cx.spawn(async (cx) => {

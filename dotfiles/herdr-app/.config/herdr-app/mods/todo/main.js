@@ -1,6 +1,5 @@
 import { View, div } from "gpui-kit";
-import { agents, exec, focused, home, notify, openOverlay, closeOverlay, props, spaces, terminals } from "herdr";
-import { currentDir, focusedLabels } from "./repos.js";
+import { exec, focused, home, notify, openOverlay, closeOverlay, props, spaces } from "herdr";
 
 export default class Todo extends View {
   init(_props, cx) {
@@ -11,8 +10,7 @@ export default class Todo extends View {
         const machine = spaces().find((s) => s.id === f?.space)?.machine ?? null;
         const args = ["run", "--json", "--bg", "--no-parent", "--rm"];
         if (machine) args.push("--on", machine);
-        const dir = await currentDir({ labels: focusedLabels(f, agents(), terminals()), cwd: f?.cwd, machine }, exec);
-        if (dir) args.push("--cwd", dir);
+        if (f?.cwd) args.push("--cwd", f.cwd);
         else if (!machine) args.push("--cwd", home());
         const r = await exec("hc", [...args, "--", "todo", "tui"]);
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
