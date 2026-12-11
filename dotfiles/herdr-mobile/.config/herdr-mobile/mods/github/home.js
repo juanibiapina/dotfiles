@@ -1,9 +1,7 @@
 // The home space, where new sessions start, as desktop's ctrl-space i does on
 // the Mac (mods/home): a space named "home" in ~/workspace/juanibiapina/home,
 // cloned there when missing. Each machine has its own; the definition
-// machine's is the default. A session started
-// for a repo carries the `repos` label (repos.js); the repo is cloned first,
-// since the desktop workbench looks for it in ~/workspace.
+// machine's is the default.
 // The classic mod links this file.
 
 import { spaces, machines, exec, run } from "herdr";
@@ -12,8 +10,8 @@ import { startArgv } from "./routing.js";
 const HOME_REPO = "juanibiapina/home";
 
 export const homeMachine = () => machines().find((m) => m.definition)?.name ?? null;
-export const isHome = (s) => (s.folder ?? "").replace(/\/+$/, "").endsWith(`/workspace/${HOME_REPO}`);
-export const homeSpace = (machine = homeMachine()) => spaces().find((s) => s.machine === machine && isHome(s)) ?? null;
+const isHome = (s) => (s.folder ?? "").replace(/\/+$/, "").endsWith(`/workspace/${HOME_REPO}`);
+const homeSpace = (machine = homeMachine()) => spaces().find((s) => s.machine === machine && isHome(s)) ?? null;
 
 // ~/workspace/<owner>/<name> on the machine, cloned with gh when missing.
 export async function ensureClone(repo, machine) {
@@ -26,11 +24,10 @@ export async function ensureClone(repo, machine) {
 export const piArgv = (labels = [], text = null) => startArgv(["pi", ...(text ? [text] : [])], labels);
 
 // Starts pi in home on the machine, opening the space first when it isn't open, and shows it.
-// repo: the repo the session works on; labels: more key=value; text: its first message.
-export async function startInHome({ machine = homeMachine(), repo = null, labels = [], text = null, name = "pi" } = {}) {
+// labels: key=value for its terminal; text: its first message.
+export async function startInHome({ machine = homeMachine(), labels = [], text = null, name = "pi" } = {}) {
   if (!machine) throw new Error("No definition machine");
-  if (repo) await ensureClone(repo, machine);
-  const argv = piArgv([repo ? `repos=${repo}` : null, ...labels], text);
+  const argv = piArgv(labels, text);
   const open = homeSpace(machine);
   const r = open
     ? await run("tab.new", { space: open.id, name, argv })

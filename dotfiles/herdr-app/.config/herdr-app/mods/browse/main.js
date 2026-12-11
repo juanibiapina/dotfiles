@@ -1,6 +1,5 @@
 // Open the focused session's repo or PR on GitHub, in the Mac's browser, for
-// spaces on any machine. The repo is the last one the session declared (its
-// repos label, see repos.js), else the focused pane's folder.
+// spaces on any machine. The repo is the focused pane's folder's.
 //
 // Outside a GitButler workspace it opens the current branch's PR, else the
 // repository. In a GitButler workspace it lists the applied branches (opening
@@ -13,8 +12,7 @@
 
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, closeOverlay, exec, focused, props, setShared, shared, spaces, terminals, theme } from "herdr";
-import { currentDir, focusedLabels } from "./repos.js";
+import { closeOverlay, exec, focused, props, setShared, shared, spaces, theme } from "herdr";
 
 // One round trip to the space's machine: remote, branch, and GitButler's branches.
 // HEAD can sit on any branch, so `but status` succeeding is what marks a workspace.
@@ -36,10 +34,7 @@ export default class Browse extends View {
     this.on = space?.machine ?? null;
     this.cwd = f?.cwd || space?.folder;
 
-    const labels = focusedLabels(f, agents(), terminals());
-
     cx.spawn(async (cx) => {
-      this.cwd = await currentDir({ labels, cwd: this.cwd, machine: this.on }, exec);
       const r = await exec("sh", ["-c", INFO], { cwd: this.cwd, on: this.on }).catch(() => null);
       const [remote = "", branch = "", ...rest] = (r?.stdout ?? "").split("\n");
       this.repo = githubRepo(remote.trim());
