@@ -278,6 +278,7 @@
           home-manager.users.juan = import ./nix/hosts/macm1/home-manager.nix;
           home-manager.sharedModules = [
             agenix.homeManagerModules.default
+            ./nix/modules/homemanager/agenix-darwin.nix
           ];
         }
       ];
@@ -298,6 +299,7 @@
           home-manager.users.juan = import ./nix/hosts/mb5p/home-manager.nix;
           home-manager.sharedModules = [
             agenix.homeManagerModules.default
+            ./nix/modules/homemanager/agenix-darwin.nix
           ];
         }
       ];
