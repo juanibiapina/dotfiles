@@ -10,6 +10,11 @@ import { startArgv } from "./routing.js";
 const HOME_REPO = "juanibiapina/home";
 
 export const homeMachine = () => machines().find((m) => m.definition)?.name ?? null;
+
+// Names of the machines whose spaces and sessions the phone lists: connected,
+// or connecting again (as after the phone slept). The app keeps an offline
+// machine's last spaces and sessions; those stay hidden.
+export const onlineMachines = () => new Set(machines().filter((m) => m.state === "connected" || m.state === "connecting").map((m) => m.name));
 const isHome = (s) => (s.folder ?? "").replace(/\/+$/, "").endsWith(`/workspace/${HOME_REPO}`);
 const homeSpace = (machine = homeMachine()) => spaces().find((s) => s.machine === machine && isHome(s)) ?? null;
 

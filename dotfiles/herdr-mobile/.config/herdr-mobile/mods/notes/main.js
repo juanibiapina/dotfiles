@@ -108,14 +108,15 @@ export default class Notes extends View {
 
   render(cx) {
     const t = theme();
-    const space = this.space();
+    const m = machines().find((x) => x.name === MACHINE);
+    const up = m?.state === "connected";
+    // While the machine is offline, its cached sessions stay hidden.
+    const online = up || m?.state === "connecting";
+    const space = online ? this.space() : undefined;
     const list = space ? family(agents().filter((a) => a.space === space.id).sort(byUrgency)) : [];
 
     const needs = list.filter(({ a }) => a.status === "blocked").length;
     if (shared("notes.needs") !== needs) setShared("notes.needs", needs);
-
-    const m = machines().find((x) => x.name === MACHINE);
-    const up = m?.state === "connected";
     // Under bottom tabs, the tab bar already keeps clear of the phone's edge.
     const bottom = layout()?.root?.type === "tabs" ? 0 : safeArea().bottom;
 
