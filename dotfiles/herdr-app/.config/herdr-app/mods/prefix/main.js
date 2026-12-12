@@ -11,6 +11,7 @@ const CATEGORIES = [
     ["j", "workbench.next", "Next in sidebar"],
     ["k", "workbench.prev", "Previous in sidebar"],
     ["v", "workbench.toggle-children", "Expand sub-sessions"],
+    ["c", "tab.new", "New shell in this space"],
     ["i", "mod.open:new-pi", "New pi in this space"],
     ["I", "mod.open:home", "Home pi"],
     ["a", "workbench.attention", "Needs attention"],
