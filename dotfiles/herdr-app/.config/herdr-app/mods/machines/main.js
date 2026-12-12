@@ -9,7 +9,7 @@ export default class Machines extends View {
   init(_props, cx) {
     this.model = createMachines({ hc, exec });
     this.at = 0;
-    this.poller = null;
+    this.watching = false;
     this.handle = cx.focus_handle();
     cx.timer.after(0, () => this.handle.focus());
     if (checking()) return;
@@ -28,29 +28,23 @@ export default class Machines extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       await done;
-      if (this.model.polling()) this.watch(cx);
       cx.notify();
+      await this.watch(cx);
     });
   }
 
-  watch(cx) {
-    if (this.poller) return;
-    this.poller = cx.timer.every(POLL_MS, (cx) => {
-      if (this.busyPolling) return;
-      this.busyPolling = true;
-      cx.spawn(async (cx) => {
-        try {
-          await this.model.poll();
-          if (!this.model.polling()) {
-            this.poller?.cancel();
-            this.poller = null;
-          }
-          cx.notify();
-        } finally {
-          this.busyPolling = false;
-        }
-      });
-    });
+  async watch(cx) {
+    if (this.watching) return;
+    this.watching = true;
+    try {
+      while (this.model.polling()) {
+        await cx.sleep(POLL_MS);
+        await this.model.poll();
+        cx.notify();
+      }
+    } finally {
+      this.watching = false;
+    }
   }
 
   render() {
