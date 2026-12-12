@@ -3,11 +3,13 @@
 
 import { agents, spaces, machines, exec, run, notify } from "herdr";
 import { inRepo, label, labelKey, linkIndex, startArgv } from "./routing.js";
+import { onlineMachines } from "./home.js";
 
 const definition = () => machines().find((m) => m.definition)?.name ?? null;
 
 export function listSessions() {
-  return agents().filter((a) => a.state === "live").map((a) => ({
+  const online = onlineMachines();
+  return agents().filter((a) => a.state === "live" && online.has(a.machine)).map((a) => ({
     address: a.address,
     machine: a.machine,
     name: a.message || a.title || a.program?.name || a.address,
@@ -31,7 +33,8 @@ export function linkedSession(repo, number) {
 export async function listPlaces(repo) {
   const def = definition();
   const first = (m) => (m === def ? 0 : 1);
-  const open = spaces().filter((s) => inRepo(s.folder, repo))
+  const online = onlineMachines();
+  const open = spaces().filter((s) => online.has(s.machine) && inRepo(s.folder, repo))
     .sort((a, b) => first(a.machine) - first(b.machine) || a.name.localeCompare(b.name))
     .map((s) => ({ kind: "space", space: { id: s.id, name: s.name, folder: s.folder, machine: s.machine } }));
   const covered = new Set(open.map((p) => p.space.machine));

@@ -12,7 +12,7 @@
 
 import { View, div, h_flex, v_flex, svg, icon } from "herdr-ui";
 import { spaces, agents, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
-import { homeMachine, piArgv, startInHome } from "./home.js";
+import { homeMachine, onlineMachines, piArgv, startInHome } from "./home.js";
 import { USAGE_KEY, usageDue, usageFresh, fetchUsage, usageRows } from "./usage.js";
 
 // ---- Agents ----
@@ -64,13 +64,15 @@ const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivi
 // Groups as desktop's workbench lists them: by machine (the definition
 // machine first, then by name), then spaces by name, each with its sessions.
 // Agents in no space are apart. Factory spaces and the notes space hide, with
-// their sessions. A space without sessions hides too.
+// their sessions. A space without sessions hides too, and so does everything
+// on an offline machine.
 function grouped() {
-  const all = agents();
+  const online = onlineMachines();
+  const all = agents().filter((a) => online.has(a.machine));
   const def = homeMachine();
   const first = (m) => (m === def ? 0 : 1);
   const sorted = spaces()
-    .filter((s) => !isNotes(s) && !isFactory(s))
+    .filter((s) => online.has(s.machine) && !isNotes(s) && !isFactory(s))
     .sort((a, b) => first(a.machine) - first(b.machine) || byName(a.machine, b.machine) || byName(a.name, b.name));
   const byTitle = [...all].sort((a, b) => byName(title(a), title(b)));
   const list = sorted.map((space) => ({ space, agents: family(byTitle.filter((a) => a.space === space.id)) }))
