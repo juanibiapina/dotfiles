@@ -1,12 +1,13 @@
-export const HOSTS = ["macm1", "mb5p", "mini", "hetzner"];
+const HOSTS = ["macm1", "mb5p", "mini", "hetzner"];
 export const POLLS = 20;
 const NEEDS_ANSWER = ["hc_missing", "incompatible", "login_needed", "auth_failed", "host_key"];
 
 function failure(r) {
+  const text = (r.stdout || r.stderr).trim();
   try {
-    return JSON.parse(r.stdout || r.stderr).error ?? { message: (r.stderr || r.stdout).trim() };
+    return JSON.parse(text).error ?? { message: text };
   } catch {
-    return { message: (r.stderr || r.stdout || "it didn't answer").trim() };
+    return { message: text || "it didn't answer" };
   }
 }
 
@@ -20,9 +21,9 @@ export function createMachines({ hc, exec }) {
   const entry = (host) => added?.find((m) => m.name === host || m.target === host || m.host === host);
 
   async function refresh() {
-    const r = await hc(["machine", "ls", "--json"]).catch(() => null);
     try {
-      added = r?.code === 0 ? (JSON.parse(r.stdout).machines ?? []).filter((m) => !m.temporary) : [];
+      const r = await hc(["machine", "ls", "--json"]);
+      added = r.code === 0 ? (JSON.parse(r.stdout).machines ?? []).filter((m) => !m.temporary) : [];
     } catch {
       added = [];
     }
@@ -50,7 +51,7 @@ export function createMachines({ hc, exec }) {
         : !m ? ["off", "off"]
         : m.state === "connected" ? ["on", "on"]
         : [[m.state?.replace(/_/g, " "), m.why].filter(Boolean).join(": "), "problem"];
-      return { host, label, tone, error: error[host] ?? null };
+      return { label, tone, error: error[host] ?? null };
     },
 
     toggle(host) {
@@ -65,7 +66,7 @@ export function createMachines({ hc, exec }) {
           const why = failure(r);
           error[host] = !m && (NEEDS_ANSWER.includes(why.kind) || /password|passphrase|host key|permission denied|login/i.test(why.message ?? ""))
             ? `Needs an answer: run \`hc machine add ${host}\` in a terminal.`
-            : [why.message || "it didn't work", why.hint].filter(Boolean).join(" ");
+            : [why.message, why.hint].filter(Boolean).join(" ");
         }
         await refresh();
         delete busy[host];
