@@ -1,6 +1,6 @@
 # Herdr
 
-The Herdr app on the Macs opens spaces on `mini` and `hetzner` through herdr-core (`hc`) over ssh.
+The Herdr app on each Mac opens spaces on the other machines that Mac has turned on, through herdr-core (`hc`) over ssh.
 
 ## herdr-core on the NixOS hosts
 
@@ -64,6 +64,8 @@ The phone's Spaces tab, the `classic` mod, lists sessions in the workbench's ord
 The projects picker (`ctrl-space N`) lists every `~/workspace` clone. A project without an open space gets a new one through the `new-space` mod, with tabs nvim (`nvim-server`), deltoids and pi, in that order. `e` in that deltoids runs `dev herdr edit`, which opens the file in the project's nvim and shows the nvim tab. The GitHub inbox's new spaces have one tab, pi: it opens `new-pi` with `newSpace`.
 
 `ctrl-space M` (the `move` mod) moves the focused pi session to another space on its machine, picked from a list. pi continues the conversation in a new tab in that space's folder (`pi --fork`), with the old tab's name and the session's labels, and the old terminal ends with its sub-agents. A working session isn't moved. pi's `herdr` extension labels each pi terminal with its session file (`pi.session`), which the move needs, so a pi started before the extension existed can't move until it restarts.
+
+`ctrl-space H` opens the `machines` mod, which turns macm1, mb5p, mini and hetzner (all but this Mac) and any other machine added by hand on and off for this Mac's core. On runs `hc machine add`, off runs `hc machine rm`. A machine that is off holds no ssh connection, its terminals keep running there, and its spaces come back when it is turned on again, since they live in that machine's own core. Each Mac keeps its own list. A failed add shows why in the machine's row; when ssh needs an answer, run `hc machine add <host>` in a terminal. `node --test` in the mod folder runs `model.js`'s tests.
 
 When the last pi agent in a space ends, the workbench closes the space, like quitting pi in a tmux session, and goes back to the session focused before. A space that never had pi stays open, and spaces on a machine whose layout is not ready are left alone until it is.
 

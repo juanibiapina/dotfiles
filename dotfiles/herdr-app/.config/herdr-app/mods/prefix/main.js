@@ -40,6 +40,7 @@ const CATEGORIES = [
     ["e", "mod.open:mail", "Mail"],
     ["w", "mod.open:linear", "Linear"],
     ["S", "mod.open:slack", "Slack"],
+    ["H", "mod.open:machines", "Machines"],
   ]],
   ["App", [
     ["B", "workbench.toggle-sidebar", "Toggle sidebar"],
