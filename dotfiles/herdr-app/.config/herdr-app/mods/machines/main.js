@@ -51,6 +51,7 @@ export default class Machines extends View {
     const t = theme();
     const tones = { on: t.ansi2, off: t.dim, busy: t.working, problem: t.blocked };
     const hosts = this.model.hosts();
+    this.at = Math.max(0, Math.min(this.at, hosts.length - 1));
     const rows = hosts.map((h, i) => {
       const r = this.model.row(h);
       return v_flex().id(`mc-${h}`).px(8).py(6).gap(2).flex_none().rounded(7).cursor_pointer()

@@ -31,15 +31,14 @@ export function createMachines({ hc, exec }) {
 
   return {
     async load() {
-      const r = await exec("hostname", ["-s"]).catch(() => null);
+      const [r] = await Promise.all([exec("hostname", ["-s"]).catch(() => null), refresh()]);
       self = r?.stdout.trim() || "";
-      await refresh();
     },
 
-    loaded: () => added !== null,
+    loaded: () => added !== null && self !== null,
 
     hosts() {
-      if (added === null) return [];
+      if (added === null || self === null) return [];
       const mine = HOSTS.filter((h) => h !== self);
       const names = new Set(mine.map((h) => entry(h)?.name));
       return [...mine, ...added.map((m) => m.name).filter((n) => !names.has(n))];
