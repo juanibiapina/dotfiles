@@ -84,7 +84,7 @@
   };
 
   # Open ports in the firewall.
-  networking.firewall.allowedTCPPorts = [ 80 443 3001 8123 8384 ];
+  networking.firewall.allowedTCPPorts = [ 80 443 8123 8384 ];
 
   # Packages
   environment.systemPackages = with pkgs; [
@@ -101,13 +101,6 @@
 
   # users that can interact with the nix store
   nix.settings.trusted-users = [ "root" "juan" "github-runner-mini" ];
-
-  # Enable sharing of Nix store as a binary cache
-  services.nix-serve = {
-    enable = true;
-    port = 3001;
-    secretKeyFile = "/home/juan/Sync/secrets/mini.nix-serve.private-key.pem";
-  };
 
   # Configure services that run on containers
   virtualisation.oci-containers = {
