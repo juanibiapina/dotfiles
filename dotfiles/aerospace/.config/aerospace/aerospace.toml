@@ -210,6 +210,10 @@ automatically-unhide-macos-hidden-apps = true
     if.app-id = 'org.flameshot.Flameshot'
     run = ['layout floating']
 
+[[on-window-detected]]
+    if.app-id = 'com.factorio'
+    run = ['layout floating']
+
 # Minecraft's fullscreen window is exactly the monitor's size and refuses resizes;
 # tiling it pushes it below the menu bar and its bottom spills onto the next display.
 [[on-window-detected]]
