@@ -24,6 +24,7 @@
       ./modules/zigbee.nix
       ./modules/voice.nix
       ./modules/home-assistant-backup.nix
+      ./modules/power-watch.nix
       ./modules/notes.nix
       ../../modules/nixos/headless-wayland.nix
       ./modules/dotfiles-autoupdate.nix
