@@ -32,6 +32,15 @@ sudo systemctl start home-assistant-backup   # back up now
 sudo journalctl -u home-assistant-backup
 ```
 
+## Power and internet outages
+
+`nix/hosts/mini/modules/power-watch.nix` reports outages at the house to healthchecks.io, which emails while mini and the internet are down. `home-online-ping` pings the "Home online" check every minute; after 3 minutes without a ping the check goes down. At boot, `power-watch` looks for the mark its stop command leaves on a clean shutdown; without it, the next successful ping fails the "Home power" check with the outage window, taken from the last minutely ping and the boot time. The ping after that sets the check up again, so the next outage notifies too; the check's email integration notifies on down only. The ping UUIDs are in `~/Sync/secrets/mini.healthchecks.home-online.uuid` and `mini.healthchecks.home-power.uuid`.
+
+```bash
+ls -l /var/lib/power-watch                 # alive, and a report waiting to be sent
+sudo journalctl -u power-watch -u home-online-ping
+```
+
 ## Zigbee
 
 `nix/hosts/mini/modules/zigbee.nix` runs Zigbee2MQTT on the Sonoff ZBDongle-E (EmberZNet 7.4.4, software flow control). Home Assistant finds the devices through MQTT discovery. The frontend is at http://192.168.188.30:8080; its `auth_token` and the network key are in the agenix secret `zigbee2mqtt-secret.age`.
