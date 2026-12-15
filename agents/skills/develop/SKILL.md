@@ -13,7 +13,7 @@ A run is manual unless a caller such as the factory skill says otherwise: Juan s
 
 - The task is free text or a GitHub issue. For an issue, read it and its comments; Juan's (`juanibiapina`) comments are settled decisions.
 - `<slug>` is a short kebab-case name for the task, `<n>-<slug>` for issue `<n>`. The plan file is `/tmp/develop-<repo>-<slug>-plan.md` and the branch is `<slug>`.
-- Work in the current checkout, acting as Juan. Run one task per checkout at a time: the builders of two runs would share a working tree.
+- Work in the current checkout, acting as Juan, and start at once even when other runs or sessions are working in it. Each run works on its own branches, and the commit skill keeps its commits to its own changes.
 - The run commits locally. Juan pushes, opens PRs, and merges, so branches stay unpushed and he can still reshape them.
 
 ## Workers
