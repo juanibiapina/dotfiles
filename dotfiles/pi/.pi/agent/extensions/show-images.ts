@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { Container, getImageDimensions, Image, Spacer, Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
@@ -40,24 +40,36 @@ function checkImage(path: string): { mime: Mime; width: number; height: number }
 	return { mime, width: dimensions.widthPx, height: dimensions.heightPx };
 }
 
-const shown = new Map<string, (string | null)[]>();
+// One Image per shown file and entry, reused when pi rebuilds the transcript
+// (a resize, a theme change), so the file is read and sent to the terminal
+// once. null: the file is gone.
+const shown = new Map<string, { widthCells: number; images: (Image | null)[] }>();
 
-function base64Of(entryId: string, data: ShowImagesData): (string | null)[] {
-	let images = shown.get(entryId);
-	if (!images) {
-		images = data.images.map((image) => {
-			try {
-				return readFileSync(image.path).toString("base64");
-			} catch {
-				return null;
-			}
-		});
-		shown.set(entryId, images);
-	}
+function imagesOf(entryId: string, data: ShowImagesData, widthCells: number, theme: Theme): (Image | null)[] {
+	const cached = shown.get(entryId);
+	if (cached?.widthCells === widthCells) return cached.images;
+	const images = data.images.map((image) => {
+		let bytes: Buffer;
+		try {
+			bytes = readFileSync(image.path);
+		} catch {
+			return null;
+		}
+		return new Image(
+			bytes.toString("base64"),
+			image.mime,
+			{ fallbackColor: (text: string) => theme.fg("toolOutput", text) },
+			{ maxWidthCells: widthCells, filename: image.path },
+			{ widthPx: image.width, heightPx: image.height },
+		);
+	});
+	shown.set(entryId, { widthCells, images });
 	return images;
 }
 
 export default function (pi: ExtensionAPI) {
+	pi.on("session_start", () => shown.clear());
+
 	pi.registerTool({
 		name: "show_images",
 		label: "Show images",
@@ -95,25 +107,12 @@ export default function (pi: ExtensionAPI) {
 		const data = entry.data;
 		if (!data) return undefined;
 		const widthCells = pi.getSettings().terminal?.imageWidthCells ?? 60;
-		const base64 = base64Of(entry.id, data);
+		const images = imagesOf(entry.id, data, widthCells, theme);
 		const container = new Container();
 		if (data.title) container.addChild(new Text(theme.bold(data.title), 1, 0));
 		data.images.forEach((image, index) => {
 			if (index > 0 || data.title) container.addChild(new Spacer(1));
-			const bytes = base64[index];
-			if (bytes === null) {
-				container.addChild(new Text(theme.fg("dim", `No longer at ${image.path}`), 1, 0));
-			} else {
-				container.addChild(
-					new Image(
-						bytes,
-						image.mime,
-						{ fallbackColor: (text: string) => theme.fg("toolOutput", text) },
-						{ maxWidthCells: widthCells, filename: image.path },
-						{ widthPx: image.width, heightPx: image.height },
-					),
-				);
-			}
+			container.addChild(images[index] ?? new Text(theme.fg("dim", `No longer at ${image.path}`), 1, 0));
 			if (image.caption) container.addChild(new Text(theme.fg("muted", image.caption), 1, 0));
 		});
 		return container;
