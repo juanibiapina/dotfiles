@@ -11,7 +11,7 @@ import { agents, terminals, spaces, focused, run, notify, theme, props, openOver
 
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 // Herdr's own labels, and the ones the new pi sets itself.
-const own = (key) => key.startsWith("herdr.") || key === "where" || key === "pi.session";
+const own = (key) => key.startsWith("herdr.") || key === "where" || key === "pi.session" || key === "pi.retro";
 const local = (address) => address.split("/").pop();
 
 // The focused pi: the focused terminal's agent, else the pi in the focused tab.
