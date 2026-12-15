@@ -9,8 +9,8 @@
 // The host owns a HelpSearch, calls reset() when the sheet opens, asks key()
 // what a key does, calls stop() on Escape, and draws box() under its title.
 // A mod can only import files inside its own folder, so
-// scripts/link-dotfiles.bash copies this file into the mail, linear, zero and
-// slack mods.
+// scripts/link-dotfiles.bash copies this file into the mail, linear, zero,
+// slack and images mods.
 
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
