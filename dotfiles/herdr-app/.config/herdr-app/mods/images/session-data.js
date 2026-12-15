@@ -25,17 +25,21 @@ export const piTerminals = (all) => all
 // entries: initial is true for the first read of a session file, whose
 // entries were recorded before this module watched it.
 export function createSessionData({ exec, changed = () => {} }) {
-  const files = new Map(); // machine, file and kinds → { offset, entries, reading, again, read }
-  const seen = new Map(); // terminal address and kinds → { key, data }
+  // Per list of kinds: files maps machine and file to a read's state
+  // ({ machine, file, kinds, offset, entries, reading, again, read }), labels
+  // maps a terminal's address to the { key, data } it had at the last call.
+  const watched = new Map();
 
-  function read(machine, file, kinds, state) {
+  const current = (state) => watched.get(state.kinds.join(" "))?.files.get(state.key) === state;
+
+  function read(state) {
     if (state.reading) {
       state.again = true;
       return;
     }
     state.reading = true;
-    const args = [...READER.slice(1), file, `--since=${state.offset}`, ...kinds];
-    exec(READER[0], args, { on: machine })
+    const { machine, file, kinds } = state;
+    exec(READER[0], [...READER.slice(1), file, `--since=${state.offset}`, ...kinds], { on: machine })
       .then((r) => {
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
         const result = JSON.parse(r.stdout);
@@ -48,48 +52,39 @@ export function createSessionData({ exec, changed = () => {} }) {
       .catch(() => {})
       .finally(() => {
         state.reading = false;
-        if (state.again && files.get(stateKey(machine, file, kinds)) === state) {
+        if (state.again && current(state)) {
           state.again = false;
-          read(machine, file, kinds, state);
+          read(state);
         }
       });
   }
-
-  const stateKey = (machine, file, kinds) => `${machine ?? ""}\n${file}\n${kinds.join(" ")}`;
 
   return {
     // Sessions with entries of these kinds, the one with the newest entry
     // first, each with its entries newest first:
     // [{ terminal, machine, name, entries }].
     sessions(terminals, kinds) {
-      const live = new Set();
-      const used = new Set();
+      const before = watched.get(kinds.join(" ")) ?? { files: new Map(), labels: new Map() };
+      const now = { files: new Map(), labels: new Map() };
+      watched.set(kinds.join(" "), now);
       const result = [];
       for (const t of terminals) {
         const file = t.labels?.["pi.session"];
         if (!file) continue;
-        const key = stateKey(t.machine, file, kinds);
-        const watch = `${t.address}\n${kinds.join(" ")}`;
+        const key = `${t.machine ?? ""}\n${file}`;
         const data = t.labels["pi.data"] ?? "";
-        const last = seen.get(watch);
-        live.add(watch);
-        used.add(key);
-        let state = files.get(key);
-        if (!state || last?.key !== key) {
-          state = { offset: 0, entries: [], reading: false, again: false, read: false };
-          files.set(key, state);
-          read(t.machine, file, kinds, state);
-        } else if (last.data !== data) {
-          read(t.machine, file, kinds, state);
-        }
-        seen.set(watch, { key, data });
+        const last = before.labels.get(t.address);
+        let state = now.files.get(key) ?? before.files.get(key);
+        const fresh = !state || last?.key !== key;
+        if (fresh) state = { machine: t.machine, file, kinds, key, offset: 0, entries: [], reading: false, again: false, read: false };
+        now.files.set(key, state);
+        if (fresh || last.data !== data) read(state);
+        now.labels.set(t.address, { key, data });
         if (state.entries.length) {
           const entries = [...state.entries].reverse();
           result.push({ terminal: t.address, machine: t.machine, name: t.name, entries });
         }
       }
-      for (const watch of seen.keys()) if (watch.endsWith(`\n${kinds.join(" ")}`) && !live.has(watch)) seen.delete(watch);
-      for (const key of files.keys()) if (key.endsWith(`\n${kinds.join(" ")}`) && !used.has(key)) files.delete(key);
       const newest = (s) => s.entries[0].timestamp;
       return result.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
     },
