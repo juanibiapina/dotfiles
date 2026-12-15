@@ -410,7 +410,7 @@ export default class Inbox extends View {
     const folder = space ? null : await sessions.cloneHere(th.repo);
     this.close();
     if (space) run("space.select", { id: space.id });
-    else openOverlay({ mod: "new-pi", props: { newSpace: true, folder }, kind: "popup", width: 1, height: 1, frame: "none" });
+    else openOverlay({ mod: "new-space", props: { folder }, kind: "popup", width: 1, height: 1, frame: "none" });
   }
 
   // ---- Modes ----

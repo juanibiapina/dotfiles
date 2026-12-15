@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+#
+# Summary: Start pi in a project's Herdr space, making or completing the space
+#
+# Usage: {cmd} [--machine=MACHINE] [--task=TASK] [--label=LABEL] [--open] [--background] <folder>
+# Options:
+#   folder: The project's folder, absolute on another machine
+#   machine: The machine the space lives on (hc machine ls), default this computer
+#   task: pi's first message
+#   label: Labels for pi's terminal, key=value separated by spaces
+#   open: Show the project and start pi only when its space is new
+#   background: Keep the shown space and tab
+#
+# The one way to start a session in a project, for agents and for the mods
+# that open projects (new-space, the projects picker, the GitHub inbox). A
+# project space has tabs 1 "nvim" (nvim-server) and 2 "deltoids", then its pi
+# tabs, like tmux's default windows.
+#
+# Reuses the space on that machine whose folder is the project or inside it,
+# and puts back a missing nvim or deltoids tab at its place; a tab counts when
+# it has that name or runs that program, so a quit nvim (a shell now) is not
+# made again. Running terminals are never touched. Without a space, makes one.
+# Then starts pi in a new tab, with the task as its first message.
+#
+# The home repo and ~/Sync/notes keep their own layout: a space named home or
+# notes with pi tabs only, as the home and notes mods make them. Factory
+# spaces are never reused.
+#
+# Prints {"space", "terminal"} as JSON; terminal is pi's, or null with --open
+# on an existing space. Needs a Herdr window: herdr-app talks to the one on
+# this Mac (HERDR_APP_HOME selects another, as `dev herdr sandbox run` does).
+
+set -eo pipefail
+
+declare -A args="($_DEV_ARGS)"
+
+folder="${args[folder]}"
+machine="${args[machine]:-}"
+task="${args[task]:-}"
+label="${args[label]:-}"
+open=""
+background=""
+[ "${args[open]}" != true ] || open=1
+[ "${args[background]}" != true ] || background=1
+
+die() {
+  echo "dev herdr session: $*" >&2
+  exit 1
+}
+
+[ -z "$open" ] || [ -z "$task" ] || die "--open starts no pi in an existing space, so it takes no --task"
+
+# Herdr's app commands, with JSON arguments; prints the JSON answer.
+herdr() {
+  local out
+  if ! out="$(herdr-app do "$1" "$2" 2>&1)"; then
+    die "$1: $(jq -r '.error' <<<"$out" 2>/dev/null || echo "$out")"
+  fi
+  echo "$out"
+}
+
+# The folder as the shell there names it, which is how Herdr records it.
+if [ -n "$machine" ]; then
+  folder="$(hc exec --on "$machine" -- sh -c 'cd "$1" && pwd' sh "$folder" 2>/dev/null)" ||
+    die "no folder ${args[folder]} on $machine"
+else
+  folder="$(cd "$folder" 2>/dev/null && pwd)" || die "no folder ${args[folder]}"
+fi
+
+name=""
+companions=true
+case "$folder" in
+  */workspace/juanibiapina/home) name="home" companions=false ;;
+  */Sync/notes) name="notes" companions=false ;;
+esac
+
+# pi in a terminal that labels itself first (the inbox links a GitHub thread to
+# it), started with exec so quitting pi closes the tab. The new-pi mod builds
+# the same argv for pi tabs in a space.
+pi_argv="$(jq -cn --args '$ARGS.positional' -- exec zsh -c \
+  'h=$(command -v hc || echo "$HOME/.local/bin/hc"); [ -n "$1" ] && [ -n "$HC_TERMINAL_ID" ] && "$h" label "$HC_TERMINAL_ID" ${=1} >/dev/null 2>&1; shift; exec ${CODING_AGENT:-pi} "$@"' \
+  zsh "$label" ${task:+"$task"})"
+
+focus=true
+[ -z "$background" ] || focus=false
+
+# The project's space: on that machine, its folder is the project or inside
+# it, the exact one first.
+space="$(herdr-app ls | jq -c --arg folder "$folder" --arg machine "$machine" '
+  [.spaces[]
+    | select((.machine // "") == $machine and .folder != null)
+    | select(.id | test("(^|/)factory-") | not)
+    | select(.folder == $folder or (.folder | startswith($folder + "/")))]
+  | (map(select(.folder == $folder)) + .)[0] // empty')"
+
+at="$(jq -cn --arg folder "$folder" --arg machine "$machine" '{folder: $folder} + (if $machine == "" then {} else {machine: $machine} end)')"
+
+# A tab that Herdr adds last in the space; a shown one would land after the
+# shown tab.
+new_tab() { # <space> <name> <argv JSON>
+  herdr tab.new "$(jq -cn --argjson at "$at" --arg space "$1" --arg name "$2" --argjson argv "$3" \
+    '{space: $space, folder: $at.folder, name: $name, argv: $argv, focus: false}')"
+}
+
+# Shows the space, and the tab when given, unless --background.
+show() { # <space> [tab]
+  [ -z "$background" ] || return 0
+  herdr space.select "$(jq -cn --arg id "$1" '{id: $id}')" >/dev/null
+  [ -z "${2:-}" ] || herdr tab.select "$(jq -cn --arg id "$2" '{id: $id}')" >/dev/null
+}
+
+if [ -z "$space" ]; then
+  if $companions; then
+    id="$(herdr space.new "$(jq -cn --argjson at "$at" --argjson focus "$focus" \
+      '$at + {tab: "nvim", argv: ["nvim-server"], focus: $focus}')" | jq -r .space)"
+    new_tab "$id" deltoids '["deltoids"]' >/dev/null
+    out="$(new_tab "$id" pi "$pi_argv")"
+    terminal="$(jq -r .terminal <<<"$out")"
+    show "$id" "$(jq -r .tab <<<"$out")"
+  else
+    out="$(herdr space.new "$(jq -cn --argjson at "$at" --arg name "$name" --argjson argv "$pi_argv" --argjson focus "$focus" \
+      '$at + {name: $name, tab: "pi", argv: $argv, focus: $focus}')")"
+    id="$(jq -r .space <<<"$out")"
+    terminal="$(jq -r .terminal <<<"$out")"
+  fi
+  jq -cn --arg space "$id" --arg terminal "$terminal" '{space: $space, terminal: $terminal}'
+  exit 0
+fi
+
+id="$(jq -r .id <<<"$space")"
+
+if $companions; then
+  # A tab runs a program when one of its terminals was started with it.
+  runs() { # <tab JSON> <program>
+    local t
+    for t in $(jq -r '.terminals[].terminal' <<<"$1"); do
+      hc get "$t" --json 2>/dev/null | jq -e --arg p "$2" '.argv // [] | index($p)' >/dev/null && return 0
+    done
+    return 1
+  }
+  index=1
+  for companion in nvim:nvim-server deltoids:deltoids; do
+    tab_name="${companion%%:*}"
+    program="${companion#*:}"
+    found=false
+    while read -r tab; do
+      if [ "$(jq -r .name <<<"$tab")" = "$tab_name" ] || runs "$tab" "$program"; then
+        found=true
+        break
+      fi
+    done < <(jq -c '.tabs[]' <<<"$space")
+    if ! $found; then
+      tab_id="$(new_tab "$id" "$tab_name" "[\"$program\"]" | jq -r .tab)"
+      herdr tab.move "$(jq -cn --arg id "$tab_id" --argjson index "$index" '{id: $id, index: $index}')" >/dev/null
+    fi
+    index=$((index + 1))
+  done
+fi
+
+terminal=null
+if [ -n "$open" ]; then
+  show "$id"
+else
+  out="$(new_tab "$id" pi "$pi_argv")"
+  terminal="$(jq .terminal <<<"$out")"
+  show "$id" "$(jq -r .tab <<<"$out")"
+fi
+jq -cn --arg space "$id" --argjson terminal "$terminal" '{space: $space, terminal: $terminal}'
