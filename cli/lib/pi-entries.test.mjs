@@ -88,7 +88,11 @@ test("skips lines that don't parse", () => {
 });
 
 test("a session file that doesn't exist yet has no entries", () => {
-  assert.deepEqual(readEntries(join(folder, "missing.jsonl"), { since: 40 }), { offset: 0, version: null, entries: [] });
+  assert.deepEqual(readEntries(join(folder, "missing.jsonl")), { offset: 0, version: null, entries: [] });
+});
+
+test("a session file that is gone since the last read replaces its entries with none", () => {
+  assert.deepEqual(readEntries(join(folder, "missing.jsonl"), { since: 40 }), { offset: 0, version: null, reset: true, entries: [] });
 });
 
 test("rejects a session version it doesn't know", () => {
