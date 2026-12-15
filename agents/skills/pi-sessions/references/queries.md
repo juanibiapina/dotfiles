@@ -224,6 +224,27 @@ WHERE rn = 1
 ORDER BY event_timestamp DESC;
 ```
 
+## Retro flags
+
+Every user message Jev flagged, across sessions, newest first:
+
+```sql
+SELECT
+  json_extract_string(json, '$.timestamp') AS time,
+  json_extract_string(json, '$.data.tags') AS tags,
+  json_extract_string(json, '$.data.text') AS text,
+  filename AS session
+FROM read_ndjson_objects(
+  getenv('HOME') || '/.pi/agent/sessions/*/*.jsonl',
+  filename = true,
+  ignore_errors = true
+)
+WHERE json_extract_string(json, '$.type') = 'custom'
+  AND json_extract_string(json, '$.customType') = 'retro'
+  AND json_array_length(json, '$.data.tags') > 0
+ORDER BY time DESC;
+```
+
 ## Schema quick-reference
 
 Exact field names from real session files. Adapt a query example above; check this table when a field name is uncertain.
