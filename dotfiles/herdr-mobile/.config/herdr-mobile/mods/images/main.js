@@ -18,12 +18,12 @@ const KIND = "custom:show-images";
 
 const plural = (n) => (n === 1 ? "1 image" : `${n} images`);
 
-function ago(timestamp) {
-  const s = Math.max(0, Math.round((Date.now() - Date.parse(timestamp)) / 1000));
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86400)}d`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function when(timestamp) {
+  const d = new Date(timestamp);
+  const pad = (n) => String(n).padStart(2, "0");
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toDateString() === new Date().toDateString() ? time : `${MONTHS[d.getMonth()]} ${d.getDate()} ${time}`;
 }
 
 function markSeen(id) {
@@ -42,7 +42,6 @@ class Galleries {
   init(cx) {
     let wake = () => {};
     this.data = createSessionData({ exec, changed: (news) => wake(news) });
-    cx.timer.every(30000, (cx) => cx.notify());
     cx.spawn(async (cx) => {
       for (;;) {
         const news = await new Promise((resolve) => { wake = resolve; });
@@ -89,7 +88,7 @@ class Galleries {
             .child(image(first.path, { on: s.machine }).size(56)))
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().truncate().text_size(16).text_color(t.foreground).when(fresh, (el) => el.font_semibold()).child(e.data.title ?? "Images"))
-            .child(div().text_size(13).text_color(t.muted).child(`${plural(e.data.images.length)} · ${ago(e.timestamp)}`)))
+            .child(div().text_size(13).text_color(t.muted).child(`${plural(e.data.images.length)} · ${when(e.timestamp)}`)))
           .when(fresh, (el) => el.child(div().size(10).rounded_full().bg(t.accent))));
       }
     }
