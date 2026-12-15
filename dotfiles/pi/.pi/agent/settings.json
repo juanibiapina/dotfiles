@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "light/tokyonight-moon",
   "tuiMode": "fullscreen",
   "defaultProvider": "anthropic",
@@ -25,7 +25,7 @@
   "enabledModels": [
     "openai-codex/gpt-6-luna:xhigh",
     "openai-codex/gpt-6.2-sol:medium",
-    "openai-codex/gpt-6.2-astra:medium",
+    "openai-codex/gpt-6.3-astra:medium",
     "anthropic/claude-sonnet-5-5:medium",
     "anthropic/claude-opus-5-5:medium",
     "anthropic/claude-fable-5-2:medium"
