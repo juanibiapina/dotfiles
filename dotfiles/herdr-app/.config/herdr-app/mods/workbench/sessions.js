@@ -15,8 +15,9 @@ const factorySet = (all = terminals()) => {
 // keys. upkeep() runs on every render of the sidebar.
 export class Sessions {
   constructor() {
-    // Sessions, most recently focused first, for last.
-    this.recent = [];
+    // Sessions, most recently focused first, for last and for dev herdr ask,
+    // which reads them from shared state. Kept there, they survive a restart.
+    this.recent = shared("workbench.recent") ?? [];
     // Each agent's last seen status, to catch the moment a marked one stops working.
     this.statuses = {};
     // The spaces that had a pi agent at the last render.
@@ -41,7 +42,9 @@ export class Sessions {
 
   noteFocused() {
     const focused = agents().find((a) => a.focused)?.address;
-    if (focused && this.recent[0] !== focused) this.recent = [focused, ...this.recent.filter((a) => a !== focused)].slice(0, 20);
+    if (!focused || this.recent[0] === focused) return;
+    this.recent = [focused, ...this.recent.filter((a) => a !== focused)].slice(0, 20);
+    setShared("workbench.recent", this.recent);
   }
 
   // Go to the session focused before this one, so pressing it again comes

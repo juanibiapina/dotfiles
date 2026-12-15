@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+#
+# Summary: Paste the deltoids file, line and commit into the last session of this space
+#
+# Usage: {cmd}
+#
+# Deltoids runs this as a custom command (p). It reads DELTOIDS_FILE, and
+# DELTOIDS_LINE and DELTOIDS_COMMIT when deltoids sets them, and pastes
+# "<path>:<line> in commit <short id> " into the editor of the agent session
+# of this Herdr space that had focus last, then shows it. The workbench mod
+# keeps that order in Herdr's shared state as workbench.recent. When no
+# session of this space is in it, nothing is pasted and it fails, so the text
+# never lands in another session. Deltoids shows the error in its footer.
+#
+# It pastes through the clipboard and puts the clipboard's text back after;
+# an image or a file on the clipboard is lost. Herdr runs on the Macs only,
+# so it fails in a space on another machine.
+
+set -e
+
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
+herdr_do() {
+  local out message
+  if ! out="$(herdr-app do "$@" 2>&1)"; then
+    message="$(jq -r '.error // empty' <<<"$out" 2>/dev/null || true)"
+    fail "${message:-$out}"
+  fi
+}
+
+if [ -z "${DELTOIDS_FILE:-}" ]; then
+  fail "run it from a deltoids custom command"
+fi
+if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
+  fail "needs Herdr on this Mac"
+fi
+
+dir="$(cd "$(dirname "$DELTOIDS_FILE")" 2>/dev/null && pwd -P || true)"
+root="$(git -C "${dir:-/}" rev-parse --show-toplevel 2>/dev/null || true)"
+path="$DELTOIDS_FILE"
+if [ -n "$dir" ] && [ -n "$root" ]; then
+  path="${dir#"$root"}/$(basename "$DELTOIDS_FILE")"
+  path="${path#/}"
+fi
+
+text="$path"
+if [ -n "${DELTOIDS_LINE:-}" ]; then
+  text="$text:$DELTOIDS_LINE"
+fi
+if [ -n "${DELTOIDS_COMMIT:-}" ]; then
+  short="$(git -C "${root:-/}" rev-parse --short "$DELTOIDS_COMMIT" 2>/dev/null || echo "${DELTOIDS_COMMIT:0:7}")"
+  text="$text in commit $short"
+fi
+text="$text "
+
+shared="${HERDR_APP_HOME:-$HOME/.config/herdr-app}/shared.json"
+recent="$(jq -c '."workbench.recent" // []' "$shared" 2>/dev/null || echo '[]')"
+target="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" --argjson recent "$recent" '
+  [.spaces[] | select(any(.tabs[].terminals[]; .terminal == $t))
+    | .tabs[].terminals[] | select(.app) | .terminal] as $agents
+  | first($recent[] | select(IN($agents[]))) // empty
+')"
+if [ -z "$target" ]; then
+  fail "no recent session in this space"
+fi
+
+saved="$(pbpaste; printf x)"
+saved="${saved%x}"
+trap 'printf "%s" "$saved" | pbcopy' EXIT
+printf '%s' "$text" | pbcopy
+herdr_do agent.focus --terminal "$target"
+herdr_do terminal.paste
