@@ -14,3 +14,8 @@ key = "e"
 command = "nvim +{{line}} {{filename}}"
 subprocess = true
 description = "edit file in nvim"
+
+[[commands]]
+key = "p"
+command = "dev herdr ask"
+description = "paste file, line and commit into the last session of this space"
