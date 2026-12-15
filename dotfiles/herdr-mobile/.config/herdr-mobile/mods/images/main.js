@@ -10,12 +10,12 @@
 // "images.unseen" counts the rest for the tab's badge.
 
 import { View, div, h_flex, v_flex, icon, image } from "herdr-ui";
-import { terminals, machines, theme, props, run, exec, notify, shared, setShared, safeArea, layout } from "herdr";
+import { terminals, theme, props, run, exec, notify, shared, setShared, safeArea, layout } from "herdr";
 import { createSessionData, piTerminals } from "./session-data.js";
+import { onlineMachines } from "./home.js";
 
 const KIND = "custom:show-images";
 
-const online = () => new Set(machines().filter((m) => m.state === "connected" || m.state === "connecting").map((m) => m.name));
 const plural = (n) => (n === 1 ? "1 image" : `${n} images`);
 
 function ago(timestamp) {
@@ -31,8 +31,12 @@ function markSeen(id) {
   if (!seen.includes(id)) setShared("images.seen", [...seen, id]);
 }
 
-const galleryProps = (session, entry) => ({ gallery: { machine: session.machine, session: session.name, id: entry.id, ...entry.data } });
-const openGallery = (session, entry) => run("screen.open", { mod: "images", props: galleryProps(session, entry), title: entry.data.title ?? "Images" });
+const galleryScreen = (session, entry) => ({
+  mod: "images",
+  props: { gallery: { machine: session.machine, session: session.name, id: entry.id, ...entry.data } },
+  title: entry.data.title ?? "Images",
+});
+const openGallery = (session, entry) => run("screen.open", galleryScreen(session, entry));
 
 class Galleries {
   init(cx) {
@@ -49,18 +53,18 @@ class Galleries {
   }
 
   sessions() {
-    const up = online();
+    const up = onlineMachines();
     return this.data.sessions(piTerminals(terminals()).filter((t) => up.has(t.machine)), [KIND]);
   }
 
   toast(news) {
-    const session = this.sessions().find((s) => s.machine === news.machine && s.entries.some((e) => e.id === news.entries.at(-1)?.id));
     const entry = news.entries.at(-1);
-    if (!session || !entry) return;
+    const session = entry && this.sessions().find((s) => s.machine === news.machine && s.entries.some((e) => e.id === entry.id));
+    if (!session) return;
     notify({
       title: `${session.name} shows ${plural(entry.data.images.length)}`,
       body: entry.data.title ?? "",
-      action: { name: "screen.open", args: { mod: "images", props: galleryProps(session, entry), title: entry.data.title ?? "Images" } },
+      action: { name: "screen.open", args: galleryScreen(session, entry) },
     });
   }
 
