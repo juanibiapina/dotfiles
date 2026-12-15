@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# Summary: Print the data extensions recorded in a pi session, as JSON
+#
+# Usage: {cmd} <file> [--since=OFFSET] [kinds]...
+# Options:
+#   file: The pi session file, as the pi.session terminal label names it
+#   since: Byte offset from an earlier call's output; read only what came after it
+#   kinds: Kinds to keep, default every kind: custom:<customType> or tool:<toolName>
+#
+# The one reader of pi's session format for Herdr's viewers of session data
+# (docs/herdr.md). Extensions record data in two places: custom entries
+# (pi.appendEntry) and tool results' details. Prints one JSON object:
+#
+#   {"offset": 1234, "version": 3, "reset": true,
+#    "entries": [{"id", "parentId", "timestamp", "kind", "data", "isError"}]}
+#
+# offset ends the last complete line; pass it back as --since. version comes
+# from the session header and is null while the file doesn't exist yet (pi
+# labels the session before writing it). reset is present when pi rewrote the
+# file since that offset: the entries then replace every earlier one. kind is
+# "custom:<customType>" with the entry's data, or "tool:<toolName>" with the
+# result's details and isError; results without details are left out.
+# Entries come from every branch of the session tree, in file order.
+#
+# Exits nonzero on a session version other than 3.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+since="${args[since]:-0}"
+if [[ ! "$since" =~ ^[0-9]+$ ]]; then
+  echo "dev pi entries: --since must be a number" >&2
+  exit 1
+fi
+
+read -r -a kinds <<<"${args[kinds]:-}"
+
+exec node --input-type=module -e '
+const [module, file, since, ...kinds] = process.argv.slice(1);
+const { readEntries } = await import(module);
+try {
+  process.stdout.write(JSON.stringify(readEntries(file, { since: Number(since), kinds })) + "\n");
+} catch (error) {
+  process.stderr.write(`dev pi entries: ${error.message}\n`);
+  process.exit(1);
+}
+' "${_DEV_ROOT}/lib/pi-entries.mjs" "${args[file]}" "$since" "${kinds[@]}"
