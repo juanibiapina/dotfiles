@@ -48,6 +48,11 @@ function when(timestamp) {
 
 const fileKey = (machine, path) => `${machine ?? ""}\n${path}`;
 
+const imageOf = (gallery, at) => {
+  const { images } = gallery.entry.data;
+  return images[Math.min(at, images.length - 1)];
+};
+
 // Copies the image into the app home unless a copy of these bytes is there,
 // and resolves with its path for image(), or null when the file is gone.
 async function copyImage(machine, path, mime) {
@@ -162,7 +167,7 @@ export default class Images extends View {
   shownImage() {
     const galleries = this.galleries();
     const g = galleries[this.current(galleries)];
-    return g?.entry.data.images[this.imageAt] ?? null;
+    return g ? imageOf(g, this.imageAt) : null;
   }
 
   back(cx) {
@@ -274,7 +279,7 @@ export default class Images extends View {
         .child(div().text_size(12).text_color(t.dim).child("Agents in live pi sessions show images here with their show_images tool."));
     }
     const { images, title } = gallery.entry.data;
-    const img = images[Math.min(this.imageAt, images.length - 1)];
+    const img = imageOf(gallery, this.imageAt);
     const file = this.files[fileKey(gallery.session.machine, img.path)];
     const zoom = this.view.zoom > 1 ? `${Math.round(this.view.zoom * 100)}%` : "fit";
     return detail
@@ -315,8 +320,7 @@ export default class Images extends View {
     const seen = shared("images.seen") ?? [];
     if (gallery) {
       this.markSeen(gallery.entry.id);
-      const img = gallery.entry.data.images[Math.min(this.imageAt, gallery.entry.data.images.length - 1)];
-      this.want(cx, gallery.session.machine, img);
+      this.want(cx, gallery.session.machine, imageOf(gallery, this.imageAt));
     }
     const unseen = galleries.filter((g) => !seen.includes(g.entry.id)).length;
     return v_flex()
