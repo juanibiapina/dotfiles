@@ -50,7 +50,7 @@ export function readEntries(file, { since = 0, kinds = [] } = {}) {
   try {
     fd = openSync(file, "r");
   } catch (error) {
-    if (error.code === "ENOENT") return { offset: 0, version: null, entries: [] };
+    if (error.code === "ENOENT") return { offset: 0, version: null, ...(since > 0 ? { reset: true } : {}), entries: [] };
     throw error;
   }
   try {

@@ -17,10 +17,11 @@
 #
 # offset ends the last complete line; pass it back as --since. version comes
 # from the session header and is null while the file doesn't exist yet (pi
-# labels the session before writing it). reset is present when pi rewrote the
-# file since that offset: the entries then replace every earlier one. kind is
-# "custom:<customType>" with the entry's data, or "tool:<toolName>" with the
-# result's details and isError; results without details are left out.
+# labels the session before writing it). reset is present when pi rewrote or
+# removed the file since that offset: the entries then replace every earlier
+# one. kind is "custom:<customType>" with the entry's data, or
+# "tool:<toolName>" with the result's details and isError; results without
+# details are left out.
 # Entries come from every branch of the session tree, in file order.
 #
 # Exits nonzero on a session version other than 3.
