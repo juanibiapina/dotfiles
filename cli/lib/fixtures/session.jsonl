@@ -1,0 +1,9 @@
+{"type":"session","version":3,"id":"s1","timestamp":"2026-12-15T10:00:00.000Z","cwd":"/home/juan"}
+{"type":"message","id":"u1","parentId":null,"timestamp":"2026-12-15T10:00:01.000Z","message":{"role":"user","content":"show me"}}
+{"type":"custom","id":"c1","parentId":"u1","timestamp":"2026-12-15T10:00:02.000Z","customType":"show-images","data":{"title":"Before","images":[]}}
+{"type":"message","id":"a1","parentId":"c1","timestamp":"2026-12-15T10:00:02.500Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"call1","name":"bash","arguments":{"command":"ls"}}]}}
+{"type":"message","id":"t1","parentId":"a1","timestamp":"2026-12-15T10:00:03.000Z","message":{"role":"toolResult","toolCallId":"call1","toolName":"bash","content":[{"type":"text","text":"a"}],"details":{"exitCode":0},"isError":false}}
+{"type":"message","id":"t2","parentId":"t1","timestamp":"2026-12-15T10:00:04.000Z","message":{"role":"toolResult","toolCallId":"call2","toolName":"read","content":[{"type":"text","text":"b"}],"isError":false}}
+{"type":"custom","id":"c2","parentId":"a1","timestamp":"2026-12-15T10:00:05.000Z","customType":"show-images","data":{"title":"Abandoned branch","images":[]}}
+{"type":"message","id":"t3","parentId":"t2","timestamp":"2026-12-15T10:00:06.000Z","message":{"role":"toolResult","toolCallId":"call3","toolName":"bash","content":[{"type":"text","text":"c"}],"details":{"exitCode":1},"isError":true}}
+{"type":"custom","id":"r1","parentId":"t3","timestamp":"2026-12-15T10:00:07.000Z","customType":"retro","data":{"tags":["praise"]}}
