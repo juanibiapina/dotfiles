@@ -41,6 +41,7 @@ const CATEGORIES = [
     ["e", "mod.open:mail", "Mail"],
     ["w", "mod.open:linear", "Linear"],
     ["S", "mod.open:slack", "Slack"],
+    ["p", "mod.open:images", "Images"],
     ["H", "mod.open:machines", "Machines"],
   ]],
   ["App", [

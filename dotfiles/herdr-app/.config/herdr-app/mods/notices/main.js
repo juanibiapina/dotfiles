@@ -3,13 +3,17 @@
 // failed check; a click opens the source's dialog. poller.js decides
 // when to check, sources.js how. The inbox, mail and slack mods set
 // shared("notices.poke") after a change to read state, so the count follows;
-// the inbox also sends how many threads it still lists.
+// the inbox also sends how many threads it still lists. The pictures icon
+// counts galleries that pi agents showed and the images dialog hasn't opened;
+// it reads the live terminal labels through session-data.js, outside the
+// poller, so a new gallery shows within the time its read takes.
 
 import { View, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, terminals, exec, run, theme, shared, window, home, readTextFile, writeTextFile } from "herdr";
 import { createPoller } from "./poller.js";
 import { createSources } from "./sources.js";
+import { createSessionData, piTerminals } from "./session-data.js";
 
 const TICK_MS = 5_000;
 
@@ -40,6 +44,14 @@ export default class Notices extends View {
       load: () => JSON.parse(localStorage.getItem("state") ?? "null"),
       save: (state) => localStorage.setItem("state", JSON.stringify(state)),
     });
+    let wake = () => {};
+    this.sessionData = createSessionData({ exec, changed: () => wake() });
+    cx.spawn(async (cx) => {
+      for (;;) {
+        await new Promise((resolve) => { wake = resolve; });
+        cx.notify();
+      }
+    });
     cx.timer.every(TICK_MS, (cx) => this.tick(cx));
     this.tick(cx);
   }
@@ -59,6 +71,9 @@ export default class Notices extends View {
     const t = theme();
     const stop = (_e, cx) => cx.stop_propagation();
     const pick = attentionAgent();
+    const seen = shared("images.seen") ?? [];
+    const unseenImages = this.sessionData.sessions(piTerminals(terminals()), ["custom:show-images"])
+      .reduce((n, s) => n + s.entries.filter((e) => !seen.includes(e.id)).length, 0);
     return h_flex().size_full().items_center().justify_end().gap(2).bg(t.chrome)
       .when(Boolean(pick), (el) => el.child(h_flex().id("attention").h(22).px(6).items_center().flex_none().rounded(5)
         .text_size(13).text_color(t[pick.status] ?? t.unknown).hover((s) => s.bg(t.hover))
@@ -74,6 +89,13 @@ export default class Notices extends View {
           .on_click(() => run("mod.open", { name: e.open }))
           .child(svg(e.icon).size(13).text_color(color))
           .child(e.more ? `${e.count}+` : String(e.count));
-      }));
+      }))
+      .when(unseenImages > 0, (el) => el.child(h_flex().id("notice-images").h(22).px(6).gap(5).items_center().flex_none().rounded(5)
+        .text_size(12).text_color(t.foreground).hover((s) => s.bg(t.hover))
+        .tooltip("Images from pi")
+        .on_mouse_down("left", stop)
+        .on_click(() => run("mod.open", { name: "images" }))
+        .child(svg("icons-juan/images.svg").size(13).text_color(t.foreground))
+        .child(String(unseenImages))));
   }
 }
