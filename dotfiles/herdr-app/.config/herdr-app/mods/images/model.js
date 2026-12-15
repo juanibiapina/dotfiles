@@ -14,15 +14,6 @@ function clampPan(pan, shown, room) {
   return Math.min(slack, Math.max(-slack, pan));
 }
 
-function clamp(state, image, viewer) {
-  const scale = fitScale(image, viewer) * state.zoom;
-  return {
-    zoom: state.zoom,
-    panX: clampPan(state.panX, image.width * scale, viewer.width),
-    panY: clampPan(state.panY, image.height * scale, viewer.height),
-  };
-}
-
 // Where and how big the image draws inside the viewer.
 export function placement(state, image, viewer) {
   const scale = fitScale(image, viewer) * state.zoom;
@@ -36,11 +27,20 @@ export function placement(state, image, viewer) {
   };
 }
 
+function clamp(state, image, viewer) {
+  const { width, height } = placement(state, image, viewer);
+  return {
+    zoom: state.zoom,
+    panX: clampPan(state.panX, width, viewer.width),
+    panY: clampPan(state.panY, height, viewer.height),
+  };
+}
+
 // Zooms by factor, keeping the image point under at (viewer px) in place.
 export function zoomAt(state, factor, at, image, viewer) {
   const zoom = Math.min(MAX_ZOOM, Math.max(1, state.zoom * factor));
   const before = placement(state, image, viewer);
-  const ratio = (fitScale(image, viewer) * zoom) / (fitScale(image, viewer) * state.zoom);
+  const ratio = zoom / state.zoom;
   const left = at.x - (at.x - before.left) * ratio;
   const top = at.y - (at.y - before.top) * ratio;
   const width = before.width * ratio;
