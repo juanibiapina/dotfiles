@@ -322,7 +322,6 @@ export default class Images extends View {
       this.markSeen(gallery.entry.id);
       this.want(cx, gallery.session.machine, imageOf(gallery, this.imageAt));
     }
-    const unseen = galleries.filter((g) => !seen.includes(g.entry.id)).length;
     return v_flex()
       .id("images")
       .track_focus(this.handle)
@@ -338,8 +337,7 @@ export default class Images extends View {
       .text_size(13)
       .child(h_flex().flex_none().items_center().gap(10)
         .child(svg("icons-juan/images.svg").size(16).text_color(t.accent))
-        .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Images"))
-        .when(unseen > 0, (el) => el.child(h_flex().flex_none().px(7).h(18).rounded(9).bg(t.accent).text_color(t.accent_foreground).text_size(11).items_center().child(`${unseen} new`))))
+        .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Images")))
       .child(h_flex().flex_1().min_h(0).gap(12)
         .child(this.renderList(t, galleries, at, seen))
         .child(this.renderDetail(t, gallery)))
