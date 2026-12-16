@@ -103,7 +103,6 @@ export default function (pi: ExtensionAPI) {
 
 			try {
 				const instructions = await readFile(agentsPath, "utf8");
-				markLoaded(agentsPath);
 				pi.sendMessage(
 					{
 						customType: INSTRUCTIONS_MESSAGE_TYPE,
@@ -113,6 +112,7 @@ export default function (pi: ExtensionAPI) {
 					},
 					{ triggerTurn: false },
 				);
+				markLoaded(agentsPath);
 			} catch {
 				if (ctx.mode === "tui") ctx.ui.notify(`Could not read nested instructions: ${agentsPath}`, "warning");
 			} finally {
