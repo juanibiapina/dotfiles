@@ -12,31 +12,11 @@ const POLL = 3000;
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 // A machine's CPU and memory are sampled this often: top costs 0.4 s of CPU.
 const SYSTEM_EVERY = 10000;
-// PR details from GitHub refresh this often, or sooner when the set of PRs changes.
-const PR_POLL = 60000;
 // A refresh's calls time out after at most 80 s in all; one still busy after
 // this never settled, and the next refresh starts without it.
 const STUCK = 120000;
 // Sessions whose last snapshot is kept, so switching back shows it at once.
 const KEPT = 50;
-
-// One round trip to the space's machine: origin, then GitButler's workspace.
-// HEAD can sit on any branch, so `but status` succeeding is what marks one.
-const WORKSPACE = `git remote get-url origin 2>/dev/null || echo
-exec but status --json`;
-
-// gh with the project's direnv environment, as the browse mod runs it.
-const GH = `eval "$(direnv export sh 2>/dev/null)"; exec gh "$@"`;
-
-const PR_FIELDS = "number title url state isDraft reviewDecision mergeStateStatus additions deletions totalCommentsCount reviewThreads(first: 100) { nodes { isResolved } }";
-
-function githubRepo(remote) {
-  const m = remote.match(/github\.com[^:/]*[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
-  return m ? { owner: m[1], name: m[2], slug: `${m[1]}/${m[2]}` } : null;
-}
-
-// but reports a branch's PR as its reviewId, "(#17273)".
-const prNumber = (b) => Number(b.reviewId?.match(/#(\d+)/)?.[1]) || null;
 
 // The sidebar's widths: below 160 px it draws only icons and statuses.
 const WIDE = 268;
@@ -78,11 +58,11 @@ const programIcon = (program, color) => !program?.icon ? null
 const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // The whole sidebar: every space with its sessions, then the focused session's
-// jobs, then GitButler, system and usage at the bottom. It also runs the
+// jobs, then system and usage at the bottom. It also runs the
 // session keys (sessions.js), since Herdr sends commands only to shown mods and
 // the sidebar always shows: ctrl-space B narrows it instead of hiding it. snapshot.js
-// gathers jobs and system from the active space's machine, refreshWorkspace
-// asks it for GitButler's state, and usage.js fetches usage on this Mac.
+// gathers jobs and system from the active space's machine, and usage.js
+// fetches usage on this Mac.
 export default class Workbench extends View {
   init(_props, cx) {
     // The last snapshot of each session, by sessionKey: only the focused
@@ -98,11 +78,6 @@ export default class Workbench extends View {
     this.systems = {};
     // Providers whose usage fetch is running, by shared key.
     this.usageBusy = new Set();
-    // GitButler's state per checkout folder, null outside a GitButler workspace.
-    this.workspaces = {};
-    this.workspaceBusy = false;
-    // When each repo's PRs were last fetched, by slug: { key, at }.
-    this.prPolls = {};
     // Agents whose child sessions show: every parent starts folded.
     this.expanded = new Set();
     this.parents = new Map();
@@ -130,7 +105,6 @@ export default class Workbench extends View {
     });
     cx.timer.every(POLL, (cx) => {
       this.refresh(cx);
-      this.refreshWorkspace(cx);
       this.refreshUsage(cx);
     });
     this.refreshUsage(cx);
@@ -224,57 +198,6 @@ export default class Workbench extends View {
     }
   }
 
-  // GitButler's applied branches in the session's folder, from `but status`,
-  // then their PRs from GitHub.
-  refreshWorkspace(cx) {
-    const target = this.target();
-    if (!target?.dir || this.workspaceBusy) return;
-    this.workspaceBusy = true;
-    cx.spawn(async (cx) => {
-      const { machine: on, dir } = target;
-      const key = JSON.stringify({ machine: on, dir });
-      try {
-        const r = await exec("sh", ["-c", WORKSPACE], { cwd: dir, on });
-        const [remote = "", ...rest] = r.stdout.split("\n");
-        if (r.code !== 0) {
-          this.workspaces[key] = null;
-        } else {
-          const repo = githubRepo(remote.trim());
-          this.workspaces[key] = { repo, status: JSON.parse(rest.join("\n")) };
-          cx.notify();
-          if (repo) await this.refreshPrs(repo, this.workspaces[key].status, dir, on);
-        }
-      } catch (_error) {
-        // Machine away, no but, or a half-written status: keep what we had.
-      }
-      this.workspaceBusy = false;
-      cx.notify();
-    });
-  }
-
-  workspaceOf(machine, dir) {
-    return this.workspaces[JSON.stringify({ machine, dir })] ?? null;
-  }
-
-  async refreshPrs(repo, status, cwd, on) {
-    const numbers = [...new Set(status.stacks.flatMap((s) => s.branches.map(prNumber)).filter(Boolean))].sort();
-    const key = numbers.join(",");
-    const last = this.prPolls[repo.slug];
-    if (!numbers.length || (last?.key === key && Date.now() - last.at < PR_POLL)) return;
-    this.prPolls[repo.slug] = { key, at: Date.now() };
-    const query = `query { repository(owner: "${repo.owner}", name: "${repo.name}") { ${numbers.map((n) => `p${n}: pullRequest(number: ${n}) { ${PR_FIELDS} }`).join(" ")} } }`;
-    const r = await exec("sh", ["-c", GH, "sh", "api", "graphql", "-f", `query=${query}`], { cwd, on });
-    if (r.code !== 0) return;
-    const found = Object.values(JSON.parse(r.stdout).data?.repository ?? {}).filter(Boolean);
-    const all = shared("workbench.prs") ?? {};
-    setShared("workbench.prs", { ...all, [repo.slug]: Object.fromEntries(found.map((p) => [p.number, p])) });
-    // The browse mod (ctrl-space g) opens these without asking GitHub again.
-    const names = new Map(status.stacks.flatMap((s) => s.branches).map((b) => [prNumber(b), b.name]));
-    const browse = shared("browse.prs") ?? {};
-    const links = Object.fromEntries(found.filter((p) => names.get(p.number)).map((p) => [names.get(p.number), { url: p.url, number: p.number, title: p.title }]));
-    setShared("browse.prs", { ...browse, [repo.slug]: { ...browse[repo.slug], ...links } });
-  }
-
   // What the snapshot is about: the active space's machine, the focused
   // terminal's folder, and the Pi agent in the focused tab.
   target() {
@@ -306,7 +229,7 @@ export default class Workbench extends View {
         if (sample) this.systems[machine] = { at: Date.now(), value: snap.system ?? last?.value ?? null };
         const key = sessionKey(target);
         this.snaps.delete(key);
-        this.snaps.set(key, { jobs: snap.jobs, dir: target.dir });
+        this.snaps.set(key, { jobs: snap.jobs });
         if (this.snaps.size > KEPT) this.snaps.delete(this.snaps.keys().next().value);
       } catch (_error) {
         // Machine away: keep what we had.
@@ -348,18 +271,17 @@ export default class Workbench extends View {
     if (key !== this.key) {
       this.key = key;
       this.refresh(cx);
-      this.refreshWorkspace(cx);
     }
     const snap = this.snaps.get(sessionKey(target)) ?? null;
     const system = target ? this.systems[target.machine ?? ""]?.value : null;
     const top = this.jobs(t, snap);
-    const bottom = [this.repo(t, snap), this.system(t, system), this.usage(t)].filter(Boolean);
+    const bottom = [this.system(t, system), this.usage(t)].filter(Boolean);
     // The sessions' height comes from their fixed rows: 24 px a group's header,
     // 28 px a shown tab or agent, plus the list's 6 px top and 8 px bottom padding.
     const shownRows = trees.reduce((n, nodes) => n + this.visible(nodes).length, 0);
     const sessionsHeight = 6 + 24 * groups.length + 28 * shownRows + 8;
     // Sessions always take their full height. Everything below them (jobs,
-    // then GitButler, system and usage) scrolls as one area in the room left.
+    // then system and usage) scrolls as one area in the room left.
     // The area is absolute inside a sized box, since overflow_y_scrollbar()
     // wraps the element and its flex sizing would never reach the column.
     // Its content is at least as tall as the area, and the bottom part's auto
@@ -541,96 +463,6 @@ export default class Workbench extends View {
           .child(div().flex_1().child(this.bar(t, (100 * j.elapsedMs) / j.upperMs, over ? t.ansi3 : t.ansi2, "100%")))
           .child(div().flex_none().text_size(10.5).text_color(over ? t.ansi3 : t.dim).child(`${span(j.elapsedMs)} / ~${span(j.typicalMs)}`))));
     }));
-  }
-
-  // A GitButler section when the session's folder is a GitButler workspace.
-  // Plain Git checkouts show nothing.
-  repo(t, snap) {
-    const target = this.target();
-    const w = target && snap?.dir && this.workspaceOf(target.machine, snap.dir);
-    return w ? this.gitbutler(t, w, "GitButler", 0) : null;
-  }
-
-  // The applied branches, stack by stack, top of the stack first, as but status
-  // draws them: a rail joins the branches of a stack, and the stacks sit on the
-  // merge base at the bottom.
-  gitbutler(t, w, title, n) {
-    const prs = (w.repo && (shared("workbench.prs") ?? {})[w.repo.slug]) ?? {};
-    const behind = w.status.upstreamState?.behind ?? 0;
-    const uncommitted = w.status.uncommittedChanges?.length ?? 0;
-    const stacks = w.status.stacks ?? [];
-    const base = w.status.mergeBase;
-    const count = stacks.length > 1 ? div().flex_none().text_size(10.5).text_color(t.dim).child(`${stacks.length} stacks`) : null;
-    return v_flex()
-      .child(this.heading(t, title, count))
-      .when(uncommitted > 0, (el) => el.child(div().px(8).pb(2).text_size(11.5).text_color(t.ansi3).child(`~${uncommitted} unassigned ${uncommitted === 1 ? "change" : "changes"}`)))
-      .when(stacks.length === 0, (el) => el.child(div().px(8).text_size(11.5).text_color(t.dim).child("No applied branches")))
-      .children(stacks.map((s, i) => v_flex().id(`stack-${n}-${i}`).mt(i ? 8 : 0)
-        .children(s.branches.map((b, j) => this.butBranch(t, b, prs[prNumber(b)], w.repo, j === 0 ? s.assignedChanges?.length ?? 0 : 0, n, j > 0, j < s.branches.length - 1)))))
-      .when(Boolean(base?.commitId), (el) => el.child(h_flex().id(`base-${n}`).mt(6).px(8).h(20).gap(8).items_center().text_size(11)
-        .tooltip(base.message?.split("\n")[0] ?? "")
-        .child(div().w(13).flex_none().text_center().text_color(t.dim).child("┴"))
-        .child(div().flex_none().text_color(t.muted).child(base.commitId.slice(0, 7)))
-        .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(base.message?.split("\n")[0] ?? ""))
-        .when(behind > 0, (row) => row.child(div().flex_none().text_color(t.ansi3).child(`↓${behind}`)))));
-  }
-
-  // A branch row: its node on the stack's rail, with the rail running up to the
-  // branch above (above) and down to the branch below (below).
-  butBranch(t, b, pr, repo, assigned, n, above, below) {
-    const number = prNumber(b);
-    const ci = b.ci;
-    const failing = ci?.failingCheckTitles ?? [];
-    const checks = failing.length + (ci?.pendingCheckTitles?.length ?? 0) + (ci?.passingCheckTitles?.length ?? 0);
-    const check = !ci || (!checks && ci.conclusion === "unknown") ? null
-      : failing.length || ci.conclusion === "failure" ? ["✗", t.ansi1]
-      : ci.pendingCheckTitles?.length || ci.status !== "complete" ? ["●", t.ansi3]
-      : ["✓", t.ansi2];
-    const state = pr?.state === "MERGED" ? ["merged", t.ansi5]
-      : pr?.state === "CLOSED" ? ["closed", t.ansi1]
-      : pr?.isDraft ? ["draft", t.dim]
-      : null;
-    const prColor = state?.[1] ?? t.ansi2;
-    const push = {
-      completelyUnpushed: ["local", t.dim],
-      unpushedCommits: ["↑ unpushed", t.ansi3],
-      unpushedCommitsRequiringForce: ["↑ force push", t.ansi3],
-      integrated: ["integrated", t.ansi5],
-    }[b.branchStatus];
-    const unresolved = pr?.reviewThreads?.nodes?.filter((n) => !n.isResolved).length ?? 0;
-    const review = { APPROVED: ["✓ approved", t.ansi2], CHANGES_REQUESTED: ["✗ changes requested", t.ansi1] }[pr?.reviewDecision];
-    const merge = { DIRTY: ["conflicts", t.ansi1], BEHIND: ["behind base", t.ansi3] }[pr?.mergeStateStatus];
-    const commits = b.commits?.length ?? 0;
-    const meta = [
-      number && [`#${number}`, prColor],
-      check,
-      [`${commits} ${commits === 1 ? "commit" : "commits"}`, t.dim],
-      b.commits?.some((c) => c.conflicted) && ["conflicted", t.ansi1],
-      assigned > 0 && [`~${assigned} assigned`, t.ansi3],
-      push,
-      state,
-      review,
-      merge,
-      unresolved > 0 && [`${unresolved} unresolved`, t.ansi3],
-      pr && [`+${pr.additions}`, t.ansi2],
-      pr && [`−${pr.deletions}`, t.ansi1],
-    ].filter(Boolean);
-    const url = pr?.url
-      ?? (number && repo ? `https://github.com/${repo.slug}/pull/${number}` : null)
-      ?? (repo && b.branchStatus !== "completelyUnpushed" ? `https://github.com/${repo.slug}/tree/${b.name}` : null);
-    const tip = [pr && `#${pr.number} ${pr.title}`, failing.length && `Failing: ${failing.join(", ")}`].filter(Boolean).join("\n");
-    const rail = t.ansi5 + "66";
-    return h_flex().id(`but-${n}-${b.name}`).items_stretch().px(8).gap(8).flex_none().rounded(7)
-      .when(Boolean(url), (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => exec("open", [url]).catch(() => {})))
-      .when(Boolean(tip), (el) => el.tooltip(tip))
-      .child(v_flex().w(13).flex_none().items_center()
-        .child(div().w(2).h(6).flex_none().when(above, (el) => el.bg(rail)))
-        .child(svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().text_color(t.ansi5))
-        .child(div().w(2).flex_1().when(below, (el) => el.bg(rail))))
-      .child(v_flex().flex_1().min_w(0).py(3).gap(1)
-        .child(div().h(20).flex().items_center().text_size(12.5).child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(b.name)))
-        .child(h_flex().gap_x(6).flex_wrap().text_size(11)
-          .children(meta.map(([text, color]) => div().flex_none().text_color(color).child(text)))));
   }
 
   system(t, s) {
