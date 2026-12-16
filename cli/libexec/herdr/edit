@@ -1,37 +1,40 @@
-#!/usr/bin/env bash
-#
-# Summary: Open a file in the session's nvim and show it in Herdr
-#
-# Usage: {cmd} <filename>
-#
-# Deltoids and lazygit run this to edit a file. It opens in the nvim-server
-# of the current project and Herdr shows the first tab (the editor) of the
-# space that holds this terminal. On a remote machine, where herdr-app does
-# not exist, only the file opens.
+#!/usr/bin/env bun
+//
+// Summary: Open a file in the session's nvim and show it in Herdr
+//
+// Usage: {cmd} <filename>
+//
+// Deltoids and lazygit run this to edit a file. It opens in the nvim-server
+// of the current project and Herdr shows the first tab (the editor) of the
+// space that holds this terminal. On a remote machine, where herdr-app does
+// not exist, only the file opens.
 
-set -e
+import { $ } from "bun";
+import { statSync } from "node:fs";
 
-filename="${1:-}"
+type Space = { tabs: { id: string; terminals: { terminal: string }[] }[] };
 
-if [ -z "$filename" ]; then
-  echo "Usage: dev herdr edit <filename>" >&2
-  exit 1
-fi
+const {
+  positionals: [filename],
+}: { positionals: string[] } = JSON.parse(process.env._DEV_ARGS_JSON!);
 
-socket="$(dev tmux nvim-socket)"
-if [ ! -S "$socket" ]; then
-  echo "dev herdr edit: no nvim server at $socket" >&2
-  exit 1
-fi
-nvim --server "$socket" --remote "$filename"
+const git = await $`git rev-parse --show-toplevel`.quiet().nothrow();
+const root = git.stdout.toString().trim() || process.env.PWD || process.cwd();
+const socket = `${root}/.local/share/nvim/socket`;
+if (!statSync(socket, { throwIfNoEntry: false })?.isSocket()) {
+  console.error(`dev herdr edit: no nvim server at ${socket}`);
+  process.exit(1);
+}
 
-if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
-  exit 0
-fi
+const terminal = process.env.HC_TERMINAL_ID;
+const inHerdr = !!terminal && !!Bun.which("herdr-app");
+const [nvim, ls] = await Promise.all([
+  $`nvim --server ${socket} --remote ${filename}`.nothrow(),
+  inHerdr ? $`herdr-app ls`.json() : null,
+]);
+if (nvim.exitCode !== 0) process.exit(nvim.exitCode);
+if (!ls) process.exit(0);
 
-tab_id="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" '
-  .spaces[] | select(any(.tabs[].terminals[]; .terminal == $t)) | .tabs[0].id
-')"
-if [ -n "$tab_id" ]; then
-  herdr-app do tab.select --id "$tab_id" >/dev/null
-fi
+const spaces: Space[] = ls.spaces;
+const space = spaces.find((s) => s.tabs.some((tab) => tab.terminals.some((t) => t.terminal === terminal)));
+if (space) await $`herdr-app do tab.select --id ${space.tabs[0].id}`.quiet();

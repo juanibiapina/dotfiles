@@ -1,42 +1,58 @@
-#!/usr/bin/env bash
-#
-# Summary: Print the Claude and Codex plan usage as JSON
-#
-# Usage: {cmd}
-#
-# Asks Anthropic and ChatGPT with the tokens pi keeps in
-# ~/.pi/agent/auth.json and prints
-# {"claude":{"status":200,"body":{...}},"codex":{...}}: each answer's HTTP
-# status (0 when the request failed, -1 without a token) and its JSON body
-# (null when it isn't JSON). The phone's Spaces screen reads it
-# (herdr-mobile's mods/classic/usage.js).
+#!/usr/bin/env bun
+//
+// Summary: Print the Claude and Codex plan usage as JSON
+//
+// Usage: {cmd}
+//
+// Asks Anthropic and ChatGPT with the tokens pi keeps in
+// ~/.pi/agent/auth.json and prints
+// {"claude":{"status":200,"body":{...}},"codex":{...}}: each answer's HTTP
+// status (0 when the request failed, -1 without a token) and its JSON body
+// (null when it isn't JSON). The phone's Spaces screen reads it
+// (herdr-mobile's mods/classic/usage.js).
 
-set -e
+import { readFileSync } from "node:fs";
 
-declare -A args="($_DEV_ARGS)"
+type Answer = { status: number; body: unknown };
 
-auth="$HOME/.pi/agent/auth.json"
+let auth: any = {};
+try {
+  auth = JSON.parse(readFileSync(`${process.env.HOME}/.pi/agent/auth.json`, "utf8"));
+} catch {}
 
-# ask <url> <headers>: headers go through a file descriptor, keeping the token out of ps.
-ask() {
-  local out
-  if [[ -z "$2" ]]; then
-    echo '{"status":-1,"body":null}'
-    return
-  fi
-  if ! out=$(curl -sS -m 15 -w '\n%{http_code}' -H @<(printf '%s\n' "$2") "$1" 2>/dev/null); then
-    echo '{"status":0,"body":null}'
-    return
-  fi
-  jq -n --argjson status "${out##*$'\n'}" --arg body "${out%$'\n'*}" \
-    '{status: $status, body: ($body | try fromjson catch null)}'
+async function ask(url: string, headers: Record<string, string> | null): Promise<Answer> {
+  if (!headers) return { status: -1, body: null };
+  try {
+    const response = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(15_000) });
+    const text = await response.text();
+    let body = null;
+    try {
+      body = JSON.parse(text);
+    } catch {}
+    return { status: response.status, body };
+  } catch {
+    return { status: 0, body: null };
+  }
 }
 
-headers() {
-  jq -r "$1" "$auth" 2>/dev/null || true
-}
+const anthropic = auth.anthropic?.access;
+const codex = auth["openai-codex"];
 
-claude=$(ask https://api.anthropic.com/api/oauth/usage "$(headers '.anthropic.access // empty | "Authorization: Bearer \(.)\nanthropic-beta: oauth-2025-04-20"')")
-codex=$(ask https://chatgpt.com/backend-api/wham/usage "$(headers '."openai-codex" | select(.access) | "Authorization: Bearer \(.access)\nAccept: application/json" + (if .accountId then "\nChatGPT-Account-Id: \(.accountId)" else "" end)')")
+const [claudeAnswer, codexAnswer] = await Promise.all([
+  ask(
+    "https://api.anthropic.com/api/oauth/usage",
+    anthropic ? { Authorization: `Bearer ${anthropic}`, "anthropic-beta": "oauth-2025-04-20" } : null,
+  ),
+  ask(
+    "https://chatgpt.com/backend-api/wham/usage",
+    codex?.access
+      ? {
+          Authorization: `Bearer ${codex.access}`,
+          Accept: "application/json",
+          ...(codex.accountId ? { "ChatGPT-Account-Id": codex.accountId } : {}),
+        }
+      : null,
+  ),
+]);
 
-jq -n --argjson claude "$claude" --argjson codex "$codex" '{claude: $claude, codex: $codex}'
+console.log(JSON.stringify({ claude: claudeAnswer, codex: codexAnswer }));
