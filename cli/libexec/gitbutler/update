@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 #
-# Summary: Pin the latest GitButler nightly and but-mesh for the Nix packages
+# Summary: Pin the latest GitButler nightly for the Nix package
 #
 # Usage: {cmd}
 #
-# Rewrites nix/packages/gitbutler-nightly.json and nix/packages/but-mesh.json
-# when their release feeds have a newer version. Each download is checked
-# against its publisher's minisign key. When a feed or a download is
-# unreachable, that pin is left as is.
+# Rewrites nix/packages/gitbutler-nightly.json when the nightly feed has a
+# newer version. Each download is checked against GitButler's minisign key.
+# When the feed or a download is unreachable, the pin is left as is.
 
 set -e
 
@@ -73,49 +72,4 @@ pin_gitbutler() {
   success "GitButler nightly pinned to $version (was ${current:-unpinned})"
 }
 
-pin_but_mesh() {
-  local manifest_url="https://butdev-dist-221886364861.s3.us-east-1.amazonaws.com/dist/mesh/latest/release.json"
-  local public_key="RWTEiES2Dq+FLNAfcOEsLI9agDvUhHMkK4V9HYy9LhI/jWD4K4S9JEoy"
-  local pin_file="$DOTFILES_HOME/nix/packages/but-mesh.json"
-  local -A targets=(
-    [aarch64-darwin]=aarch64-apple-darwin
-    [x86_64-linux]=x86_64-unknown-linux-musl
-  )
-  local manifest version current sources system target url expected actual
-
-  if ! manifest="$(curl -fsSL --max-time 30 "$manifest_url")"; then
-    warning "but-mesh release manifest unreachable; keeping the current pin"
-    return
-  fi
-
-  version="$(jq -r .version <<<"$manifest")"
-  current="$(jq -r .version "$pin_file" 2>/dev/null || true)"
-  if [ "$version" = "$current" ]; then
-    info "but-mesh $version is current"
-    return
-  fi
-
-  sources='{}'
-  for system in "${!targets[@]}"; do
-    target="${targets[$system]}"
-    url="$(jq -r --arg t "$target" '.assets[$t].url' <<<"$manifest")"
-    expected="$(jq -r --arg t "$target" '.assets[$t].sha256' <<<"$manifest")"
-    jq -r --arg t "$target" '.assets[$t].signature' <<<"$manifest" >"$work_dir/but-mesh-$system.minisig"
-    if ! prefetch_verified "$url" "$work_dir/but-mesh-$system.minisig" "$public_key"; then
-      warning "Could not download but-mesh $version for $system; keeping the current pin"
-      return
-    fi
-    actual="$(nix hash convert --hash-algo sha256 --to base16 "$prefetched_hash")"
-    if [ "$actual" != "$expected" ]; then
-      error "Checksum mismatch for $url"
-      exit 1
-    fi
-    sources="$(jq --arg s "$system" --arg url "$url" --arg hash "$prefetched_hash" '.[$s] = {url: $url, hash: $hash}' <<<"$sources")"
-  done
-
-  write_pin "$pin_file" "$version" "$sources"
-  success "but-mesh pinned to $version (was ${current:-unpinned})"
-}
-
 pin_gitbutler
-pin_but_mesh

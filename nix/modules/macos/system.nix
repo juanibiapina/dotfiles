@@ -187,7 +187,7 @@ in
     # starship replaces the prompt, so skip nix-darwin's throwaway `prompt suse`.
     programs.zsh.promptInit = "";
 
-    nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "gitbutler-nightly" "but-mesh" ];
+    nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "gitbutler-nightly" ];
 
     # Auto upgrade nix package and the daemon service
     nix.package = pkgs.nix;
