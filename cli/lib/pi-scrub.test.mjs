@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  appendFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hash, parseKeepassXml, scrubSessions } from "./pi-scrub.mjs";
+import { keepassSecrets, scrubSessions } from "./pi-scrub.mjs";
+
+const hash = (value) => createHash("sha256").update(value).digest("hex").slice(0, 8);
 
 const TOKEN = "fake-token-0123456789abcdef";
 const PASSWORD = 'pa"ss\\wo\nrd-42';
@@ -109,14 +122,28 @@ test("replaces a secret that contains another one whole, and reports both as fou
   assert.deepEqual(report.notLiteral, []);
 });
 
-test("uses a secret's own replacement when it has one", async () => {
+test("replaces a secret with context only where the context surrounds it", async () => {
   const { root, paths } = sessions({
     "a.jsonl": jsonl(header, message("u1", "user", [{ type: "text", text: "postgres://app:hunter22@db/app and :hunter22 alone" }])),
   });
 
-  await scrubSessions({ root, secrets: [{ ...tokenSecret(":hunter22@"), replacement: ":[secret]@" }], apply: true });
+  await scrubSessions({ root, secrets: [{ ...tokenSecret("hunter22"), before: ":", after: "@" }], apply: true });
 
   assert.equal(lines(paths["a.jsonl"])[1].message.content[0].text, "postgres://app:[secret]@db/app and :hunter22 alone");
+});
+
+test("replaces two secrets that overlap as one, and reports both as found", async () => {
+  const first = "alpha-secret-1234";
+  const second = "1234-beta-secret";
+  const { root, paths } = sessions({
+    "a.jsonl": jsonl(header, message("u1", "user", [{ type: "text", text: `x ${first}-beta-secret y` }])),
+  });
+  const secrets = [tokenSecret(first, paths["a.jsonl"], 2), { ...tokenSecret(second, paths["a.jsonl"], 2), detector: "Slack" }];
+
+  const report = await scrubSessions({ root, secrets, apply: true });
+
+  assert.equal(lines(paths["a.jsonl"])[1].message.content[0].text, "x [secret] y");
+  assert.deepEqual(report.findings.map((finding) => finding.detector), ["Github", "Slack"]);
 });
 
 test("drops the signature of a changed thinking block and leaves images alone", async () => {
@@ -216,6 +243,15 @@ test("skips a file that grows while it is rewritten", async () => {
   assert.deepEqual(readdirSync(join(root, "--project--")), ["a.jsonl"]);
 });
 
+test("skips a file that is deleted while it is rewritten", async () => {
+  const { root, paths } = sessions({ "a.jsonl": jsonl(header, message("u1", "user", [{ type: "text", text: TOKEN }])) });
+
+  const report = await scrubSessions({ root, secrets: [tokenSecret(TOKEN)], apply: true, beforeRename: unlinkSync });
+
+  assert.deepEqual(report.files, [{ file: paths["a.jsonl"], replacements: 1, outcome: "skipped-raced" }]);
+  assert.deepEqual(readdirSync(join(root, "--project--")), []);
+});
+
 test("a changed file is one second newer than before", async () => {
   const { root, paths } = sessions({ "a.jsonl": jsonl(header, message("u1", "user", [{ type: "text", text: TOKEN }])) });
 
@@ -250,25 +286,36 @@ test("reports findings, values that are not in their file, and KeePass matches b
   for (const secret of secrets) assert.ok(!text.includes(JSON.stringify(secret.value).slice(1, -1)));
 });
 
-test("reads KeePass fields from entries and their history", () => {
+test("reads passwords and protected fields of 8 or more characters from KeePass entries and their history", async () => {
   const xml = `<KeePassFile><Root><Group><Name>Root</Name>
     <Entry><String><Key>Title</Key><Value>Mail &amp; Co</Value></String>
-      <String><Key>Password</Key><Value ProtectInMemory="True">new&lt;pw</Value></String>
-      <String><Key>Empty</Key><Value/></String>
+      <String><Key>UserName</Key><Value>someone@example.com</Value></String>
+      <String><Key>Password</Key><Value ProtectInMemory="True">new&lt;password</Value></String>
+      <String><Key>Recovery</Key><Value ProtectInMemory="True">recovery-code-1</Value></String>
+      <String><Key>Pin</Key><Value ProtectInMemory="True">1234</Value></String>
       <History><Entry><String><Key>Title</Key><Value>Mail</Value></String>
-        <String><Key>Password</Key><Value ProtectInMemory="True">old-pw</Value></String></Entry></History>
-    </Entry></Group></Root></KeePassFile>`;
-
-  assert.deepEqual(parseKeepassXml(xml), [
-    {
-      title: "Mail & Co",
-      fields: [
-        { key: "Title", value: "Mail & Co", protected: false },
-        { key: "Password", value: "new<pw", protected: true },
-        { key: "Empty", value: "", protected: false },
-        { key: "Title", value: "Mail", protected: false },
-        { key: "Password", value: "old-pw", protected: true },
-      ],
-    },
-  ]);
+        <String><Key>Password</Key><Value ProtectInMemory="True">old-password</Value></String></Entry></History>
+    </Entry>
+    <Entry><String><Key>Title</Key><Value>Common</Value></String>
+      <String><Key>Password</Key><Value ProtectInMemory="True">password1</Value></String></Entry>
+    </Group></Root></KeePassFile>`;
+  const bin = mkdtempSync(join(tmpdir(), "pi-scrub-bin-"));
+  writeFileSync(join(bin, "fixture.xml"), xml);
+  writeFileSync(
+    join(bin, "keepassxc-cli"),
+    `#!/bin/sh\nread -r master\n[ "$master" = "master-pw" ] || exit 1\ncat "${bin}/fixture.xml"\n`,
+    { mode: 0o755 },
+  );
+  const path = process.env.PATH;
+  process.env.PATH = `${bin}:${path}`;
+  try {
+    const secrets = await keepassSecrets({ db: "db.kdbx", password: "master-pw", skipEntries: ["Common", "Mail & Co#Recovery"] });
+    assert.deepEqual(secrets, [
+      { value: "new<password", source: "keepass", entry: "Mail & Co#Password" },
+      { value: "old-password", source: "keepass", entry: "Mail & Co#Password" },
+    ]);
+    await assert.rejects(keepassSecrets({ db: "db.kdbx", password: "wrong" }), /exited with code 1/);
+  } finally {
+    process.env.PATH = path;
+  }
 });

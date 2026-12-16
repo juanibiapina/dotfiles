@@ -17,7 +17,6 @@ const PLACEHOLDER = "[secret]";
 
 export const DETECTORS = [
   "Github",
-  "GitHubOauth2",
   "Gitlab",
   "OpenAI",
   "Anthropic",
@@ -37,7 +36,7 @@ export const KEEPASS_SKIP = [];
 const MIN_KEEPASS_LENGTH = 8;
 const NEWLINE = 0x0a;
 
-export function hash(value) {
+function hash(value) {
   return createHash("sha256").update(value).digest("hex").slice(0, 8);
 }
 
@@ -85,11 +84,7 @@ function urlPassword(raw) {
     try {
       decoded = decodeURIComponent(password);
     } catch {}
-    const replacement = `:${PLACEHOLDER}@`;
-    return [
-      { value: `:${password}@`, replacement },
-      { value: `:${decoded}@`, replacement },
-    ];
+    return unique([password, decoded]).map((value) => ({ value, before: ":", after: "@" }));
   } catch {
     return [];
   }
@@ -151,11 +146,11 @@ function findingSecrets(finding, detectorList) {
     finding: hash(String(finding.Raw || finding.RawV2 || "")),
   };
   const values = new Map();
-  for (const { value, replacement } of findingValues(finding)) {
-    if (typeof value === "string" && value && !values.has(value)) values.set(value, replacement);
+  for (const value of findingValues(finding)) {
+    if (typeof value.value === "string" && value.value) values.set(itemKey(value), value);
   }
   if (values.size === 0) return [{ ...base, value: "" }];
-  return [...values].map(([value, replacement]) => ({ ...base, value, ...(replacement && { replacement }) }));
+  return [...values.values()].map((value) => ({ ...base, ...value }));
 }
 
 function unescapeXml(text) {
@@ -179,7 +174,7 @@ function unescapeXml(text) {
   });
 }
 
-export function parseKeepassXml(xml) {
+function parseKeepassXml(xml) {
   const entries = [];
   const stack = [];
   const token = /<Entry>|<\/Entry>|<String>([\s\S]*?)<\/String>/g;
@@ -237,22 +232,47 @@ export async function keepassSecrets({ db, password, skipEntries = KEEPASS_SKIP 
   return secrets;
 }
 
-function makeItem(value, replacement = PLACEHOLDER) {
-  const level1 = escape(value);
-  const level2 = escape(level1);
-  const level3 = escape(level2);
-  const longestLine = value.split(/[\r\n]/).sort(byLengthDesc)[0];
+function itemKey({ value, before = "", after = "" }) {
+  return `${before}\0${value}\0${after}`;
+}
+
+function makeItem({ value, before = "", after = "" }) {
+  const levels = [[before, value, after]];
+  for (let level = 1; level <= 3; level++) levels.push(levels[level - 1].map(escape));
+  const form = ([b, v, a]) => ({ form: b + v + a, start: b.length, length: v.length });
+  const bytes = ([b, v, a]) => ({
+    form: Buffer.from(b + v + a),
+    start: Buffer.byteLength(b),
+    length: Buffer.byteLength(v),
+  });
+  const distinct = (forms) => [...new Map(forms.map((entry) => [entry.form.toString(), entry])).values()];
+  const longestLine = (before + value + after).split(/[\r\n]/).sort(byLengthDesc)[0];
   return {
     value,
-    replacement,
-    replacementBytes: Buffer.from(replacement),
     sources: [],
     files: new Set(),
-    text: unique([value, level1, level2, level3]).sort(byLengthDesc).map((form) => Buffer.from(form)),
-    json: unique([value, level1, level2]).sort(byLengthDesc),
-    line: unique([level1, level2, level3]).sort(byLengthDesc).map((form) => Buffer.from(form)),
-    patterns: unique([longestLine, level1, level2, level3]).filter((p) => p && !p.includes("\0")),
+    text: distinct(levels.map(bytes)),
+    json: distinct(levels.slice(0, 3).map(form)),
+    line: distinct(levels.slice(1).map(bytes)),
+    patterns: unique([longestLine, ...levels.slice(1).map((parts) => parts.join(""))]).filter(
+      (pattern) => pattern && !pattern.includes("\0"),
+    ),
   };
+}
+
+function overlaps(pattern, other) {
+  if (pattern.includes(other)) return true;
+  for (let i = pattern.indexOf(other[0], 1); i !== -1; i = pattern.indexOf(other[0], i + 1)) {
+    if (other.startsWith(pattern.slice(i))) return true;
+  }
+  return false;
+}
+
+function partnersOf(item, items) {
+  item.partners ??= items.filter(
+    (other) => other !== item && item.patterns.some((pattern) => other.patterns.some((p) => overlaps(pattern, p))),
+  );
+  return item.partners;
 }
 
 async function candidateFiles(root, items) {
@@ -308,48 +328,39 @@ async function candidateFiles(root, items) {
   return files;
 }
 
-function replaceBytes(buffer, needle, replacement) {
-  let index = buffer.indexOf(needle);
-  if (index === -1) return [buffer, 0];
-  const parts = [];
-  let start = 0;
-  let count = 0;
-  while (index !== -1) {
-    parts.push(buffer.subarray(start, index), replacement);
-    start = index + needle.length;
-    count++;
-    index = buffer.indexOf(needle, start);
+function replaceSpans(haystack, forms, found) {
+  const spans = [];
+  for (const { form, start, length, item } of forms) {
+    for (let at = haystack.indexOf(form); at !== -1; at = haystack.indexOf(form, at + 1)) {
+      spans.push([at + start, at + start + length, item]);
+    }
   }
-  parts.push(buffer.subarray(start));
-  return [Buffer.concat(parts), count];
+  if (spans.length === 0) return { output: haystack, count: 0 };
+  spans.sort((a, b) => a[0] - b[0]);
+  const cut = (from, to) => (typeof haystack === "string" ? haystack.slice(from, to) : haystack.subarray(from, to));
+  const pieces = [];
+  let cursor = 0;
+  let count = 0;
+  for (let i = 0; i < spans.length; ) {
+    let [from, to] = spans[i];
+    for (; i < spans.length && spans[i][0] < to; i++) {
+      to = Math.max(to, spans[i][1]);
+      found.add(spans[i][2]);
+    }
+    pieces.push(cut(cursor, from), PLACEHOLDER);
+    cursor = to;
+    count++;
+  }
+  pieces.push(cut(cursor));
+  if (typeof haystack === "string") return { output: pieces.join(""), count };
+  return { output: Buffer.concat(pieces.map((piece) => (typeof piece === "string" ? Buffer.from(piece) : piece))), count };
 }
 
 function formsOf(items, kind) {
-  return items.flatMap((item) => item[kind].map((form) => ({ form, item }))).sort((a, b) => b.form.length - a.form.length);
+  return items.flatMap((item) => item[kind].map((form) => ({ ...form, item })));
 }
 
-function replaceText(buffer, items, counts, kind = "text") {
-  let output = buffer;
-  for (const { form, item } of formsOf(items, kind)) {
-    const [next, count] = replaceBytes(output, form, item.replacementBytes);
-    if (count) counts.set(item, (counts.get(item) ?? 0) + count);
-    output = next;
-  }
-  return output;
-}
-
-function replaceString(text, forms, counts) {
-  let output = text;
-  for (const { form, item } of forms) {
-    if (!output.includes(form)) continue;
-    const parts = output.split(form);
-    counts.set(item, (counts.get(item) ?? 0) + parts.length - 1);
-    output = parts.join(item.replacement);
-  }
-  return output;
-}
-
-function walk(node, forms, counts) {
+function walk(node, forms, result) {
   if (node.type === "image" && typeof node.data === "string") return false;
   let changed = false;
   let thinkingChanged = false;
@@ -357,14 +368,15 @@ function walk(node, forms, counts) {
     if (key === "thinkingSignature") continue;
     const value = node[key];
     if (typeof value === "string") {
-      const next = replaceString(value, forms, counts);
-      if (next !== value) {
+      const { output: next, count } = replaceSpans(value, forms, result.found);
+      result.count += count;
+      if (count > 0) {
         node[key] = next;
         changed = true;
         if (key === "thinking") thinkingChanged = true;
       }
     } else if (value && typeof value === "object") {
-      changed = walk(value, forms, counts) || changed;
+      changed = walk(value, forms, result) || changed;
     }
   }
   if (thinkingChanged && node.type === "thinking" && !node.redacted && "thinkingSignature" in node) {
@@ -373,14 +385,14 @@ function walk(node, forms, counts) {
   return changed;
 }
 
-function replaceJsonl(buffer, items, counts) {
+function replaceJsonl(buffer, items, result) {
   const parts = [];
   let start = 0;
   while (start < buffer.length) {
     let end = buffer.indexOf(NEWLINE, start);
     if (end === -1) end = buffer.length;
     const line = buffer.subarray(start, end);
-    const present = items.filter((item) => item.line.some((form) => line.indexOf(form) !== -1));
+    const present = items.filter((item) => item.line.some(({ form }) => line.indexOf(form) !== -1));
     let output = line;
     if (present.length > 0) {
       let event;
@@ -390,13 +402,11 @@ function replaceJsonl(buffer, items, counts) {
         event = undefined;
       }
       if (event && typeof event === "object") {
-        const lineCounts = new Map();
-        if (walk(event, formsOf(present, "json"), lineCounts)) {
-          output = Buffer.from(JSON.stringify(event));
-          for (const [item, count] of lineCounts) counts.set(item, (counts.get(item) ?? 0) + count);
-        }
+        if (walk(event, formsOf(present, "json"), result)) output = Buffer.from(JSON.stringify(event));
       } else {
-        output = replaceText(line, present, counts, "line");
+        const replaced = replaceSpans(line, formsOf(present, "line"), result.found);
+        result.count += replaced.count;
+        output = replaced.output;
       }
     }
     parts.push(output);
@@ -415,16 +425,30 @@ function readWhole(file) {
   }
 }
 
+function vanished(error) {
+  if (error.code === "ENOENT") return true;
+  throw error;
+}
+
 function scrubFile(file, items, { apply, quietMs, now, beforeRename }) {
-  const { stat, buffer } = readWhole(file);
-  const counts = new Map();
-  const output = file.endsWith(".jsonl") ? replaceJsonl(buffer, items, counts) : replaceText(buffer, items, counts);
-  let replacements = 0;
-  for (const [item, count] of counts) {
-    item.files.add(file);
-    for (const inner of item.inner) inner.files.add(file);
-    replacements += count;
+  let read;
+  try {
+    read = readWhole(file);
+  } catch (error) {
+    if (vanished(error)) return { file, replacements: 0, outcome: "skipped-raced" };
   }
+  const { stat, buffer } = read;
+  const result = { found: new Set(), count: 0 };
+  let output;
+  if (file.endsWith(".jsonl")) {
+    output = replaceJsonl(buffer, items, result);
+  } else {
+    const replaced = replaceSpans(buffer, formsOf(items, "text"), result.found);
+    result.count = replaced.count;
+    output = replaced.output;
+  }
+  for (const item of result.found) item.files.add(file);
+  const replacements = result.count;
   if (replacements === 0) return { file, replacements, outcome: "unchanged" };
   if (now - stat.mtimeMs < quietMs) return { file, replacements, outcome: "skipped-recent" };
   if (!apply) return { file, replacements, outcome: "changed" };
@@ -433,7 +457,12 @@ function scrubFile(file, items, { apply, quietMs, now, beforeRename }) {
   writeFileSync(temporary, output, { mode: stat.mode & 0o777 });
   utimesSync(temporary, stat.atimeMs / 1000, (stat.mtimeMs + 1000) / 1000);
   beforeRename?.(file);
-  const current = statSync(file);
+  let current;
+  try {
+    current = statSync(file);
+  } catch (error) {
+    if (vanished(error)) current = {};
+  }
   if (current.size !== stat.size || current.mtimeMs !== stat.mtimeMs) {
     unlinkSync(temporary);
     return { file, replacements, outcome: "skipped-raced" };
@@ -449,19 +478,19 @@ export async function scrubSessions({ root, secrets, apply = false, quietMinutes
   const items = new Map();
   for (const secret of secrets) {
     if (!secret.value) continue;
-    if (!items.has(secret.value)) items.set(secret.value, makeItem(secret.value, secret.replacement));
-    items.get(secret.value).sources.push(secret);
+    const key = itemKey(secret);
+    if (!items.has(key)) items.set(key, makeItem(secret));
+    items.get(key).sources.push(secret);
   }
+  const all = [...items.values()];
 
-  for (const item of items.values()) {
-    item.inner = [...items.values()].filter((other) => other !== item && item.value.includes(other.value));
-  }
-
-  const candidates = await candidateFiles(root, [...items.values()]);
+  const candidates = await candidateFiles(root, all);
   const options = { apply, quietMs: quietMinutes * 60_000, now, beforeRename };
-  const files = [...candidates.keys()]
-    .sort()
-    .map((file) => scrubFile(file, [...candidates.get(file)], options));
+  const files = [...candidates.keys()].sort().map((file) => {
+    const found = candidates.get(file);
+    const present = new Set([...found, ...[...found].flatMap((item) => partnersOf(item, all))]);
+    return scrubFile(file, [...present], options);
+  });
 
   const groups = new Map();
   for (const secret of secrets) {
@@ -475,8 +504,8 @@ export async function scrubSessions({ root, secrets, apply = false, quietMinutes
       });
     }
     const group = groups.get(key);
-    const item = items.get(secret.value);
-    if (!item) continue;
+    if (!secret.value) continue;
+    const item = items.get(itemKey(secret));
     for (const file of item.files) group.files.add(file);
     if (item.files.has(secret.file)) group.literal = true;
   }
