@@ -22,7 +22,7 @@ source "$DOTFILES_HOME/cli/completions/dev.zsh"
 # Defer the completion system until the line editor is idle. It is not needed
 # to reach the prompt or to run a command, only to <TAB>-complete, so moving it
 # off the pre-prompt path makes the shell interactive sooner. Windows that run a
-# TUI or `exec` a program before idling (the tmux launcher windows) skip it
+# TUI or `exec` a program before idling (Herdr's nvim, deltoids and pi tabs) skip it
 # entirely. Everything the first command needs (PATH, env, aliases, prompt,
 # direnv/mise hooks) stays eager above.
 source "$ZSH_HOME/zsh-defer.plugin.zsh"

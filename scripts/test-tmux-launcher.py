@@ -131,7 +131,7 @@ def main():
                     if not modal:
                         return False
                     screen = tmux("capture-pane", "-p", "-t", modal)
-                    return "Commands >" in screen and "13/13" in screen
+                    return "Commands >" in screen and "11/11" in screen
 
                 wait_until(ready, "launcher opens")
                 assert b"Commands >" not in other.read(), "popup opened on the other client"
@@ -190,8 +190,8 @@ def main():
                         "#{session_name}") == "original"
             print("PASS: session picker opens and cancels after launcher closes")
 
-            for query, label in ((b"github", "Browse repository / PR on GitHub"),
-                                 (b"project", "Open project")):
+            for query, label in ((b"url", "Open URL / link"),
+                                 (b"rename", "Rename window")):
                 process = start()
                 original.send(query)
 
@@ -204,7 +204,7 @@ def main():
 
                 wait_until(matched, f"{query.decode()} finds its action")
                 finish(process, b"\x1b")
-            print("PASS: github and project find their actions")
+            print("PASS: url and rename find their actions")
 
             finish(start(width=60, height=20), b"\x1b")
             print("PASS: launcher works at 60x20")

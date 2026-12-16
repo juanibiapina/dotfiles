@@ -1,4 +1,4 @@
-// The notes space on mini, like `dev notes` with its own tmux socket:
+// The notes space on mini:
 // ctrl-space o opens this mod, which goes to the space named "notes" on mini
 // (or back to the previous session when already there) and closes itself.
 // When mini has no notes space, it makes one in ~/Sync/notes there whose only

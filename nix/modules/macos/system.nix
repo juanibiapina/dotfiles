@@ -345,7 +345,6 @@ in
         "pkgconf" # package compiler and linker metadata toolkit
         "poppler" # PDF utilities including pdftotext
         "stow" # dotfiles manager
-        "oiwn/tap/tarts" # terminal arts and animations
         "yt-dlp" # video/audio downloader
         "terminal-notifier" # macOS terminal notifier
         "tree" # directory tree viewer

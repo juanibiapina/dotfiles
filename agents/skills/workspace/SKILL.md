@@ -15,8 +15,6 @@ Personal projects are under the `juanibiapina` owner.
 |---------|-------------|
 | `dev clone <url>` | Clone GitHub repo to workspace |
 | `dev list` | List all projects as `owner/repo` |
-| `dev open <project>` | Open project in tmux session |
-| `dev start <url>` | Clone and open in one step |
 
 ## Examples
 
