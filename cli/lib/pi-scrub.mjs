@@ -31,7 +31,7 @@ export const DETECTORS = [
   "URI",
 ];
 
-export const KEEPASS_SKIP = [];
+export const KEEPASS_SKIP = ["academyboard.parkourone.com#Password"];
 
 const MIN_KEEPASS_LENGTH = 8;
 const NEWLINE = 0x0a;
