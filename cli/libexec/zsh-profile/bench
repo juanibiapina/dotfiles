@@ -14,7 +14,7 @@
 
 set -e
 
-echo "== warm (total init to exit; also the tmux launcher-window path, deferred work skipped) =="
+echo "== warm (total init to exit; also the path of Herdr tabs that exec a program, deferred work skipped) =="
 hyperfine --warmup 5 --runs 30 'zsh -ic exit'
 
 echo

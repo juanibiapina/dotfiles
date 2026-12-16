@@ -21,8 +21,6 @@ actions=(
   'agent|Window|New coding agent window|i'
   'switch-session|Session|Switch session|s'
   'choose-session|Session|Choose session tree|S'
-  'open-project|Project|Open project|N'
-  'browse|Project|Browse repository / PR on GitHub|g'
   'open-url|Pane|Open URL / link|u'
   'keybindings|Help|Show keybindings|?'
 )

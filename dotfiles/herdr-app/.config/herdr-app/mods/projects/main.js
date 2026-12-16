@@ -1,4 +1,4 @@
-// Project picker, like `dev tmux open`: every ~/workspace/<owner>/<repo> on
+// Project picker: every ~/workspace/<owner>/<repo> on
 // this computer and on each connected machine, fuzzy filtered, with its
 // README beside it. Enter opens the project through new-space: its space on
 // that machine, with a missing nvim or deltoids tab put back, else a new space

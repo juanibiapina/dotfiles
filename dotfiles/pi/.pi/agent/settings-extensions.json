@@ -1,8 +1,4 @@
 {
-	"files": {
-		"editorCommand": "dev tmux edit",
-		"shortcut": "ctrl+f"
-	},
 	"powerbar": {
 		"left": "tokens,context-usage",
 		"bar-width": "6",
