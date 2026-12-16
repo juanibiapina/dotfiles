@@ -365,6 +365,7 @@ in
         { name = "gitbutler"; greedy = true; } # git client; greedy so `make` upgrades the self-updating cask
         "google-chrome"
         "goreleaser/tap/goreleaser"
+        "home-assistant" # Companion app; reports the Mac's lock state to Home Assistant
         { name = "karabiner-elements"; greedy = true; } # greedy so `make` upgrades the self-updating cask
         "keepassxc"
         "keycastr" # keypress visualizer
