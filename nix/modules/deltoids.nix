@@ -7,7 +7,7 @@ let
 
     src = inputs.deltoids;
 
-    cargoHash = "sha256-d/SUCkJ5G0+n8FXwXM4nY9JRTYSoN7d33lvDJCwCijk=";
+    cargoHash = "sha256-ih9D4CZOhNL2Jkqf4IA+yiGheiEYs1mW3Ti3JZ/9jQY=";
 
     cargoBuildFlags = [ "-p" "deltoids-cli" ];
 

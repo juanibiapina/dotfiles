@@ -76,11 +76,11 @@
     "deltoids": {
       "flake": false,
       "locked": {
-        "lastModified": 1796212994,
-        "narHash": "sha256-2oEQVwkzAoqCbxEYTmytq/L/+ySPPozOTsLw7MCe1uo=",
+        "lastModified": 1797433412,
+        "narHash": "sha256-DZT6jZriHsGdAhXsixds+YiAwWTMiXn+sSIJkSHEqNI=",
         "owner": "juanibiapina",
         "repo": "deltoids",
-        "rev": "4d422ccdcedcdc2c61f26797ebc24148d2ca8349",
+        "rev": "521938331e25bdad3d38fb44bd4e0cfd5f68a79a",
         "type": "github"
       },
       "original": {
