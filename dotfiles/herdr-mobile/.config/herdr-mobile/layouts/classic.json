@@ -53,6 +53,19 @@
           "content": { "mod": "mail" },
           "header": { "mod": "classic", "props": { "header": true } }
         }
+      },
+      {
+        "id": "images",
+        "title": "Images",
+        "icon": "images-outline",
+        "badge": "images.unseen",
+        "screen": {
+          "type": "block",
+          "id": "images-list",
+          "title": "Images",
+          "content": { "mod": "images" },
+          "header": { "mod": "classic", "props": { "header": true } }
+        }
       }
     ]
   }
