@@ -7,7 +7,7 @@ let
 
     src = inputs.browse-cli;
 
-    npmDepsHash = "sha256-QgndVBH8Id0d8WkI/zDD3Waar7KNggiYMfiPcijwDlM=";
+    npmDepsHash = "sha256-DX5OA/RXPXxs1wiPRRHo28U+CcpV9ItvSDDzcmBdgYM=";
 
     meta = with pkgs.lib; {
       description = "CLI for AI agents to control Chrome";
