@@ -41,19 +41,7 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         id: message
         run: |
-          parts=()
-          if ! git diff --quiet -- nix/packages/gitbutler-nightly.json; then
-            parts+=("the nightly to $(nix shell nixpkgs#jq --command jq -r .version nix/packages/gitbutler-nightly.json)")
-          fi
-          if ! git diff --quiet -- nix/packages/but-mesh.json; then
-            parts+=("but-mesh to $(nix shell nixpkgs#jq --command jq -r .version nix/packages/but-mesh.json)")
-          fi
-          if [ "${#parts[@]}" -eq 2 ]; then
-            summary="${parts[0]} and ${parts[1]}"
-          else
-            summary="${parts[0]}"
-          fi
-          echo "message=gitbutler: update $summary" >> "$GITHUB_OUTPUT"
+          echo "message=gitbutler: update the nightly to $(nix shell nixpkgs#jq --command jq -r .version nix/packages/gitbutler-nightly.json)" >> "$GITHUB_OUTPUT"
 
       - uses: stefanzweifel/git-auto-commit-action@v7
         if: steps.changes.outputs.changed == 'true'
