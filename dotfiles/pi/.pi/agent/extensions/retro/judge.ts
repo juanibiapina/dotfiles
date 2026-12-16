@@ -5,11 +5,11 @@ export type Turn = {
 	userMessage: string;
 };
 
-export const TAGS = ["upset", "wrong", "skill", "rule", "scope", "unclear", "asked"] as const;
+export const TAGS = ["upset", "wrong", "handoff", "skill", "rule", "scope", "unclear", "asked"] as const;
 export type Tag = (typeof TAGS)[number];
 
 const MODEL = "jev-1.14.0";
-const VERSION = 1;
+const VERSION = 2;
 const THRESHOLD = 0.7;
 
 const CONTEXT =
@@ -72,6 +72,11 @@ const QUESTIONS = {
 		"The person says the reply or change is confusing, too long, or too much to follow.",
 		"The person understood the reply.",
 	),
+	told_to_do_it_itself: noul(
+		"Does `user_message` tell the agent to do a step itself that `agent_reply` left to the person or did not do?",
+		'The agent asked the person to run, click, check, sign in, paste or decide something it could do, said it could not do it, or stopped short of it, and the person tells it to do that step itself, as in "you have access to the browser, click it yourself" or "run the command yourself".',
+		'The person gives a new task, does the step themselves, answers a question about what they want, or tells the agent not to do something itself, as in "don\'t reply yourself".',
+	),
 };
 
 type QuestionId = keyof typeof QUESTIONS;
@@ -79,6 +84,7 @@ type QuestionId = keyof typeof QUESTIONS;
 const TAG_ANSWERS: Record<Tag, QuestionId[]> = {
 	upset: ["frustrated_with_agent"],
 	wrong: ["says_agent_wrong"],
+	handoff: ["told_to_do_it_itself"],
 	skill: ["should_have_chosen_tool", "asks_if_skill_exists", "skill_not_followed", "skill_content_wrong"],
 	rule: ["standing_rule"],
 	scope: ["did_too_much"],
