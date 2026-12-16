@@ -6,6 +6,7 @@
     environment.systemPackages = with pkgs; [
       cmake
       duckdb
+      trufflehog
       inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
     ];
 

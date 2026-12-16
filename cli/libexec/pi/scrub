@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+#
+# Summary: Replace credentials in pi session transcripts with [secret]
+#
+# Usage: {cmd} [--apply] [--quiet-minutes=MINUTES] [--root=ROOT]
+# Options:
+#   apply: Rewrite the files; without it the command is a dry run that changes nothing
+#   quiet-minutes: Skip files changed in the last MINUTES minutes, default 10
+#   root: Folder of the transcripts, default ~/Sync/pi-sessions
+#
+# Finds secrets two ways:
+# - trufflehog scans the root. It sends each credential it finds to its
+#   vendor to check that it works, and marks the finding verified (it works),
+#   unknown (the check failed) or unverified (it does not work). Verified
+#   findings are replaced for every detector; unknown and unverified ones only
+#   for the detectors in DETECTORS in cli/lib/pi-scrub.mjs. The password of
+#   a Postgres or URI finding is replaced only inside a URL, as
+#   ":[secret]@", because many URLs hold placeholders such as "pass" that
+#   are common words; the same password elsewhere, as in PGPASSWORD=...,
+#   stays.
+# - The KeePass database gives every Password field and every protected
+#   field of 8 or more characters, also from old versions of entries, except
+#   the ones in KEEPASS_SKIP in cli/lib/pi-scrub.mjs: an entry title skips
+#   the entry, "<title>#<field>" skips one field.
+# KP_DB and PASSWORD must be set, as for kp.
+#
+# Changes only the lines that hold a secret, keeps images and opaque thinking
+# signatures, and sets each changed file's mtime one second after the old
+# one. Skips files that change while they are rewritten. Syncthing copies the
+# changes to the other machines, so run it on one machine only.
+#
+# Prints a JSON report on stdout, with no secret values:
+#   {"files": [{"file","replacements","outcome"}],
+#    "findings": [{"detector","status","file","line","hash","files"}],
+#    "notLiteral": [...same...], "keepass": [{"entry","hash","files"}],
+#    "ignored": [{"detector","status","findings"}]}
+# outcome is changed (in a dry run: would change), skipped-recent,
+# skipped-raced or unchanged. hash is the first 8 hex characters of the
+# value's SHA-256, as kp check prints; files counts the files that hold the
+# finding's value, and a high count marks a common string. notLiteral lists findings whose value
+# is not text in the file, such as ones trufflehog decoded from base64; they
+# stay. keepass lists the KeePass values found, as "<title>#<field>", with
+# the number of files that hold them. ignored counts the findings left
+# because their detector is not in DETECTORS. A summary goes to stderr.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+root="${args[root]:-$HOME/Sync/pi-sessions}"
+quiet="${args[quiet-minutes]:-10}"
+apply="${args[apply]:-false}"
+
+if [[ ! "$quiet" =~ ^[0-9]+$ ]]; then
+  echo "dev pi scrub: --quiet-minutes must be a number" >&2
+  exit 1
+fi
+
+if [[ ! -d "$root" ]]; then
+  echo "dev pi scrub: $root is not a folder" >&2
+  exit 1
+fi
+
+if [[ -z "${KP_DB:-}" || -z "${PASSWORD:-}" ]]; then
+  echo "dev pi scrub: KP_DB and PASSWORD must be set" >&2
+  exit 1
+fi
+
+exec node --input-type=module -e '
+const [module, root, quiet, apply] = process.argv.slice(1);
+const { DETECTORS, KEEPASS_SKIP, keepassSecrets, scrubSessions, trufflehogSecrets } = await import(module);
+const log = (line) => process.stderr.write(`${line}\n`);
+try {
+  log("dev pi scrub: scanning with trufflehog");
+  const found = await trufflehogSecrets(root, { detectorList: DETECTORS });
+  log("dev pi scrub: reading the KeePass database");
+  const keepass = await keepassSecrets({ db: process.env.KP_DB, password: process.env.PASSWORD, skipEntries: KEEPASS_SKIP });
+  log(`dev pi scrub: searching ${apply === "true" ? "and rewriting " : ""}the transcripts`);
+  const report = await scrubSessions({
+    root,
+    secrets: [...found.filter((secret) => secret.selected), ...keepass],
+    apply: apply === "true",
+    quietMinutes: Number(quiet),
+  });
+
+  const findings = new Map();
+  for (const secret of found) {
+    findings.set([secret.detector, secret.status, secret.file, secret.line, secret.finding].join("\0"), secret);
+  }
+  const counts = new Map();
+  for (const secret of findings.values()) {
+    const key = `${secret.selected ? "replace" : "keep"}\0${secret.detector}\0${secret.status}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const rows = [...counts].map(([key, count]) => [...key.split("\0"), count]).sort();
+  report.ignored = rows
+    .filter(([action]) => action === "keep")
+    .map(([, detector, status, count]) => ({ detector, status, findings: count }));
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+
+  log("");
+  log("trufflehog findings:");
+  for (const [action, detector, status, count] of rows) log(`  ${action}  ${detector} ${status}: ${count}`);
+  log(`  not literal (left): ${report.notLiteral.length}`);
+  log(`keepass: ${keepass.length} values read, ${new Set(report.keepass.map((match) => match.hash)).size} found`);
+  const outcomes = {};
+  for (const file of report.files) outcomes[file.outcome] = (outcomes[file.outcome] ?? 0) + 1;
+  const replacements = report.files.filter((file) => file.outcome === "changed").reduce((sum, file) => sum + file.replacements, 0);
+  log(`files: ${outcomes.changed ?? 0} ${apply === "true" ? "changed" : "to change"} (${replacements} replacements), ${outcomes["skipped-recent"] ?? 0} skipped as recent, ${outcomes["skipped-raced"] ?? 0} skipped as changed during the rewrite, ${outcomes.unchanged ?? 0} unchanged`);
+  if (apply !== "true") log("dry run: no file was changed; run with --apply to rewrite them");
+} catch (error) {
+  log(`dev pi scrub: ${error.message}`);
+  process.exit(1);
+}
+' "${_DEV_ROOT}/lib/pi-scrub.mjs" "$root" "$quiet" "$apply"
