@@ -12,64 +12,53 @@ set -e
 
 source "${_DEV_ROOT}/lib/gum.sh"
 
+FEED_URL="https://app.gitbutler.com/releases/nightly"
+PUBLIC_KEY="RWTrOEI+im1XYA9RBwyxnzFN/evFzJhU1lbQ70LVayWH3WRo7xQnRLD2"
+PIN_FILE="$DOTFILES_HOME/nix/packages/gitbutler-nightly.json"
+
+declare -A FEED_PLATFORMS=(
+  [aarch64-darwin]=darwin-aarch64
+  [x86_64-linux]=linux-x86_64
+)
+
+if ! feed="$(curl -fsSL --max-time 30 "$FEED_URL")"; then
+  warning "GitButler nightly feed unreachable; keeping the current pin"
+  exit 0
+fi
+
+version="$(jq -r .version <<<"$feed")"
+current="$(jq -r .version "$PIN_FILE" 2>/dev/null || true)"
+
+if [ "$version" = "$current" ]; then
+  info "GitButler nightly $version is current"
+  exit 0
+fi
+
 work_dir="$(mktemp -d)"
 trap 'rm -rf "$work_dir"' EXIT
 
-# Arguments: url, minisig file, public key. Sets prefetched_hash to the SRI hash.
-# Returns 1 when the download fails; exits when the signature check fails.
-prefetch_verified() {
-  local prefetch store_path
-  prefetch="$(nix store prefetch-file --json --hash-type sha256 "$1")" || return 1
+sources='{}'
+for system in "${!FEED_PLATFORMS[@]}"; do
+  platform="${FEED_PLATFORMS[$system]}"
+  url="$(jq -r --arg p "$platform" '.platforms[$p].url' <<<"$feed")"
+  jq -r --arg p "$platform" '.platforms[$p].signature' <<<"$feed" | base64 -d >"$work_dir/$system.minisig"
+
+  if ! prefetch="$(nix store prefetch-file --json --hash-type sha256 "$url")"; then
+    warning "Could not download GitButler nightly $version for $system; keeping the current pin"
+    exit 0
+  fi
+
   store_path="$(jq -r .storePath <<<"$prefetch")"
-  if ! nix shell nixpkgs#minisign --command minisign -V -q -P "$3" -m "$store_path" -x "$2"; then
-    error "Signature check failed for $1"
+  if ! nix shell nixpkgs#minisign --command minisign -V -q -P "$PUBLIC_KEY" -m "$store_path" -x "$work_dir/$system.minisig"; then
+    error "Signature check failed for $url"
     exit 1
   fi
-  prefetched_hash="$(jq -r .hash <<<"$prefetch")"
-}
 
-# Arguments: pin file, version, sources JSON.
-write_pin() {
-  jq -S -n --arg version "$2" --argjson sources "$3" \
-    '{version: $version, sources: $sources}' >"$1"
-}
+  sources="$(jq --arg s "$system" --arg url "$url" --arg hash "$(jq -r .hash <<<"$prefetch")" \
+    '.[$s] = {url: $url, hash: $hash}' <<<"$sources")"
+done
 
-pin_gitbutler() {
-  local feed_url="https://app.gitbutler.com/releases/nightly"
-  local public_key="RWTrOEI+im1XYA9RBwyxnzFN/evFzJhU1lbQ70LVayWH3WRo7xQnRLD2"
-  local pin_file="$DOTFILES_HOME/nix/packages/gitbutler-nightly.json"
-  local -A platforms=(
-    [aarch64-darwin]=darwin-aarch64
-    [x86_64-linux]=linux-x86_64
-  )
-  local feed version current sources system platform url
+jq -S -n --arg version "$version" --argjson sources "$sources" \
+  '{version: $version, sources: $sources}' >"$PIN_FILE"
 
-  if ! feed="$(curl -fsSL --max-time 30 "$feed_url")"; then
-    warning "GitButler nightly feed unreachable; keeping the current pin"
-    return
-  fi
-
-  version="$(jq -r .version <<<"$feed")"
-  current="$(jq -r .version "$pin_file" 2>/dev/null || true)"
-  if [ "$version" = "$current" ]; then
-    info "GitButler nightly $version is current"
-    return
-  fi
-
-  sources='{}'
-  for system in "${!platforms[@]}"; do
-    platform="${platforms[$system]}"
-    url="$(jq -r --arg p "$platform" '.platforms[$p].url' <<<"$feed")"
-    jq -r --arg p "$platform" '.platforms[$p].signature' <<<"$feed" | base64 -d >"$work_dir/gitbutler-$system.minisig"
-    if ! prefetch_verified "$url" "$work_dir/gitbutler-$system.minisig" "$public_key"; then
-      warning "Could not download GitButler nightly $version for $system; keeping the current pin"
-      return
-    fi
-    sources="$(jq --arg s "$system" --arg url "$url" --arg hash "$prefetched_hash" '.[$s] = {url: $url, hash: $hash}' <<<"$sources")"
-  done
-
-  write_pin "$pin_file" "$version" "$sources"
-  success "GitButler nightly pinned to $version (was ${current:-unpinned})"
-}
-
-pin_gitbutler
+success "GitButler nightly pinned to $version (was ${current:-unpinned})"
