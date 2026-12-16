@@ -4,7 +4,7 @@ import {
   closeSync,
   fstatSync,
   openSync,
-  readSync,
+  readFileSync,
   renameSync,
   statSync,
   unlinkSync,
@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
-export const PLACEHOLDER = "[secret]";
+const PLACEHOLDER = "[secret]";
 
 export const DETECTORS = [
   "Github",
@@ -48,15 +48,26 @@ function escape(value) {
 const unique = (values) => [...new Set(values)];
 const byLengthDesc = (a, b) => b.length - a.length;
 
-function run(command, args, { input } = {}) {
+function run(command, args, { input = "", onLine }) {
   return new Promise((done, fail) => {
     const child = spawn(command, args, { stdio: ["pipe", "pipe", "ignore"] });
-    const chunks = [];
-    child.stdout.on("data", (chunk) => chunks.push(chunk));
+    let rest = Buffer.alloc(0);
+    child.stdout.on("data", (chunk) => {
+      const buffer = rest.length ? Buffer.concat([rest, chunk]) : chunk;
+      let start = 0;
+      for (let end = buffer.indexOf(NEWLINE); end !== -1; end = buffer.indexOf(NEWLINE, start)) {
+        onLine(buffer.subarray(start, end));
+        start = end + 1;
+      }
+      rest = Buffer.from(buffer.subarray(start));
+    });
     child.on("error", (error) => fail(new Error(`cannot run ${command}: ${error.code}`)));
-    child.on("close", (code) => done({ code, stdout: Buffer.concat(chunks) }));
+    child.on("close", (code) => {
+      if (rest.length) onLine(rest);
+      done(code);
+    });
     child.stdin.on("error", () => {});
-    child.stdin.end(input ?? "");
+    child.stdin.end(input);
   });
 }
 
@@ -74,7 +85,11 @@ function urlPassword(raw) {
     try {
       decoded = decodeURIComponent(password);
     } catch {}
-    return [`:${password}@`, `:${decoded}@`];
+    const replacement = `:${PLACEHOLDER}@`;
+    return [
+      { value: `:${password}@`, replacement },
+      { value: `:${decoded}@`, replacement },
+    ];
   } catch {
     return [];
   }
@@ -83,58 +98,64 @@ function urlPassword(raw) {
 function findingValues(finding) {
   const raw = finding.Raw ?? "";
   const rawV2 = finding.RawV2 ?? "";
+  const plain = (...values) => values.map((value) => ({ value }));
   switch (finding.DetectorName) {
     case "AWS": {
       const colon = rawV2.indexOf(":");
-      if (colon === -1) return [raw];
-      return [raw, rawV2.slice(0, colon), rawV2.slice(colon + 1)];
+      if (colon === -1) return plain(raw);
+      return plain(raw, rawV2.slice(0, colon), rawV2.slice(colon + 1));
     }
     case "GitHubOauth2":
-      return rawV2.startsWith(raw) ? [raw, rawV2.slice(raw.length)] : [raw];
+      return rawV2.startsWith(raw) ? plain(raw, rawV2.slice(raw.length)) : plain(raw);
     case "Postgres":
     case "URI":
-      return [raw, ...urlPassword(raw)];
+      return [...plain(raw), ...urlPassword(raw)];
     default:
-      return [raw];
+      return plain(raw);
   }
 }
 
 export async function trufflehogSecrets(root, { detectorList = DETECTORS } = {}) {
-  const { code, stdout } = await run("trufflehog", ["filesystem", resolve(root), "--json"]);
-  if (code !== 0) throw new Error(`trufflehog exited with code ${code}`);
-
   const secrets = [];
   let unparsed = 0;
-  for (const line of stdout.toString("utf8").split("\n")) {
-    if (!line.trim()) continue;
-    let finding;
-    try {
-      finding = JSON.parse(line);
-    } catch {
-      unparsed++;
-      continue;
-    }
-    const detector = String(finding.DetectorName ?? "");
-    const status = findingStatus(finding);
-    const location = finding.SourceMetadata?.Data?.Filesystem ?? {};
-    const base = {
-      source: "trufflehog",
-      detector,
-      status,
-      selected: status === "verified" || detectorList.includes(detector),
-      file: location.file ? resolve(location.file) : "",
-      line: Number(location.line ?? 0),
-      finding: hash(String(finding.Raw || finding.RawV2 || "")),
-    };
-    const values = unique(findingValues(finding).filter((value) => typeof value === "string" && value));
-    if (values.length === 0) secrets.push({ ...base, value: "" });
-    for (const value of values) {
-      const inUrl = value !== finding.Raw && value.startsWith(":") && value.endsWith("@");
-      secrets.push(inUrl ? { ...base, value, replacement: `:${PLACEHOLDER}@` } : { ...base, value });
-    }
-  }
+  const code = await run("trufflehog", ["filesystem", resolve(root), "--json"], {
+    onLine: (line) => {
+      const text = line.toString("utf8");
+      if (!text.trim()) return;
+      let finding;
+      try {
+        finding = JSON.parse(text);
+      } catch {
+        unparsed++;
+        return;
+      }
+      secrets.push(...findingSecrets(finding, detectorList));
+    },
+  });
+  if (code !== 0) throw new Error(`trufflehog exited with code ${code}`);
   if (unparsed > 0) process.stderr.write(`trufflehog: ignored ${unparsed} lines that are not JSON\n`);
   return secrets;
+}
+
+function findingSecrets(finding, detectorList) {
+  const detector = String(finding.DetectorName ?? "");
+  const status = findingStatus(finding);
+  const location = finding.SourceMetadata?.Data?.Filesystem ?? {};
+  const base = {
+    source: "trufflehog",
+    detector,
+    status,
+    selected: status === "verified" || detectorList.includes(detector),
+    file: location.file ? resolve(location.file) : "",
+    line: Number(location.line ?? 0),
+    finding: hash(String(finding.Raw || finding.RawV2 || "")),
+  };
+  const values = new Map();
+  for (const { value, replacement } of findingValues(finding)) {
+    if (typeof value === "string" && value && !values.has(value)) values.set(value, replacement);
+  }
+  if (values.size === 0) return [{ ...base, value: "" }];
+  return [...values].map(([value, replacement]) => ({ ...base, value, ...(replacement && { replacement }) }));
 }
 
 function unescapeXml(text) {
@@ -191,14 +212,16 @@ export function parseKeepassXml(xml) {
 }
 
 export async function keepassSecrets({ db, password, skipEntries = KEEPASS_SKIP }) {
-  const { code, stdout } = await run("keepassxc-cli", ["export", "-q", "-f", "xml", db], {
+  const lines = [];
+  const code = await run("keepassxc-cli", ["export", "-q", "-f", "xml", db], {
     input: `${password}\n`,
+    onLine: (line) => lines.push(line.toString("utf8")),
   });
   if (code !== 0) throw new Error(`keepassxc-cli export exited with code ${code}; check KP_DB and PASSWORD`);
 
   const secrets = [];
   const seen = new Set();
-  for (const { title, fields } of parseKeepassXml(stdout.toString("utf8"))) {
+  for (const { title, fields } of parseKeepassXml(lines.join("\n"))) {
     if (skipEntries.includes(title)) continue;
     for (const field of fields) {
       if (field.key !== "Password" && !field.protected) continue;
@@ -268,10 +291,9 @@ async function candidateFiles(root, items) {
     "--",
     resolve(root),
   ];
-  const code = await new Promise((done, fail) => {
-    const child = spawn("rg", args, { stdio: ["pipe", "pipe", "ignore"] });
-    let rest = Buffer.alloc(0);
-    const take = (line) => {
+  const code = await run("rg", args, {
+    input: `${patterns.join("\n")}\n`,
+    onLine: (line) => {
       const nul = line.indexOf(0);
       if (nul === -1) return;
       const file = line.subarray(0, nul).toString("utf8");
@@ -279,25 +301,7 @@ async function candidateFiles(root, items) {
       if (!matched) return;
       if (!files.has(file)) files.set(file, new Set());
       for (const item of matched) files.get(file).add(item);
-    };
-    child.stdout.on("data", (chunk) => {
-      let buffer = rest.length ? Buffer.concat([rest, chunk]) : chunk;
-      let start = 0;
-      let newline = buffer.indexOf(NEWLINE);
-      while (newline !== -1) {
-        take(buffer.subarray(start, newline));
-        start = newline + 1;
-        newline = buffer.indexOf(NEWLINE, start);
-      }
-      rest = Buffer.from(buffer.subarray(start));
-    });
-    child.on("error", (error) => fail(new Error(`cannot run rg: ${error.code}`)));
-    child.on("close", (exit) => {
-      if (rest.length) take(rest);
-      done(exit);
-    });
-    child.stdin.on("error", () => {});
-    child.stdin.end(`${patterns.join("\n")}\n`);
+    },
   });
   if (code === 2) process.stderr.write("rg: some files could not be read\n");
   else if (code !== 0 && code !== 1) throw new Error(`rg exited with code ${code}`);
@@ -346,22 +350,8 @@ function replaceString(text, forms, counts) {
 }
 
 function walk(node, forms, counts) {
-  let changed = false;
-  if (Array.isArray(node)) {
-    for (let i = 0; i < node.length; i++) {
-      if (typeof node[i] === "string") {
-        const next = replaceString(node[i], forms, counts);
-        if (next !== node[i]) {
-          node[i] = next;
-          changed = true;
-        }
-      } else if (node[i] && typeof node[i] === "object") {
-        changed = walk(node[i], forms, counts) || changed;
-      }
-    }
-    return changed;
-  }
   if (node.type === "image" && typeof node.data === "string") return false;
+  let changed = false;
   let thinkingChanged = false;
   for (const key of Object.keys(node)) {
     if (key === "thinkingSignature") continue;
@@ -419,15 +409,7 @@ function replaceJsonl(buffer, items, counts) {
 function readWhole(file) {
   const fd = openSync(file, "r");
   try {
-    const stat = fstatSync(fd);
-    const buffer = Buffer.alloc(stat.size);
-    let read = 0;
-    while (read < buffer.length) {
-      const n = readSync(fd, buffer, read, buffer.length - read, read);
-      if (n === 0) break;
-      read += n;
-    }
-    return { stat, buffer: buffer.subarray(0, read) };
+    return { stat: fstatSync(fd), buffer: readFileSync(fd) };
   } finally {
     closeSync(fd);
   }
