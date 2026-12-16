@@ -35,7 +35,7 @@ stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "GitButler's but CLI, from the latest release";
+    description = "GitButler's but CLI, from a pinned release";
     homepage = "https://gitbutler.com";
     license = lib.licenses.fsl11Mit;
     mainProgram = "but";
