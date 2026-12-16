@@ -1,7 +1,7 @@
 import { spaces, agents, terminals, machines, run, shared, setShared } from "herdr";
 
 // Agents marked with "workbench.close-when-done", by terminal address.
-const CLOSE_WHEN_DONE = "juan.close-when-done";
+export const CLOSE_WHEN_DONE = "juan.close-when-done";
 
 // dev factory pickup labels each coordinator factory.run=<clone>-<n>; its
 // workers are its children. The addresses of both (as in mods/notices).

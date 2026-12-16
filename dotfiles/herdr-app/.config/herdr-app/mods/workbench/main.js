@@ -5,7 +5,7 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
 import { find, isFactory, sortedSpaces, byName } from "./lists.js";
-import { Sessions } from "./sessions.js";
+import { Sessions, CLOSE_WHEN_DONE } from "./sessions.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
 const POLL = 3000;
@@ -264,6 +264,7 @@ export default class Workbench extends View {
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
     this.upkeep.upkeep();
+    this.closing = new Set(shared(CLOSE_WHEN_DONE) ?? []);
     if (narrow()) return this.narrowList(t, trees.flatMap((nodes) => this.visible(nodes)));
 
     const target = this.target();
@@ -306,6 +307,7 @@ export default class Workbench extends View {
           .when(this.active(a, kids), (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
           .on_click(() => this.go(a))
+          .when(this.closing.has(a.address), (el) => el.child(this.closeMark(t)))
           .child(this.status(t, a.status))));
   }
 
@@ -313,6 +315,11 @@ export default class Workbench extends View {
     return h_flex().px(8).h(34).pt(12).pb(4).flex_none().items_center().justify_between()
       .child(div().text_size(11.5).font_semibold().text_color(t.ansi4).truncate().child(text))
       .when(Boolean(extra), (el) => el.child(extra));
+  }
+
+  // An agent marked with ctrl-space q, to close when it finishes.
+  closeMark(t) {
+    return svg("mods/workspace-chrome/circle-check.svg").size(12).flex_none().text_color(t.accent);
   }
 
   status(t, status) {
@@ -430,6 +437,7 @@ export default class Workbench extends View {
           tail: h_flex().flex_none().gap(6).items_center()
             .when(Boolean(chips), (el) => el.child(chips))
             .when(kids.length > 0, (el) => el.child(this.fold(t, a, kids)))
+            .when(this.closing.has(a.address), (el) => el.child(this.closeMark(t)))
             .child(this.status(t, a.status)),
           onClick: () => this.go(a),
         }));
