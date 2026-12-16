@@ -1,75 +1,85 @@
-#!/usr/bin/env bash
-#
-# Summary: Paste the deltoids file, line and commit into the last session of this space
-#
-# Usage: {cmd}
-#
-# Deltoids runs this as a custom command (p). It reads DELTOIDS_FILE, and
-# DELTOIDS_LINE and DELTOIDS_COMMIT when deltoids sets them, and pastes
-# "<path>:<line> in commit <short id> " into the editor of the agent session
-# of this Herdr space that had focus last, then shows it. The workbench mod
-# keeps that order in Herdr's shared state as workbench.recent. When no
-# session of this space is in it, nothing is pasted and it fails, so the text
-# never lands in another session. Deltoids shows the error in its footer.
-#
-# It pastes through the clipboard and puts the clipboard's text back after;
-# an image or a file on the clipboard is lost. Herdr runs on the Macs only,
-# so it fails in a space on another machine.
+#!/usr/bin/env bun
+//
+// Summary: Paste the deltoids file, line and commit into the last session of this space
+//
+// Usage: {cmd}
+//
+// Deltoids runs this as a custom command (p). It reads DELTOIDS_FILE, and
+// DELTOIDS_LINE and DELTOIDS_COMMIT when deltoids sets them, and pastes
+// "<path>:<line> in commit <short id> " into the editor of the agent session
+// of this Herdr space that had focus last, then shows it. The workbench mod
+// keeps that order in Herdr's shared state as workbench.recent. When no
+// session of this space is in it, nothing is pasted and it fails, so the text
+// never lands in another session. Deltoids shows the error in its footer.
+//
+// It pastes through the clipboard and puts the clipboard's text back after;
+// an image or a file on the clipboard is lost. Herdr runs on the Macs only,
+// so it fails in a space on another machine.
 
-set -e
+import { $ } from "bun";
+import { readFileSync, realpathSync } from "node:fs";
+import { basename, dirname } from "node:path";
 
-fail() {
-  echo "$*" >&2
-  exit 1
+type Space = { tabs: { terminals: { terminal: string; app?: unknown }[] }[] };
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
 }
 
-herdr_do() {
-  local out message
-  if ! out="$(herdr-app do "$@" 2>&1)"; then
-    message="$(jq -r '.error // empty' <<<"$out" 2>/dev/null || true)"
-    fail "${message:-$out}"
-  fi
+async function herdrDo(...args: string[]) {
+  const result = await $`herdr-app do ${args}`.quiet().nothrow();
+  if (result.exitCode === 0) return;
+  const out = (result.stdout.toString() + result.stderr.toString()).trim();
+  let message = "";
+  try {
+    message = JSON.parse(out).error ?? "";
+  } catch {}
+  fail(message || out);
 }
 
-if [ -z "${DELTOIDS_FILE:-}" ]; then
-  fail "run it from a deltoids custom command"
-fi
-if [ -z "${HC_TERMINAL_ID:-}" ] || ! command -v herdr-app >/dev/null; then
-  fail "needs Herdr on this Mac"
-fi
+const { DELTOIDS_FILE: file, DELTOIDS_LINE: line, DELTOIDS_COMMIT: commit, HC_TERMINAL_ID: terminal } = process.env;
+if (!file) fail("run it from a deltoids custom command");
+if (!terminal || !Bun.which("herdr-app")) fail("needs Herdr on this Mac");
 
-dir="$(cd "$(dirname "$DELTOIDS_FILE")" 2>/dev/null && pwd -P || true)"
-root="$(git -C "${dir:-/}" rev-parse --show-toplevel 2>/dev/null || true)"
-path="$DELTOIDS_FILE"
-if [ -n "$dir" ] && [ -n "$root" ]; then
-  path="${dir#"$root"}/$(basename "$DELTOIDS_FILE")"
-  path="${path#/}"
-fi
+async function describe(file: string): Promise<string> {
+  let dir = "";
+  try {
+    dir = realpathSync(dirname(file));
+  } catch {}
+  const [toplevel, short] = await Promise.all([
+    $`git -C ${dir || "/"} rev-parse --show-toplevel`.quiet().nothrow(),
+    commit ? $`git -C ${dir || "/"} rev-parse --short ${commit}`.quiet().nothrow() : null,
+  ]);
+  const root = toplevel.stdout.toString().trim();
+  let text = file;
+  if (dir && root) {
+    const inRepo = dir.startsWith(root) ? dir.slice(root.length) : dir;
+    text = `${inRepo}/${basename(file)}`.replace(/^\//, "");
+  }
+  if (line) text += `:${line}`;
+  if (commit) text += ` in commit ${short?.exitCode === 0 ? short.stdout.toString().trim() : commit.slice(0, 7)}`;
+  return text + " ";
+}
 
-text="$path"
-if [ -n "${DELTOIDS_LINE:-}" ]; then
-  text="$text:$DELTOIDS_LINE"
-fi
-if [ -n "${DELTOIDS_COMMIT:-}" ]; then
-  short="$(git -C "${root:-/}" rev-parse --short "$DELTOIDS_COMMIT" 2>/dev/null || echo "${DELTOIDS_COMMIT:0:7}")"
-  text="$text in commit $short"
-fi
-text="$text "
+const [text, { spaces }, clipboard]: [string, { spaces: Space[] }, { stdout: Buffer }] = await Promise.all([
+  describe(file),
+  $`herdr-app ls`.json(),
+  $`pbpaste`.quiet().nothrow(),
+]);
 
-shared="${HERDR_APP_HOME:-$HOME/.config/herdr-app}/shared.json"
-recent="$(jq -c '."workbench.recent" // []' "$shared" 2>/dev/null || echo '[]')"
-target="$(herdr-app ls | jq -r --arg t "$HC_TERMINAL_ID" --argjson recent "$recent" '
-  [.spaces[] | select(any(.tabs[].terminals[]; .terminal == $t))
-    | .tabs[].terminals[] | select(.app) | .terminal] as $agents
-  | first($recent[] | select(IN($agents[]))) // empty
-')"
-if [ -z "$target" ]; then
-  fail "no recent session in this space"
-fi
+let recent: string[] = [];
+try {
+  const shared = `${process.env.HERDR_APP_HOME || `${process.env.HOME}/.config/herdr-app`}/shared.json`;
+  recent = JSON.parse(readFileSync(shared, "utf8"))["workbench.recent"] ?? [];
+} catch {}
+const agents = spaces
+  .filter((s) => s.tabs.some((tab) => tab.terminals.some((t) => t.terminal === terminal)))
+  .flatMap((s) => s.tabs.flatMap((tab) => tab.terminals.filter((t) => t.app).map((t) => t.terminal)));
+const target = recent.find((t) => agents.includes(t));
+if (!target) fail("no recent session in this space");
 
-saved="$(pbpaste; printf x)"
-saved="${saved%x}"
-trap 'printf "%s" "$saved" | pbcopy' EXIT
-printf '%s' "$text" | pbcopy
-herdr_do agent.focus --terminal "$target"
-herdr_do terminal.paste
+process.on("exit", () => Bun.spawnSync(["pbcopy"], { stdin: clipboard.stdout }));
+Bun.spawnSync(["pbcopy"], { stdin: Buffer.from(text) });
+await herdrDo("agent.focus", "--terminal", target);
+await herdrDo("terminal.paste");
