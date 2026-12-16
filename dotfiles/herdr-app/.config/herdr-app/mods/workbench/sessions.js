@@ -30,6 +30,7 @@ export class Sessions {
       "last": () => this.selectLast(),
       "attention": () => this.showAttention(),
       "close-when-done": () => this.toggleCloseWhenDone(),
+      "close-space": () => this.closeSpace(),
     };
     commands[name]?.();
   }
@@ -54,6 +55,17 @@ export class Sessions {
     const current = agents().find((a) => a.focused)?.address;
     const prev = this.recent.find((a) => a !== current && live.has(a));
     if (prev) run("agent.focus", { terminal: prev });
+  }
+
+  // Close the shown space and everything in it without asking, like tmux
+  // kill-session, after going to the last session in another space.
+  closeSpace() {
+    const space = spaces().find((s) => s.active);
+    if (!space) return;
+    const live = agents().filter((a) => a.space !== space.id);
+    const prev = this.recent.find((address) => live.some((a) => a.address === address));
+    if (prev) run("agent.focus", { terminal: prev });
+    run("space.close", { id: space.id, confirmed: true });
   }
 
   // An agent waiting on the person: blocked before done, the longest waiting
