@@ -74,6 +74,3 @@ esac
 
 # Configure PATH (idempotent - safe to run multiple times)
 source "$ZSH_HOME/lib/path.zsh"
-
-# Source cargo environment if available (adds cargo to PATH)
-[[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"

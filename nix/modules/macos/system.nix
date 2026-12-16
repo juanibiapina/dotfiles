@@ -187,8 +187,6 @@ in
     # starship replaces the prompt, so skip nix-darwin's throwaway `prompt suse`.
     programs.zsh.promptInit = "";
 
-    nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "gitbutler-nightly" ];
-
     # Auto upgrade nix package and the daemon service
     nix.package = pkgs.nix;
 
@@ -364,6 +362,7 @@ in
         "font-sauce-code-pro-nerd-font"
         "font-source-code-pro"
         "ghostty"
+        { name = "gitbutler"; greedy = true; } # git client; greedy so `make` upgrades the self-updating cask
         "google-chrome"
         "goreleaser/tap/goreleaser"
         { name = "karabiner-elements"; greedy = true; } # greedy so `make` upgrades the self-updating cask
