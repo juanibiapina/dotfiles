@@ -8,20 +8,19 @@ Do these steps on the existing host.
 
 1. Create `nix/hosts/<host>/configuration.nix` and `nix/hosts/<host>/home-manager.nix`. Copy them from `nix/hosts/macm1/`.
 2. Add a `darwinConfigurations."<host>"` entry to `flake.nix`.
-3. Copy `.github/workflows/macm1.yml` to `.github/workflows/<host>.yml` and replace `macm1` with `<host>`.
-4. Add the host to the "Hosts" list in `README.md`.
-5. Generate a Syncthing identity. The command prints the device ID:
+3. Add the host to the "Hosts" list in `README.md`.
+4. Generate a Syncthing identity. The command prints the device ID:
 
    ```bash
    syncthing_dir=$(mktemp -d)
    syncthing generate --home="$syncthing_dir"
    ```
 
-6. Add `<host>-syncthing-cert.age` and `<host>-syncthing-key.age` to `nix/secrets/secrets.nix`. Encrypt `$syncthing_dir/cert.pem` and `$syncthing_dir/key.pem` into them. [secrets.md](secrets.md) describes the recipients and the encryption.
-7. Delete `$syncthing_dir`.
-8. Add the device ID to `nix/modules/syncthing.nix`, and add the host to each folder that it syncs.
-9. If the host must not sync a folder, set `services.syncthing.settings.folders.<name>.enable = false` in its `home-manager.nix`.
-10. Commit and push.
+5. Add `<host>-syncthing-cert.age` and `<host>-syncthing-key.age` to `nix/secrets/secrets.nix`. Encrypt `$syncthing_dir/cert.pem` and `$syncthing_dir/key.pem` into them. [secrets.md](secrets.md) describes the recipients and the encryption.
+6. Delete `$syncthing_dir`.
+7. Add the device ID to `nix/modules/syncthing.nix`, and add the host to each folder that it syncs.
+8. If the host must not sync a folder, set `services.syncthing.settings.folders.<name>.enable = false` in its `home-manager.nix`.
+9. Commit and push.
 
 ## 2. Install the base system
 
