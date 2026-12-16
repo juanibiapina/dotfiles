@@ -1,36 +1,36 @@
-#!/usr/bin/env bash
-#
-# Summary: Clones a project locally
-#
-# Usage: {cmd} <url>
-#
-# Clone a project from GitHub to the workspace directory structure.
+#!/usr/bin/env bun
+//
+// Summary: Clones a project locally
+//
+// Usage: {cmd} <url>
+//
+// Clone a project from GitHub to the workspace directory structure.
 
-set -e
+import { $ } from "bun";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
-url="$1"
+const {
+  positionals: [url],
+}: { positionals: string[] } = JSON.parse(process.env._DEV_ARGS_JSON!);
 
-# Get project name by removing the github.com URL prefix
-project="${url#"https://github.com/"}"
+// owner/name, from a GitHub URL or as given
+const project = url.replace(/^https:\/\/github\.com\//, "");
+const [scope, name] = project.split("/");
 
-# Extract scope from project (organization or username)
-scope="${project%/*}"
+const scopeDir = join(process.env.WORKSPACE!, scope);
+mkdirSync(scopeDir, { recursive: true });
 
-# Extract name from project
-name="${project#*/}"
+if (existsSync(join(scopeDir, name))) process.exit(0);
 
-# Change into workspace
-cd "$WORKSPACE"
+// The scope's direnv environment, such as the GitHub account for an org
+const env = { ...process.env };
+const direnv = (await $`direnv export json`.cwd(scopeDir).text()).trim();
+for (const [key, value] of Object.entries<string | null>(direnv ? JSON.parse(direnv) : {})) {
+  if (value === null) delete env[key];
+  else env[key] = value;
+}
 
-# Create and change into scope directory
-mkdir -p "$scope"
-cd "$scope"
-
-# Clone project if it doesn't exist (using SSH protocol)
-if [ ! -e "$name" ]; then
-  # load environments per scope
-  eval "$(direnv export $SHELL)"
-
-  # clone the project
-  gh repo clone "git@github.com:$project.git"
-fi
+// SSH, so pushes need no token
+const { exitCode } = await $`gh repo clone git@github.com:${project}.git`.cwd(scopeDir).env(env).nothrow();
+process.exit(exitCode);

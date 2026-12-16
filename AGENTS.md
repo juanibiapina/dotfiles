@@ -20,6 +20,8 @@ Juan's dotfiles for the macOS and NixOS hosts in `nix/hosts/`. Nix flakes with H
   # Access: ${args[argname]}
   ```
 
+  A command can also be TypeScript run by Bun (`#!/usr/bin/env bun`): the same header with `//` comments, and the parsed arguments in `JSON.parse(process.env._DEV_ARGS_JSON!)`. `clone` and `herdr/session` are examples.
+
 - Load the `writing-skills` skill before editing agent skills, prompt templates, or pi's `SYSTEM.md`.
 - Before Herdr work, read `~/.config/herdr-app/AGENTS.md` on a Mac and [docs/herdr.md](docs/herdr.md).
 - Keyboard layouts and key usage data (ZSA Moonlander QMK keymap, flashing, drawing, Karabiner remaps, which keys get pressed): [docs/moonlander.md](docs/moonlander.md).
