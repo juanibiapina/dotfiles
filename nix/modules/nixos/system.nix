@@ -67,6 +67,7 @@
     # basic tools (mostly for my dotfiles)
     (import ../../packages/gob.nix { inherit pkgs; })
     sub.packages."${pkgs.stdenv.hostPlatform.system}".sub
+    bun # runs the dev commands written in TypeScript
     difftastic
     git
     git-crypt

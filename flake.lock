@@ -659,11 +659,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797344428,
-        "narHash": "sha256-t68cY6A/7OM4HY6pXn5S7Oq5zMST0L80P2StHjKe5oA=",
+        "lastModified": 1797373257,
+        "narHash": "sha256-l5AasAvhLOClbAWzkHeqJhmwrayNAUjJZcZnx/5Ql48=",
         "owner": "juanibiapina",
         "repo": "sub",
-        "rev": "8918acfc6a0c2abb5a45b93f46c7d240181d4221",
+        "rev": "c694afe8497619e807b0639ca5b4ecc33c20517e",
         "type": "github"
       },
       "original": {
