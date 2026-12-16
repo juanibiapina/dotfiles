@@ -20,8 +20,6 @@ declare -A args="($_DEV_ARGS)"
 
 candidate="${args[candidate]}"
 
-[ -z "$candidate" ] && exit 0
-
 count_char() {
   local s="$1" c="$2" stripped
   stripped="${s//[!$c]/}"
