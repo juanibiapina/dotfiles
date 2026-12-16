@@ -1,6 +1,6 @@
 import { createReadToolDefinition, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-type Pending = { toolName: string; done: Promise<void>; finish: () => void };
+type Pending = { toolName: string; promise: Promise<void>; resolve: () => void };
 
 export default function (pi: ExtensionAPI) {
 	const pending = new Map<string, Pending>();
@@ -12,16 +12,12 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("tool_execution_start", async (event) => {
 		if (event.parentToolCallId) return;
-		let finish = () => {};
-		const done = new Promise<void>((resolve) => {
-			finish = resolve;
-		});
-		pending.set(event.toolCallId, { toolName: event.toolName, done, finish });
+		pending.set(event.toolCallId, { toolName: event.toolName, ...Promise.withResolvers<void>() });
 	});
 
 	pi.on("tool_execution_end", async (event) => {
 		if (event.parentToolCallId) return;
-		pending.get(event.toolCallId)?.finish();
+		pending.get(event.toolCallId)?.resolve();
 		pending.delete(event.toolCallId);
 	});
 
@@ -32,7 +28,7 @@ export default function (pi: ExtensionAPI) {
 				const earlier: Promise<void>[] = [];
 				for (const [id, entry] of pending) {
 					if (id === toolCallId) break;
-					if (entry.toolName !== "read") earlier.push(entry.done);
+					if (entry.toolName !== "read") earlier.push(entry.promise);
 				}
 				await Promise.all(earlier);
 			}
