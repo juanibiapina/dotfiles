@@ -26,8 +26,9 @@
 #
 # Changes only the lines that hold a secret, keeps images and opaque thinking
 # signatures, and sets each changed file's mtime one second after the old
-# one. Skips files that change while they are rewritten. Syncthing copies the
-# changes to the other machines, so run it on one machine only.
+# one. Skips files that change or disappear while they are rewritten.
+# Syncthing copies the changes to the other machines, so run it on one
+# machine only.
 #
 # Prints a JSON report on stdout, with no secret values:
 #   {"files": [{"file","replacements","outcome"}],
@@ -106,7 +107,7 @@ try {
   const outcomes = {};
   for (const file of report.files) outcomes[file.outcome] = (outcomes[file.outcome] ?? 0) + 1;
   const replacements = report.files.filter((file) => file.outcome === "changed").reduce((sum, file) => sum + file.replacements, 0);
-  log(`files: ${outcomes.changed ?? 0} ${apply === "true" ? "changed" : "to change"} (${replacements} replacements), ${outcomes["skipped-recent"] ?? 0} skipped as recent, ${outcomes["skipped-raced"] ?? 0} skipped as changed during the rewrite, ${outcomes.unchanged ?? 0} unchanged`);
+  log(`files: ${outcomes.changed ?? 0} ${apply === "true" ? "changed" : "to change"} (${replacements} replacements), ${outcomes["skipped-recent"] ?? 0} skipped as recent, ${outcomes["skipped-raced"] ?? 0} skipped as changed or deleted during the rewrite, ${outcomes.unchanged ?? 0} unchanged`);
   if (apply !== "true") log("dry run: no file was changed; run with --apply to rewrite them");
 } catch (error) {
   log(`dev pi scrub: ${error.message}`);
