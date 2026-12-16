@@ -10,7 +10,6 @@ if [ -z "$DOTFILES_PATH_CONFIGURED" ]; then
 
   # At this point, PATH already contains:
   # - Nix paths (from /etc/zshenv on nix-darwin/NixOS)
-  # - Cargo paths (from .zshenv sourcing cargo env)
   # - System paths (/usr/bin, /bin, etc.)
 
   # Initialize Homebrew environment (sets HOMEBREW_PREFIX, adds to PATH)
@@ -22,6 +21,7 @@ if [ -z "$DOTFILES_PATH_CONFIGURED" ]; then
   # Use zsh's path array for cleaner syntax
   # Prepend custom directories (they'll appear first in PATH)
   path=(
+    ~/.cargo/bin
     ~/.local/bin
     ~/bin
     ~/go/bin

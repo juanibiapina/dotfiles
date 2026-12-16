@@ -68,9 +68,8 @@ Do these steps on the new Mac.
 
 7. Link the dotfiles with `./scripts/link-dotfiles.bash`.
 8. Open a new terminal and run `make` in the repository.
-9. Install the GitButler skill: `but skill install --path ~/.agents/skills/gitbutler`.
-10. Set the login shell: `chsh -s /run/current-system/sw/bin/zsh`.
-11. If you created `/etc/sudoers.d/juan-bootstrap`, delete it. nix-darwin now installs its own sudo rule.
+9. Set the login shell: `chsh -s /run/current-system/sw/bin/zsh`.
+10. If you created `/etc/sudoers.d/juan-bootstrap`, delete it. nix-darwin now installs its own sudo rule.
 
 ## 3. Add the keys and secrets
 
@@ -107,7 +106,7 @@ Over SSH, `gh` cannot read its token from the keychain. To run `gh` from an SSH 
 
 ## 5. Set up apps and permissions
 
-1. Install Rust with the rustup installer. `.zshenv` already adds `~/.cargo/bin` to `PATH`:
+1. Install Rust with the rustup installer. `lib/path.zsh` already adds `~/.cargo/bin` to `PATH`:
 
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
@@ -115,6 +114,8 @@ Over SSH, `gh` cannot read its token from the keychain. To run `gh` from an SSH 
    ```
 
    The second command clears the cached `mise activate` output. That cache holds the full `PATH` from before `~/.cargo` existed.
+
+   Then build the `but` CLI in a clone of `gitbutlerapp/gitbutler` with `cargo install --path crates/but`, and install the GitButler skill: `but skill install --path ~/.agents/skills/gitbutler`.
 2. Open AeroSpace once. Approve its Accessibility request. AeroSpace then adds itself as a login item.
 3. Give Pi its privacy permissions. They stay across rebuilds. macOS does not ask for Full Disk Access. It denies the access without a message.
    1. Open System Settings > Privacy & Security > Full Disk Access and click +.

@@ -31,6 +31,8 @@ if [ -z "$DOTFILES_PATH_CONFIGURED" ]; then
 
   # Prepend user directories (highest precedence)
   path=(
+    ~/.cargo/bin
+    ~/.local/bin
     ~/bin
     ~/go/bin
     ~/resources/node_modules/bin
@@ -55,19 +57,19 @@ fi
 ```
 /etc/zshenv     nix-darwin sets up Nix paths via set-environment
 ~/.zshenv       Sources lib/path.zsh (Homebrew, then user dirs prepended)
-                Sources cargo env
 ~/.zshrc        Interactive config (prompt, aliases, plugins)
 ```
 
 ## Resulting PATH Order
 
 ```
-~/bin                           # User directories (highest priority)
+~/.cargo/bin                    # User directories (highest priority)
+~/.local/bin
+~/bin
 ~/go/bin
 ~/resources/node_modules/bin
 ~/Library/pnpm
 ~/workspace/basherpm/basher/bin
-~/.cargo/bin                    # Cargo (from .zshenv)
 /opt/homebrew/bin               # Homebrew
 /opt/homebrew/sbin
 ~/.nix-profile/bin              # Nix paths (from /etc/zshenv)
