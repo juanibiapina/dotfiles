@@ -1,9 +1,11 @@
 import { isReadToolResult, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
 const LOADED_ENTRY_TYPE = "subdir-agents-loaded";
+const INSTRUCTIONS_MESSAGE_TYPE = "subdir-agents-instructions";
 const AGENTS_FILE = "AGENTS.md";
 
 async function canonicalPath(path: string): Promise<string> {
@@ -53,6 +55,18 @@ export default function (pi: ExtensionAPI) {
 	let contextDirectories = new Set<string>();
 	const loading = new Set<string>();
 
+	pi.registerMessageRenderer(INSTRUCTIONS_MESSAGE_TYPE, (message, { expanded, outputPad }, theme) => {
+		if (expanded) {
+			const text =
+				typeof message.content === "string"
+					? message.content
+					: message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+			return new Text(text, outputPad, 0);
+		}
+		const details = message.details as { path?: string } | undefined;
+		return new Text(theme.fg("dim", `Loaded instructions from ${details?.path ?? AGENTS_FILE}`), outputPad, 0);
+	});
+
 	pi.on("session_start", async (_event, ctx) => {
 		loaded = restoredPaths(ctx.sessionManager.getEntries());
 		loading.clear();
@@ -82,7 +96,6 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		const agentsFiles = await findAgentsFiles(target, contextDirectories);
-		const content = [...event.content];
 
 		for (const agentsPath of agentsFiles) {
 			if (loaded.has(agentsPath) || loading.has(agentsPath)) continue;
@@ -91,17 +104,20 @@ export default function (pi: ExtensionAPI) {
 			try {
 				const instructions = await readFile(agentsPath, "utf8");
 				markLoaded(agentsPath);
-				content.push({
-					type: "text",
-					text: `Instructions from ${agentsPath} apply to files under ${dirname(agentsPath)}:\n\n<project_instructions path="${agentsPath}">\n${instructions}\n</project_instructions>`,
-				});
+				pi.sendMessage(
+					{
+						customType: INSTRUCTIONS_MESSAGE_TYPE,
+						content: `Instructions from ${agentsPath} apply to files under ${dirname(agentsPath)}:\n\n<project_instructions path="${agentsPath}">\n${instructions}\n</project_instructions>`,
+						display: true,
+						details: { path: agentsPath },
+					},
+					{ triggerTurn: false },
+				);
 			} catch {
 				if (ctx.mode === "tui") ctx.ui.notify(`Could not read nested instructions: ${agentsPath}`, "warning");
 			} finally {
 				loading.delete(agentsPath);
 			}
 		}
-
-		return content.length === event.content.length ? undefined : { content };
 	});
 }
