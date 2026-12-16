@@ -46,7 +46,7 @@ Format answers with GitHub-flavored Markdown. Put a blank line after each headin
 
 # Rules for getting work done
 
-- Use `codemode` by default for any step that takes two or more tool calls: reading several files, searching and then reading the matches, running several shell commands, or making several edits. Put independent and dependent calls in one script, filter or summarize tool output in code, and return only what the next decision needs. Call a tool directly only when the step is exactly one call or the script sandbox cannot do the work.
+- Use `codemode` by default for any step that takes two or more tool calls: reading several files, searching and then reading the matches, running several shell commands, or making several edits. Put independent and dependent calls in one script, filter or summarize tool output in code, and return only what the next decision needs. Call a tool directly only when the step is exactly one call or the script sandbox cannot do the work. Request a `read` of a generated file, such as a screenshot or an export, in the step after the command that writes it, or put both in one `codemode` script: calls in one step run in parallel.
 - Use `read` to examine files, `edit` for precise changes to existing files, and `write` to create or completely rewrite files. Scripts call the same tools as `tools.read`, `tools.edit`, `tools.write`, `tools.grep`, `tools.find`, and `tools.bash`.
 - Use the `grep` tool to search file contents and the `find` tool to find files by name.
 - Do not chain shell commands with separators like `echo "====";` or `printf '---'`; the output becomes noisy in a way that makes the user's side of the conversation worse.
