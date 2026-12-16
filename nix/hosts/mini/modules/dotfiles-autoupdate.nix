@@ -14,7 +14,7 @@ in {
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
 
-      path = with pkgs; [ checkout-update bash stow findutils gnumake coreutils "/home/juan/.cargo" ];
+      path = with pkgs; [ checkout-update bash stow findutils gnumake coreutils ];
 
       serviceConfig = {
         Type = "oneshot";
