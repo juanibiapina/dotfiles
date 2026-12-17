@@ -49,9 +49,10 @@ export async function listPlaces(repo) {
 }
 
 // hc names a terminal t7 on its own machine and mini/t7 elsewhere; the app's
-// addresses are opaque, so build hc's from the machine and the last segment.
+// addresses (<core>:t7) are opaque, so build hc's from the machine and the
+// terminal id at their end.
 function hcAddress(session) {
-  const id = session.address.split("/").pop();
+  const id = session.address.split(/[/:]/).pop();
   return session.machine && session.machine !== definition() ? `${session.machine}/${id}` : id;
 }
 
