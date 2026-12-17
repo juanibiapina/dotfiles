@@ -2,9 +2,8 @@
 // name, then its tabs as numbered segments with their program's icon or name
 // and the status dot of their agents. Clicking a tab shows it, dragging moves
 // it, double click renames, middle click closes, and the wheel steps through
-// them.
-// ctrl-space space (tabs-juan.last) shows the space's tab shown before, so
-// pressing it again alternates between the last two.
+// them. ctrl-space space (tabs-juan.last) shows the space's tab shown before,
+// so pressing it again alternates between the last two.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";

@@ -13,7 +13,7 @@
 
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { agents, terminals, spaces, exec, focused } from "herdr";
+import { agents, terminals, spaces, exec, focused, home } from "herdr";
 
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
@@ -107,6 +107,16 @@ export function pickerRows(starts = [], query = "") {
     for (const s of fresh) rows.push({ kind: "start", ...s });
   }
   return rows;
+}
+
+// The starts mail and linear offer: the dotfiles space on this Mac, where agent
+// sessions start (see mods/home), and the active space.
+export function newSessionStarts() {
+  const all = spaces();
+  const homeSpace = all.find((s) => s.machine === null && s.folder === `${home()}/workspace/juanibiapina/dotfiles`);
+  const active = all.find((s) => s.active);
+  return [homeSpace, active && active.id !== homeSpace?.id ? active : null].filter(Boolean)
+    .map((s) => ({ title: `New session in ${s.name}`, detail: s.machine ?? "", value: s }));
 }
 
 // The session you are in, as a picker row: the focused terminal's agent, else
