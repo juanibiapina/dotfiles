@@ -5,7 +5,7 @@
   },
   "appearance": "dark",
   "theme": "tokyonight-moon",
-  "font": "SauceCodePro Nerd Font",
+  "font": "SauceCodePro Nerd Font Mono",
   "font_size": 15,
   "ui_font": "SauceCodePro Nerd Font",
   "alert_toasts": false,
