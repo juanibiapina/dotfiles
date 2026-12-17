@@ -109,15 +109,19 @@ export class Sessions {
   closeWhenOnlyCompanions() {
     const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? null));
     const byTab = new Map();
-    for (const p of panes()) byTab.set(p.tab, [...(byTab.get(p.tab) ?? []), p]);
-    const argv = new Map(terminals().map((t) => [t.address, t.argv ?? []]));
+    for (const p of panes()) {
+      if (!byTab.has(p.tab)) byTab.set(p.tab, []);
+      byTab.get(p.tab).push(p);
+    }
+    let argv;
+    const argvOf = (address) => (argv ??= new Map(terminals().map((t) => [t.address, t.argv ?? []]))).get(address) ?? [];
     const next = new Map();
     for (const space of spaces()) {
       if (!ready.has(space.machine ?? null)) continue;
       const now = new Set(space.tabs.flatMap((t) => byTab.get(t.id) ?? []).map((p) => p.pane));
       const before = this.panesBySpace.get(space.id);
       const lost = before && [...before].some((p) => !now.has(p));
-      if (lost && space.tabs.length > 0 && space.tabs.every((t) => isCompanion(t.name, byTab.get(t.id) ?? [], argv))) {
+      if (lost && space.tabs.length > 0 && space.tabs.every((t) => isCompanion(t.name, byTab.get(t.id) ?? [], argvOf))) {
         if (space.active) this.selectLast();
         run("space.close", { id: space.id, confirmed: true });
         continue;
@@ -136,8 +140,8 @@ const COMPANIONS = [
 ];
 
 // A tab of one pane that is nvim or deltoids. A split beside it keeps the space.
-const isCompanion = (tabName, tabPanes, argv) => {
+const isCompanion = (tabName, tabPanes, argvOf) => {
   if (tabPanes.length !== 1) return false;
-  const program = argv.get(tabPanes[0].terminal) ?? [];
+  const program = argvOf(tabPanes[0].terminal);
   return COMPANIONS.some(([name, bin]) => tabName === name || program.includes(bin));
 };
