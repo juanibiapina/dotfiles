@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# Summary: Keep a sleeping Mac awake from its next background wake
+#
+# Usage: {cmd} <host>
+#
+# A Mac laptop asleep with the lid closed does not answer Wake-on-LAN, but it
+# wakes by itself every 15 minutes or so for 5 to 20 seconds. mini watches the
+# Mac's SSH port and, in that window, runs `pmset disablesleep 1`, which keeps
+# the Mac awake even with the lid closed. Sleep comes back with
+# `dev power sleep <host>`, or after 4 hours on its own.
+#
+# Runs the watch on mini, over SSH when called from another machine. mini finds
+# the Mac by its Wi-Fi MAC, so set the Mac's Private Wi-Fi Address to Fixed for
+# the home network.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+host="${args[host]}"
+
+watch_and_hold() {
+  local host="$1"
+  declare -A macs=([macm1]=3e:e1:fc:f3:a8:d4)
+  local mac="${macs[$host]}" addr=""
+  if [ -n "$mac" ]; then
+    addr="$(ip neigh | awk -v m="$mac" 'tolower($5) == m && $1 ~ /^[0-9.]+$/ { print $1; exit }')"
+  fi
+  local ssh_opts=(-o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=accept-new)
+  local hold="sudo pmset disablesleep 1 || exit 1; sudo pkill -f 'dev-power-wake-[t]imeout'; sudo nohup sh -c ': dev-power-wake-timeout; sleep 14400; pmset disablesleep 0' </dev/null >/dev/null 2>&1 &"
+
+  echo "Waiting for $host to wake (up to ~15 minutes)${addr:+, watching $addr}"
+  local start=$SECONDS
+  while [ $((SECONDS - start)) -lt 2400 ]; do
+    for target in ${addr:+"juan@$addr"} "$host"; do
+      if [ "$target" = "$host" ] || timeout 1 bash -c "echo > /dev/tcp/${target#juan@}/22" 2>/dev/null; then
+        if ssh "${ssh_opts[@]}" "$target" "$hold" 2>/dev/null; then
+          echo "$host is awake and will stay awake ($(date +%T)). Release with: dev power sleep $host"
+          return 0
+        fi
+      fi
+    done
+    sleep 1
+  done
+  echo "$host did not wake within 40 minutes" >&2
+  return 1
+}
+
+if [ "$(hostname -s)" = "mini" ]; then
+  watch_and_hold "$host"
+else
+  ssh mini bash -s <<<"$(declare -f watch_and_hold); watch_and_hold $(printf %q "$host")"
+fi
