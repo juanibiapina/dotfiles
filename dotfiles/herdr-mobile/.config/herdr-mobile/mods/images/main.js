@@ -6,8 +6,9 @@
 // strip of thumbnails to step through it, the caption under it.
 //
 // session-data.js (linked from desktop's images mod) reads the galleries.
-// Opening a gallery marks it seen in shared "images.seen"; shared
-// "images.unseen" counts the rest for the tab's badge.
+// Opening a gallery here or on desktop marks it seen on both; shared
+// "images.unseen" counts the rest for the tab's badge, and only unseen
+// galleries toast.
 
 import { View, div, h_flex, v_flex, icon, image } from "herdr-ui";
 import { terminals, theme, props, run, exec, notify, shared, setShared, safeArea, layout } from "herdr";
@@ -26,25 +27,22 @@ function when(timestamp) {
   return d.toDateString() === new Date().toDateString() ? time : `${MONTHS[d.getMonth()]} ${d.getDate()} ${time}`;
 }
 
-function markSeen(id) {
-  const seen = shared("images.seen") ?? [];
-  if (!seen.includes(id)) setShared("images.seen", [...seen, id]);
-}
+// One reader for the list and the gallery screens; changed() wakes the list.
+let changed = () => {};
+const data = createSessionData({ exec, changed: (news) => changed(news) });
 
 const galleryScreen = (session, entry) => ({
   mod: "images",
-  props: { gallery: { machine: session.machine, session: session.name, id: entry.id, ...entry.data } },
+  props: { gallery: { machine: session.machine, terminal: session.terminal, session: session.name, id: entry.id, unseen: entry.unseen, ...entry.data } },
   title: entry.data.title ?? "Images",
 });
 const openGallery = (session, entry) => run("screen.open", galleryScreen(session, entry));
 
 class Galleries {
   init(cx) {
-    let wake = () => {};
-    this.data = createSessionData({ exec, changed: (news) => wake(news) });
     cx.spawn(async (cx) => {
       for (;;) {
-        const news = await new Promise((resolve) => { wake = resolve; });
+        const news = await new Promise((resolve) => { changed = resolve; });
         if (!news.initial) this.toast(news);
         cx.notify();
       }
@@ -53,13 +51,16 @@ class Galleries {
 
   sessions() {
     const up = onlineMachines();
-    return this.data.sessions(piTerminals(terminals()).filter((t) => up.has(t.machine)), [KIND]);
+    return data.sessions(piTerminals(terminals()).filter((t) => up.has(t.machine)), [KIND]);
   }
 
+  // Toasts the newest gallery of the read that no client has opened yet: a
+  // read can come long after the agent showed it, when the phone wakes.
   toast(news) {
-    const entry = news.entries.at(-1);
-    const session = entry && this.sessions().find((s) => s.machine === news.machine && s.entries.some((e) => e.id === entry.id));
-    if (!session) return;
+    const ids = new Set(news.entries.map((e) => e.id));
+    const session = this.sessions().find((s) => s.machine === news.machine && s.entries.some((e) => ids.has(e.id)));
+    const entry = session?.entries.find((e) => ids.has(e.id) && e.unseen);
+    if (!entry) return;
     notify({
       title: `${session.name} shows ${plural(entry.data.images.length)}`,
       body: entry.data.title ?? "",
@@ -70,8 +71,7 @@ class Galleries {
   render() {
     const t = theme();
     const sessions = this.sessions();
-    const seen = shared("images.seen") ?? [];
-    const unseen = sessions.reduce((n, s) => n + s.entries.filter((e) => !seen.includes(e.id)).length, 0);
+    const unseen = sessions.reduce((n, s) => n + s.entries.filter((e) => e.unseen).length, 0);
     if (shared("images.unseen") !== unseen) setShared("images.unseen", unseen);
     const bottom = layout()?.root?.type === "tabs" ? 0 : safeArea().bottom;
     const rows = [];
@@ -80,7 +80,7 @@ class Galleries {
         .child(div().flex_1().truncate().text_size(13).font_semibold().text_color(t.muted).child(s.name))
         .child(div().text_size(12).text_color(t.dim).child(s.machine)));
       for (const e of s.entries) {
-        const fresh = !seen.includes(e.id);
+        const fresh = e.unseen;
         const first = e.data.images[0];
         rows.push(h_flex().id(`g-${e.id}`).gap(12).px(12).py(10).items_center().rounded(10)
           .on_click(() => openGallery(s, e))
@@ -106,7 +106,7 @@ class Gallery {
     this.gallery = gallery;
     this.at = 0;
     this.errors = {};
-    markSeen(gallery.id);
+    if (gallery.unseen) data.markSeen({ terminal: gallery.terminal, machine: gallery.machine }, gallery.id);
   }
 
   go(at, cx) {

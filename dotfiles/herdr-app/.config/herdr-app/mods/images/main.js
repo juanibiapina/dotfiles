@@ -2,12 +2,12 @@
 // sessions and their galleries on the left, the open image on the right,
 // zoomed around the pointer with the wheel or a pinch and panned by dragging.
 // session-data.js reads the galleries; the bytes are copied into the app
-// home, where image() reads them. Opening a gallery marks it seen in
-// shared("images.seen"), which the notices corner counts.
+// home, where image() reads them. Opening a gallery marks it seen on every
+// Herdr client through session-data.js, which the notices corner counts.
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { exec, theme, props, closeOverlay, terminals, shared, setShared, appHome, settings } from "herdr";
+import { exec, theme, props, closeOverlay, terminals, appHome, settings } from "herdr";
 import { createSessionData, piTerminals } from "./session-data.js";
 import { FITTED, ZOOM_STEP, panBy, placement, zoomAt } from "./model.js";
 import { HelpSearch } from "./help.js";
@@ -106,9 +106,8 @@ export default class Images extends View {
     return i >= 0 ? i : galleries.length ? 0 : -1;
   }
 
-  markSeen(id) {
-    const seen = shared("images.seen") ?? [];
-    if (!seen.includes(id)) setShared("images.seen", [...seen, id]);
+  markSeen(gallery) {
+    if (gallery.entry.unseen) this.data.markSeen(gallery.session, gallery.entry.id);
   }
 
   openGallery(gallery, imageAt = 0) {
@@ -212,7 +211,7 @@ export default class Images extends View {
     return div().flex_none().px(5).h(18).rounded(4).bg(t.raised).text_color(t.foreground).text_size(11).flex().items_center().child(KEY_LABEL[k] ?? k);
   }
 
-  renderList(t, galleries, at, seen) {
+  renderList(t, galleries, at) {
     const rows = [];
     let session = null;
     galleries.forEach((g, i) => {
@@ -224,7 +223,8 @@ export default class Images extends View {
       }
       const on = i === at;
       const { title, images } = g.entry.data;
-      const unseen = !seen.includes(g.entry.id);
+      // render marks the open gallery seen after building these rows.
+      const unseen = g.entry.unseen && !on;
       rows.push(h_flex().id(`gallery-${i}`).flex_none().gap(10).pl(10).pr(12).py(8).rounded(8).items_center()
         .border_l_2().border_color(on ? t.accent : t.popover)
         .when(on, (el) => el.bg(t.raised))
@@ -317,9 +317,8 @@ export default class Images extends View {
     const galleries = this.galleries();
     const at = this.current(galleries);
     const gallery = galleries[at];
-    const seen = shared("images.seen") ?? [];
     if (gallery) {
-      this.markSeen(gallery.entry.id);
+      this.markSeen(gallery);
       this.want(cx, gallery.session.machine, imageOf(gallery, this.imageAt));
     }
     return v_flex()
@@ -339,7 +338,7 @@ export default class Images extends View {
         .child(svg("icons-juan/images.svg").size(16).text_color(t.accent))
         .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Images")))
       .child(h_flex().flex_1().min_h(0).gap(12)
-        .child(this.renderList(t, galleries, at, seen))
+        .child(this.renderList(t, galleries, at))
         .child(this.renderDetail(t, gallery)))
       .child(this.renderFooter(t));
   }

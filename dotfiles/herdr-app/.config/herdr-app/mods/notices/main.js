@@ -4,7 +4,7 @@
 // when to check, sources.js how. The inbox, mail and slack mods set
 // shared("notices.poke") after a change to read state, so the count follows;
 // the inbox also sends how many threads it still lists. The pictures icon
-// counts galleries that pi agents showed and the images dialog hasn't opened;
+// counts galleries that pi agents showed and no Herdr client has opened;
 // it reads the live terminal labels through session-data.js, outside the
 // poller, so a new gallery shows within the time its read takes.
 
@@ -71,9 +71,8 @@ export default class Notices extends View {
     const t = theme();
     const stop = (_e, cx) => cx.stop_propagation();
     const pick = attentionAgent();
-    const seen = shared("images.seen") ?? [];
     const unseenImages = this.sessionData.sessions(piTerminals(terminals()), ["custom:show-images"])
-      .reduce((n, s) => n + s.entries.filter((e) => !seen.includes(e.id)).length, 0);
+      .reduce((n, s) => n + s.entries.filter((e) => e.unseen).length, 0);
     return h_flex().size_full().items_center().justify_end().gap(2).bg(t.chrome)
       .when(Boolean(pick), (el) => el.child(h_flex().id("attention").h(22).px(6).items_center().flex_none().rounded(5)
         .text_size(13).text_color(t[pick.status] ?? t.unknown).hover((s) => s.bg(t.hover))
