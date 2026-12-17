@@ -27,5 +27,3 @@ Juan's dotfiles for the macOS and NixOS hosts in `nix/hosts/`. Nix flakes with H
 - Before Herdr work, read `~/.config/herdr-app/AGENTS.md` on a Mac and [docs/herdr.md](docs/herdr.md).
 - Keyboard layouts and key usage data (ZSA Moonlander QMK keymap, flashing, drawing, Karabiner remaps, which keys get pressed): [docs/moonlander.md](docs/moonlander.md).
 - Runbooks for hosts and services are in [docs/](docs/).
-- Agent sessions start here and also work in Juan's other repos, listed in [docs/repos.md](docs/repos.md); find and clone them with the `workspace` skill. When the work is in another repo, run its builds, tests, `gob` jobs and `but` commands in that repo, never here.
-- Save personal documents (statements, letters, contracts) in Dropbox at `~/Sync/Dropbox/documents/`, in the folder for their topic (for example `House 13/` for the house).
