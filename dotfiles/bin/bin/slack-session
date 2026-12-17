@@ -30,7 +30,7 @@ function readXoxc() {
     .map((f) => path.join(dir, f))
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
   for (const file of files) {
-    const match = fs.readFileSync(file).toString("latin1").match(/xoxc-[0-9A-Za-z-]+/g);
+    const match = fs.readFileSync(file).toString("latin1").match(/xoxc-\d+-\d+-\d+-[0-9a-f]{64}/g);
     if (match) return match[match.length - 1];
   }
   fail("no xoxc token in Slack local storage; sign in to the Slack desktop app");
