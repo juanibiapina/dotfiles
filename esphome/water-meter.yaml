@@ -1,0 +1,322 @@
+# Water meter receiver: reads the Diehl Hydrus 2.0 water meter (8 DME63 1009 3397)
+# over wireless M-Bus and reports it to Home Assistant.
+#
+# Board: LILYGO T3 LoRa32 V1.6.1 (ESP32 + SX1276 868 MHz, SSD1306 OLED).
+# Based on AquaBridge (https://github.com/Secoolioo/AquaBridge), radio moved
+# from a CC1101 to the board's SX1276.
+#
+# Build and flash:  dev esphome run water-meter.yaml
+# Debug build (logs every radio frame and the decoded telegram; the DEBUG
+# config dump also prints the AES key):
+#   dev esphome -s log_level DEBUG run water-meter.yaml
+# Secrets:          ~/.config/esphome/env, loaded by dev esphome, from
+#                   nix/secrets/esphome-env.age
+
+substitutions:
+  device_name: water-meter
+  friendly_name: Water Meter
+  meter_id: "0x10093397"   # label "8 DME63 1009 3397"
+  meter_driver: hydrus
+  log_level: INFO
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  comment: wM-Bus receiver for the Hydrus water meter
+  min_version: 2026.10.0
+
+esp32:
+  board: ttgo-lora32-v21
+  framework:
+    type: esp-idf
+    advanced:
+      # Decrypting and parsing a telegram runs in the loop task; 8 KB overflows.
+      loop_task_stack_size: 32768
+
+external_components:
+  # Pinned: main moves fast. List the components, since the repository also
+  # ships an outdated esp32 component that breaks current ESPHome.
+  - source: github://SzczepanLeon/esphome-components@56abb0055e24bb247c5d3a2a45c9140226e01ac0
+    components: [wmbus_radio, wmbus_common, wmbus_meter]
+    refresh: never
+
+logger:
+  level: ${log_level}
+  tx_buffer_size: 1024  # long frame hex and telegram JSON in debug builds
+  logs:
+    wmbus: ERROR        # "Telegram not handled" from the neighbours' meters
+
+api:
+  encryption:
+    key: !env_var WATER_METER_API_KEY
+
+ota:
+  - platform: esphome
+    encryption: {}      # re-uses the API key
+
+safe_mode:
+
+# Wi-Fi credentials are set once through the fallback hotspot (captive portal)
+# or over USB (improv), and stay on the board across updates.
+wifi:
+  power_save_mode: none
+  ap:
+    ssid: "Water Meter Setup"
+    password: !env_var WATER_METER_AP_PASSWORD
+
+captive_portal:
+
+improv_serial:
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Berlin
+
+# --------------------------------------------------------------------
+#  Radio: on-board SX1276 (pins from LilyGO's T3_V1_6_SX1276 definition)
+# --------------------------------------------------------------------
+spi:
+  clk_pin: GPIO5
+  mosi_pin: GPIO27
+  miso_pin: GPIO19
+
+wmbus_radio:
+  radio_type: SX1276
+  cs_pin: GPIO18
+  reset_pin: GPIO23
+  irq_pin: GPIO33       # DIO1, which the SX1276 driver uses as FIFO flag
+  on_frame:
+    - then:
+        - logger.log:
+            level: DEBUG
+            format: "Frame RSSI=%d dBm mode=%s len=%u hex=%s"
+            args:
+              - 'frame->rssi()'
+              - 'toString(frame->link_mode())'
+              - '(unsigned) frame->data().size()'
+              - 'frame->as_hex().c_str()'
+        - light.turn_on:
+            id: board_led
+        - delay: 100ms
+        - light.turn_off:
+            id: board_led
+
+globals:
+  - id: last_telegram_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+wmbus_meter:
+  - id: water_meter
+    meter_id: ${meter_id}
+    type: ${meter_driver}
+    key: !env_var WATER_METER_WMBUS_KEY
+    mode: [T1, C1]
+    on_telegram:
+      - then:
+          - logger.log:
+              level: DEBUG
+              format: "Meter JSON: %s"
+              args: ['meter.as_json().c_str()']
+          - lambda: 'id(last_telegram_ms) = millis();'
+          - if:
+              condition:
+                time.has_time:
+              then:
+                - text_sensor.template.publish:
+                    id: last_telegram
+                    state: !lambda 'return id(sntp_time).utcnow().strftime("%Y-%m-%dT%H:%M:%SZ");'
+
+# --------------------------------------------------------------------
+#  Board LED (GPIO25): blinks on every radio frame, which helps placing it
+# --------------------------------------------------------------------
+output:
+  - platform: gpio
+    id: board_led_output
+    pin: GPIO25
+
+light:
+  - platform: binary
+    id: board_led
+    output: board_led_output
+    internal: true
+
+# --------------------------------------------------------------------
+#  Meter values. "field:" is the wmbusmeters field name with unit suffix.
+# --------------------------------------------------------------------
+sensor:
+  - platform: wmbus_meter
+    parent_id: water_meter
+    id: meter_total
+    field: total_m3
+    name: "Total"
+    unit_of_measurement: "m³"
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 3
+    icon: mdi:water
+    filters:
+      # never publish 0, NaN or a lower reading, so the statistics never reset
+      - lambda: |-
+          static float last = NAN;
+          if (std::isnan(x) || x <= 0.0f) return {};
+          if (!std::isnan(last) && x < last) return {};
+          last = x;
+          return x;
+
+  - platform: wmbus_meter
+    parent_id: water_meter
+    id: meter_total_at_date
+    field: total_at_date_m3
+    name: "Total at billing date"
+    unit_of_measurement: "m³"
+    device_class: water
+    accuracy_decimals: 3
+    icon: mdi:calendar-check
+    filters:
+      # placeholder value (188888.887) until the meter has a billing date
+      - lambda: |-
+          if (std::isnan(x) || x <= 0.0f || x > 100000.0f) return {};
+          return x;
+
+  # BWB's telegram carries the current flow (AquaBridge's meter did not)
+  - platform: wmbus_meter
+    parent_id: water_meter
+    id: meter_flow
+    field: flow_m3h
+    name: "Flow"
+    unit_of_measurement: "m³/h"
+    device_class: volume_flow_rate
+    state_class: measurement
+    accuracy_decimals: 3
+    icon: mdi:water-pump
+
+  - platform: wmbus_meter
+    parent_id: water_meter
+    id: water_temperature
+    field: flow_temperature_c
+    name: "Water temperature"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+
+  - platform: wmbus_meter
+    parent_id: water_meter
+    field: remaining_battery_life_y
+    name: "Battery life"
+    unit_of_measurement: "a"
+    state_class: measurement
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    icon: mdi:battery-clock
+
+  - platform: wmbus_meter
+    parent_id: water_meter
+    id: meter_rssi
+    field: rssi_dbm
+    name: "Meter signal"
+    unit_of_measurement: "dBm"
+    device_class: signal_strength
+    state_class: measurement
+    accuracy_decimals: 0
+    entity_category: diagnostic
+
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 60s
+
+  - platform: uptime
+    name: "Uptime"
+
+text_sensor:
+  - platform: wmbus_meter
+    parent_id: water_meter
+    field: status
+    name: "Meter status"     # a Hydrus reports UNKNOWN_80 in normal operation
+    entity_category: diagnostic
+    icon: mdi:information-outline
+
+  - platform: template
+    id: last_telegram
+    name: "Last telegram"
+    device_class: timestamp
+    entity_category: diagnostic
+    update_interval: never
+
+  - platform: wifi_info
+    ip_address:
+      name: "IP address"
+    ssid:
+      name: "WiFi network"
+
+  - platform: version
+    name: "Firmware"
+    hide_timestamp: true
+
+binary_sensor:
+  - platform: status
+    name: "Status"
+
+  - platform: template
+    id: meter_reception
+    name: "Meter reception"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: |-
+      // off after 10 minutes without a telegram (a Hydrus sends every ~20 s)
+      const uint32_t timeout_ms = 10UL * 60UL * 1000UL;
+      if (id(last_telegram_ms) == 0) {
+        if (millis() < timeout_ms) return {};
+        return false;
+      }
+      return (millis() - id(last_telegram_ms)) < timeout_ms;
+
+button:
+  - platform: restart
+    name: "Restart"
+  - platform: safe_mode
+    name: "Restart (safe mode)"
+
+# --------------------------------------------------------------------
+#  OLED (SSD1306 on I2C 21/22): reading, temperature and reception
+# --------------------------------------------------------------------
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_big
+    size: 20
+    glyphs: "0123456789.,- m³"
+  - file: "gfonts://Roboto"
+    id: font_small
+    size: 11
+
+display:
+  - platform: ssd1306_i2c
+    model: "SSD1306 128x64"
+    address: 0x3C
+    update_interval: 5s
+    lambda: |-
+      it.print(0, 0, id(font_small), "Water");
+      if (std::isnan(id(meter_total).state)) {
+        it.print(0, 18, id(font_big), "--");
+      } else {
+        it.printf(0, 18, id(font_big), "%.3f m³", id(meter_total).state);
+      }
+      if (!std::isnan(id(meter_flow).state)) {
+        it.printf(127, 0, id(font_small), TextAlign::TOP_RIGHT, "%.0f L/min", id(meter_flow).state * 1000.0f / 60.0f);
+      }
+      if (!std::isnan(id(water_temperature).state)) {
+        it.printf(0, 44, id(font_small), "%.1f °C", id(water_temperature).state);
+      }
+      if (id(last_telegram_ms) == 0) {
+        it.print(127, 44, id(font_small), TextAlign::TOP_RIGHT, "waiting");
+      } else {
+        uint32_t age = (millis() - id(last_telegram_ms)) / 1000;
+        it.printf(127, 44, id(font_small), TextAlign::TOP_RIGHT, "%us ago", (unsigned) age);
+      }
