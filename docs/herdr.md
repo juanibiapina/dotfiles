@@ -73,7 +73,7 @@ Herdr shows data that pi extensions record in a pi session, with the session fil
 
 `ctrl-space H` opens the `machines` mod. It lists macm1, mb5p, mini and hetzner (all but this Mac) and any other machine added by hand, and turns each on or off for this Mac's core. On runs `hc machine add`, off runs `hc machine rm`. A machine that is off holds no ssh connection, its terminals keep running there, and its spaces come back when it is turned on again, since they live in that machine's own core. Each Mac keeps its own list. A failed add shows why in the machine's row; when ssh needs an answer, run `hc machine add <host>` in a terminal. `node --test` in the mod folder runs `model.js`'s tests.
 
-When the last pi agent in a space ends, the workbench closes the space, like quitting pi in a tmux session, and goes back to the session focused before. A space that never had pi stays open, and spaces on a machine whose layout is not ready are left alone until it is.
+When a pane in a space closes and only the space's nvim and deltoids tabs are left (by name or program, as `dev herdr session` recognizes them), the workbench closes the space, like quitting pi in a tmux session, and goes back to the session focused before. Spaces on a machine whose layout is not ready are left alone until it is.
 
 `ctrl-space q` (`workbench.close-when-done`) marks the focused session to close when it finishes its turn, and pressing it again unmarks it. A marked session shows a check icon before its status in the sidebar. The marks are kept in `shared("juan.close-when-done")`.
 

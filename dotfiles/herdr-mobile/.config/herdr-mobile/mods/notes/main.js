@@ -1,8 +1,8 @@
 // The notes space on mini, like desktop's notes mod (ctrl-space o) made for the
 // phone: its pi sessions, most urgent first, sub-agents under their parent.
 // The round + starts pi there, and opens the space in ~/Sync/notes first when
-// it isn't open. The view never opens the space by itself: desktop's
-// workbench closes a space when its last pi ends, and reopening it then would
+// it isn't open. The view never opens the space by itself: the space
+// closes when its last pi ends (its last tab), and reopening it then would
 // start pi again.
 //
 // Sets shared "notes.needs" (blocked sessions) for the tab's badge. Finished
