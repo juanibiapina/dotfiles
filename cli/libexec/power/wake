@@ -21,18 +21,20 @@ host="${args[host]}"
 
 watch_and_hold() {
   local host="$1"
-  declare -A macs=([macm1]=3e:e1:fc:f3:a8:d4)
-  local mac="${macs[$host]}" addr=""
-  if [ -n "$mac" ]; then
-    addr="$(ip neigh | awk -v m="$mac" 'tolower($5) == m && $1 ~ /^[0-9.]+$/ { print $1; exit }')"
-  fi
+  declare -A macs=(
+    [macm1]="3e:e1:fc:f3:a8:d4"
+    [mb5p]="64:4b:f0:37:30:b1 52:72:8e:19:fa:1e"
+  )
+  local addrs=""
+  [ -n "${macs[$host]}" ] && addrs="$(ip neigh | awk -v m=" ${macs[$host]} " 'index(m, " " tolower($5) " ") && $1 ~ /^[0-9.]+$/ { print $1 }' | xargs)"
   local ssh_opts=(-o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=accept-new)
   local hold="sudo pmset disablesleep 1 || exit 1; sudo pkill -f 'dev-power-wake-[t]imeout'; sudo nohup sh -c ': dev-power-wake-timeout; sleep 14400; pmset disablesleep 0' </dev/null >/dev/null 2>&1 &"
 
-  echo "Waiting for $host to wake (up to ~15 minutes)${addr:+, watching $addr}"
+  echo "Waiting for $host to wake (up to ~15 minutes)${addrs:+, watching $addrs}"
   local start=$SECONDS
   while [ $((SECONDS - start)) -lt 2400 ]; do
-    for target in ${addr:+"juan@$addr"} "$host"; do
+    local target
+    for target in $(printf 'juan@%s ' $addrs) "$host"; do
       if [ "$target" = "$host" ] || timeout 1 bash -c "echo > /dev/tcp/${target#juan@}/22" 2>/dev/null; then
         if ssh "${ssh_opts[@]}" "$target" "$hold" 2>/dev/null; then
           echo "$host is awake and will stay awake ($(date +%T)). Release with: dev power sleep $host"
