@@ -99,8 +99,7 @@ export default function (pi: ExtensionAPI) {
 			pi.appendEntry<ShowImagesData>("show-images", { title: params.title ?? null, images });
 			// appendEntry returns nothing, but appends synchronously and makes the
 			// entry the leaf.
-			const id = ctx.sessionManager.getLeafId();
-			pi.events.emit("session-data", { kind: "custom:show-images", unseen: id ?? undefined });
+			pi.events.emit("session-data", { kind: "custom:show-images", unseen: ctx.sessionManager.getLeafId() });
 			const count = images.length === 1 ? "1 image" : `${images.length} images`;
 			return { content: [{ type: "text", text: `Showed ${count} to the user.` }], details: undefined };
 		},
