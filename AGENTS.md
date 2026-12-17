@@ -2,6 +2,7 @@
 
 Juan's dotfiles for the macOS and NixOS hosts in `nix/hosts/`. Nix flakes with Home Manager and nix-darwin configure the systems; GNU Stow links the packages under `dotfiles/`.
 
+- Hosts reach each other over Tailscale with `ssh <host>`. A Mac whose SSH times out is asleep: `dev power wake <host>` waits for its next background wake (up to 15 minutes) and keeps it awake; `dev power sleep <host>` lets it sleep again when the work is done.
 - Apply every change with `gob run make`. Stage new files first: the flake only sees files tracked by git.
 - A Stow package mirrors `$HOME`: `dotfiles/git/.gitconfig` becomes `~/.gitconfig`. A `.skipstow` file excludes a package.
 - Homebrew software for every Mac goes in `nix/modules/macos/system.nix`; for one Mac, in `nix/hosts/<host>/configuration.nix`.
