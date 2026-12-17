@@ -108,16 +108,16 @@ export class Sessions {
   // last render, or on a machine whose layout isn't ready, isn't checked.
   closeWhenOnlyCompanions() {
     const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? null));
-    const all = panes();
+    const byTab = new Map();
+    for (const p of panes()) byTab.set(p.tab, [...(byTab.get(p.tab) ?? []), p]);
     const argv = new Map(terminals().map((t) => [t.address, t.argv ?? []]));
     const next = new Map();
     for (const space of spaces()) {
       if (!ready.has(space.machine ?? null)) continue;
-      const tabIds = new Set(space.tabs.map((t) => t.id));
-      const now = new Set(all.filter((p) => tabIds.has(p.tab)).map((p) => p.pane));
+      const now = new Set(space.tabs.flatMap((t) => byTab.get(t.id) ?? []).map((p) => p.pane));
       const before = this.panesBySpace.get(space.id);
       const lost = before && [...before].some((p) => !now.has(p));
-      if (lost && space.tabs.length > 0 && space.tabs.every((tab) => isCompanion(tab, all, argv))) {
+      if (lost && space.tabs.length > 0 && space.tabs.every((t) => isCompanion(t.name, byTab.get(t.id) ?? [], argv))) {
         if (space.active) this.selectLast();
         run("space.close", { id: space.id, confirmed: true });
         continue;
@@ -136,9 +136,8 @@ const COMPANIONS = [
 ];
 
 // A tab of one pane that is nvim or deltoids. A split beside it keeps the space.
-const isCompanion = (tab, all, argv) => {
-  const inTab = all.filter((p) => p.tab === tab.id);
-  if (inTab.length !== 1) return false;
-  const program = argv.get(inTab[0].terminal) ?? [];
-  return COMPANIONS.some(([name, bin]) => tab.name === name || program.includes(bin));
+const isCompanion = (tabName, tabPanes, argv) => {
+  if (tabPanes.length !== 1) return false;
+  const program = argv.get(tabPanes[0].terminal) ?? [];
+  return COMPANIONS.some(([name, bin]) => tabName === name || program.includes(bin));
 };
