@@ -6,7 +6,6 @@ description: "Rules for documentation, including one source of truth per fact, w
 # Documentation
 
 - Give each fact one source of truth. Do not duplicate information in text.
-- Do not use code comments.
 - Match a document's length to what its purpose needs: cover the substance, without filler sections, repeated summaries, or boilerplate.
 
 ## Documents
@@ -25,6 +24,16 @@ AGENTS.md holds the minimum an agent needs to start work in the directory. It lo
 - Test each line: would an agent make a mistake without it? If the code, `--help`, a README, or a quick search reveals the fact, leave it out.
 - Put a runbook for one topic or host in `docs/<topic>.md`, a procedure in a skill, and a command's behaviour in the command's own help header. Link them from AGENTS.md only when an agent would not find them otherwise.
 - When you add a feature, document it in one of those places. Edit AGENTS.md only for a new rule that applies to most sessions in the directory.
+
+## Code comments
+
+The code says what it does; a comment carries what the code can't say. Write one where the next person to edit the code would otherwise get it wrong:
+
+- A reason that isn't visible, such as a workaround for a dependency's bug, with a link to the bug.
+- A constraint from outside the code: an API limit, an order a caller relies on, a unit.
+- A trap the obvious edit falls into: "Sorting here breaks the undo stack."
+
+Test each comment: if deleting it would not lead an editor into a mistake, rename or restructure until the code says it, and drop the comment. Keep it to one or two sentences next to the line it explains.
 
 ## Commits and pull requests
 
