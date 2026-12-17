@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#
+# Summary: Run ESPHome for the device configs in esphome/
+#
+# Usage: {cmd} [args]...
+#
+# Runs ESPHome 2026.10.1 in $DOTFILES_HOME/esphome with all arguments passed
+# through, for example:
+#
+#   dev esphome run water-meter.yaml
+#   dev esphome upload water-meter.yaml --device 192.168.188.73
+#
+# The version is pinned: ESPHome 2026.12 removed format_hex, which the pinned
+# wM-Bus component commit uses.
+#
+# Secrets come from ~/.config/esphome/env, a shell env file decrypted from
+# nix/secrets/esphome-env.age, which the configs read with !env_var.
+# Builds go to ~/.cache/esphome, since the generated code contains the keys.
+#
+# `config` prints the secret values (hidden only by a terminal escape code).
+# Use `dev esphome -q config ...` when the output is captured.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+env_file="${XDG_CONFIG_HOME:-$HOME/.config}/esphome/env"
+
+if [ ! -f "$env_file" ]; then
+  echo "Missing $env_file. Run 'gob run make' in the dotfiles to decrypt it." >&2
+  exit 1
+fi
+
+set -a
+source "$env_file"
+set +a
+
+export ESPHOME_DATA_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/esphome"
+export ESPHOME_NOGITIGNORE=1
+
+cd "$DOTFILES_HOME/esphome"
+exec uvx --from esphome==2026.10.1 esphome ${args[args]}
