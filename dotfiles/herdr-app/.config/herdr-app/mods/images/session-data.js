@@ -4,11 +4,17 @@
 // pi.data whenever an extension records something; a changed label makes this
 // read what is new with `dev pi entries` on the terminal's machine.
 //
+// pi also labels the terminal pi.unseen.<entry id>=1 for an entry no client
+// has opened yet; markSeen removes the label, so opening an entry on any app
+// marks it seen on all of them. An entry without the label counts as seen.
+//
 // It imports nothing from "herdr": each app passes its exec and its
 // terminals(). The phone's images mod links this file, and
 // scripts/link-dotfiles.bash copies it into notices.
 
 const READER = ["login-exec", "dev", "pi", "entries"];
+
+const unseenLabel = (entryId) => `pi.unseen.${entryId}`;
 
 // Live pi terminals from either app's terminals(): desktop names another
 // machine's terminal <machine>/<id>, the phone gives its machine.
@@ -29,6 +35,10 @@ export function createSessionData({ exec, changed = () => {} }) {
   // ({ machine, file, kinds, offset, entries, reading, again, read }), labels
   // maps a terminal's address to the { key, data } it had at the last call.
   const watched = new Map();
+
+  // Entries marked seen here: the label change takes about a second to come
+  // back through terminals(), and a failed removal deletes the id again.
+  const seen = new Set();
 
   const current = (state) => watched.get(state.kinds.join(" "))?.files.get(state.key) === state;
 
@@ -61,7 +71,7 @@ export function createSessionData({ exec, changed = () => {} }) {
 
   return {
     // Sessions with entries of these kinds, the one with the newest entry
-    // first, each with its entries newest first:
+    // first, each with its entries newest first, each entry with unseen:
     // [{ terminal, machine, name, entries }].
     sessions(terminals, kinds) {
       const before = watched.get(kinds.join(" ")) ?? { files: new Map(), labels: new Map() };
@@ -81,12 +91,25 @@ export function createSessionData({ exec, changed = () => {} }) {
         if (fresh || last.data !== data) read(state);
         now.labels.set(t.address, { key, data });
         if (state.entries.length) {
-          const entries = [...state.entries].reverse();
+          const entries = [...state.entries].reverse()
+            .map((e) => ({ ...e, unseen: Boolean(t.labels[unseenLabel(e.id)]) && !seen.has(e.id) }));
           result.push({ terminal: t.address, machine: t.machine, name: t.name, entries });
         }
       }
       const newest = (s) => s.entries[0].timestamp;
       return result.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
+    },
+
+    // Removes the entry's unseen label from the session's terminal, a session
+    // from sessions(). The entry shows seen at once, and unseen again if the
+    // removal fails, so the next call tries again.
+    markSeen(session, entryId) {
+      if (seen.has(entryId)) return;
+      seen.add(entryId);
+      const terminal = session.terminal.split("/").pop();
+      exec("login-exec", ["hc", "label", terminal, `${unseenLabel(entryId)}=`], { on: session.machine ?? null })
+        .then((r) => { if (r.code !== 0) seen.delete(entryId); })
+        .catch(() => seen.delete(entryId));
     },
   };
 }

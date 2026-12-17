@@ -15,7 +15,7 @@ function fakeMachine() {
 }
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-const pi = (labels, address = "mini/t1") => ({ address, machine: "mini", name: "session", labels });
+const pi = (labels, address = "mini/t1", machine = "mini") => ({ address, machine, name: "session", labels });
 
 test("reads a session's entries on its machine and lists them once they arrive", async () => {
   const machine = fakeMachine();
@@ -127,4 +127,52 @@ test("lists the session with the newest entry first and leaves out terminals wit
   machine.calls[1].answer({ offset: 1, version: 3, entries: [entry("b1", "2026-12-15T11:00:00.000Z")] });
   await settle();
   assert.deepEqual(data.sessions(terminals, KINDS).map((s) => s.terminal), ["t2", "t1"]);
+});
+
+// A session read with one entry e1 whose terminal has these extra labels.
+async function readOne(labels, address, machineName) {
+  const machine = fakeMachine();
+  const data = createSessionData({ exec: machine.exec });
+  const terminals = [pi({ "pi.session": "/s.jsonl", ...labels }, address, machineName)];
+  data.sessions(terminals, KINDS);
+  machine.calls[0].answer({ offset: 100, version: 3, entries: [entry("e1")] });
+  await settle();
+  const entries = () => data.sessions(terminals, KINDS)[0].entries;
+  return { machine, data, entries, session: () => data.sessions(terminals, KINDS)[0] };
+}
+
+test("an entry is unseen while its terminal has its pi.unseen label", async () => {
+  assert.equal((await readOne({ "pi.unseen.e1": "1" })).entries()[0].unseen, true);
+  assert.equal((await readOne({})).entries()[0].unseen, false);
+});
+
+test("markSeen shows the entry seen at once and removes the label on the terminal's machine", async () => {
+  const { machine, data, entries, session } = await readOne({ "pi.unseen.e1": "1" });
+  data.markSeen(session(), "e1");
+  assert.equal(entries()[0].unseen, false);
+  const call = machine.calls[1];
+  assert.equal(call.command, "login-exec");
+  assert.deepEqual(call.args, ["hc", "label", "t1", "pi.unseen.e1="]);
+  assert.equal(call.on, "mini");
+});
+
+test("markSeen on a local terminal runs hc on this machine with its bare id", async () => {
+  const { machine, data, session } = await readOne({ "pi.unseen.e1": "1" }, "t4", null);
+  data.markSeen(session(), "e1");
+  assert.deepEqual(machine.calls[1].args, ["hc", "label", "t4", "pi.unseen.e1="]);
+  assert.equal(machine.calls[1].on, null);
+});
+
+test("markSeen removes a label once, and again after a failed removal", async () => {
+  const { machine, data, entries, session } = await readOne({ "pi.unseen.e1": "1" });
+  data.markSeen(session(), "e1");
+  data.markSeen(session(), "e1");
+  assert.equal(machine.calls.length, 2);
+
+  machine.calls[1].fail();
+  await settle();
+  assert.equal(entries()[0].unseen, true);
+  data.markSeen(session(), "e1");
+  assert.equal(machine.calls.length, 3);
+  assert.deepEqual(machine.calls[2].args, ["hc", "label", "t1", "pi.unseen.e1="]);
 });
