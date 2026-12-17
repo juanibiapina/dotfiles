@@ -163,6 +163,13 @@ test("markSeen on a local terminal runs hc on this machine with its bare id", as
   assert.equal(machine.calls[1].on, null);
 });
 
+test("markSeen on the phone runs hc with the terminal id at the end of its address", async () => {
+  const { machine, data, session } = await readOne({ "pi.unseen.e1": "1" }, "34cf3c92fac41455450098e5ab4945c0:t1c3");
+  data.markSeen(session(), "e1");
+  assert.deepEqual(machine.calls[1].args, ["hc", "label", "t1c3", "pi.unseen.e1="]);
+  assert.equal(machine.calls[1].on, "mini");
+});
+
 test("markSeen removes a label once, and again after a failed removal", async () => {
   const { machine, data, entries, session } = await readOne({ "pi.unseen.e1": "1" });
   data.markSeen(session(), "e1");

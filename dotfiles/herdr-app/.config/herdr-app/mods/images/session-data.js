@@ -106,7 +106,7 @@ export function createSessionData({ exec, changed = () => {} }) {
     markSeen(session, entryId) {
       if (seen.has(entryId)) return;
       seen.add(entryId);
-      const terminal = session.terminal.split("/").pop();
+      const terminal = session.terminal.split(/[/:]/).pop();
       exec("login-exec", ["hc", "label", terminal, `${unseenLabel(entryId)}=`], { on: session.machine })
         .then((r) => { if (r.code !== 0) seen.delete(entryId); })
         .catch(() => seen.delete(entryId));
