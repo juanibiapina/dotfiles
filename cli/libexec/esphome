@@ -4,7 +4,7 @@
 #
 # Usage: {cmd} [args]...
 #
-# Runs ESPHome 2026.10.1 in $DOTFILES_HOME/esphome with all arguments passed
+# Runs the pinned ESPHome in $DOTFILES_HOME/esphome with all arguments passed
 # through, for example:
 #
 #   dev esphome run water-meter.yaml
@@ -16,6 +16,7 @@
 # Secrets come from ~/.config/esphome/env, a shell env file decrypted from
 # nix/secrets/esphome-env.age, which the configs read with !env_var.
 # Builds go to ~/.cache/esphome, since the generated code contains the keys.
+# ESPHOME_NOGITIGNORE stops ESPHome from writing a .gitignore into esphome/.
 #
 # `config` prints the secret values (hidden only by a terminal escape code).
 # Use `dev esphome -q config ...` when the output is captured.
