@@ -18,6 +18,8 @@ import {
 import { pickerRows, settle, move as movePick, renderPicker, deliver, PickerSearch, pickerKey, currentSession } from "./session-picker.js";
 import { HelpSearch } from "./help.js";
 
+// The dotfiles space, where agent sessions start (see mods/home), under the home folder.
+const HOME_FOLDER = "workspace/juanibiapina/dotfiles";
 const VIEWS = [["inbox", "Inbox"], ["issues", "Issues"], ["projects", "Projects"]];
 
 const KEYS = [
@@ -642,10 +644,10 @@ export default class Linear extends View {
     return `Linear notification: ${[n.title, n.subtitle].filter(Boolean).join(" — ")} ${n.url ?? ""}`.trim();
   }
 
-  // New sessions start in the home space on this Mac, where agent sessions start, or in the active space.
+  // New sessions start in the dotfiles space on this Mac, where agent sessions start, or in the active space.
   starts() {
     const all = spaces();
-    const homeSpace = all.find((s) => s.machine === null && s.name === "home");
+    const homeSpace = all.find((s) => s.machine === null && s.folder === `${home()}/${HOME_FOLDER}`);
     const active = all.find((s) => s.active);
     return [homeSpace, active && active.id !== homeSpace?.id ? active : null].filter(Boolean)
       .map((s) => ({ title: `New session in ${s.name}`, detail: s.machine ?? "", value: s }));
@@ -675,7 +677,7 @@ export default class Linear extends View {
     this.sendTo(cx, session, this.routeText(row));
   }
 
-  // n: a new session in the home space on this Mac; the home mod makes the space first when it isn't open.
+  // n: a new session in the dotfiles space on this Mac; the home mod makes the space first when it isn't open.
   routeNew(cx, row) {
     if (row.kind === "issue" && !this.ready(cx, row.issue.id)) return;
     openOverlay({ mod: "home", props: { task: this.routeText(row) }, kind: "popup", width: 1, height: 1, frame: "none" });

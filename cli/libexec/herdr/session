@@ -22,9 +22,8 @@
 // made again. Running terminals are never touched. Without a space, makes one.
 // Then starts pi in a new tab, with the task as its first message.
 //
-// The home repo and ~/Sync/notes keep their own layout: a space named home or
-// notes with pi tabs only, as the home and notes mods make them. Factory
-// spaces are never reused.
+// ~/Sync/notes keeps its own layout: a space named notes with pi tabs only, as
+// the notes mod makes it. Factory spaces are never reused.
 //
 // Prints {"space", "terminal"} as JSON; terminal is pi's, or null with --open
 // on an existing space. Needs a Herdr window: herdr-app talks to the one on
@@ -91,7 +90,6 @@ const folder = await shellFolder();
 
 let name = "";
 let companions = true;
-if (folder.endsWith("/workspace/juanibiapina/home")) [name, companions] = ["home", false];
 if (folder.endsWith("/Sync/notes")) [name, companions] = ["notes", false];
 
 // pi in a terminal that labels itself first (the inbox links a GitHub thread to

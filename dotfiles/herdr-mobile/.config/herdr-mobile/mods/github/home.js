@@ -1,13 +1,14 @@
-// The home space, where new sessions start, as desktop's ctrl-space i does on
-// the Mac (mods/home): a space named "home" in ~/workspace/juanibiapina/home,
-// cloned there when missing. Each machine has its own; the definition
-// machine's is the default.
+// The home space, where new sessions start, as desktop's ctrl-space I does on
+// the Mac (mods/home): the dotfiles space, ~/workspace/juanibiapina/dotfiles,
+// cloned there when missing. A space made here has only pi; the next
+// `dev herdr session` on a Mac adds its nvim and deltoids tabs. Each machine
+// has its own; the definition machine's is the default.
 // The classic mod links this file.
 
 import { spaces, machines, exec, run } from "herdr";
 import { startArgv } from "./routing.js";
 
-const HOME_REPO = "juanibiapina/home";
+const HOME_REPO = "juanibiapina/dotfiles";
 
 export const homeMachine = () => machines().find((m) => m.definition)?.name ?? null;
 
@@ -36,7 +37,7 @@ export async function startInHome({ machine = homeMachine(), labels = [], text =
   const open = homeSpace(machine);
   const r = open
     ? await run("tab.new", { space: open.id, name, argv })
-    : await run("space.new", { machine, name: "home", folder: await ensureClone(HOME_REPO, machine), argv });
+    : await run("space.new", { machine, folder: await ensureClone(HOME_REPO, machine), argv });
   await run("terminal.show", { terminal: r.terminal });
   return r.terminal;
 }

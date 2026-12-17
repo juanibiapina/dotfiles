@@ -5,7 +5,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, Scrollbar, v_virtual_list, VirtualListScrollHandle, InputState, Input } from "gpui-base";
-import { exec, run, theme, props, closeOverlay, openOverlay, shared, setShared, settings, spaces } from "herdr";
+import { exec, run, theme, props, closeOverlay, openOverlay, shared, setShared, settings, spaces, home } from "herdr";
 import * as gmail from "./gmail.js";
 import { lines } from "./message.js";
 import { pickerRows, settle, move as movePick, renderPicker, deliver, PickerSearch, pickerKey, currentSession } from "./session-picker.js";
@@ -18,6 +18,8 @@ const keyOf = (th) => `${CACHE_VERSION}|${th.count}|${th.date}`;
 const ROW = 21;
 const HEADER = 64;
 const COLUMN = 680;
+// The dotfiles space, where agent sessions start (see mods/home), under the home folder.
+const HOME_FOLDER = "workspace/juanibiapina/dotfiles";
 
 const KEYS = [
   { keys: ["j", "down"], label: "next thread", group: "Move", act: "next", footer: true },
@@ -408,10 +410,10 @@ export default class Mail extends View {
     return `Check the email "${item.subject || "(no subject)"}" from ${sender(item.from)}: gog gmail thread get ${item.id}`;
   }
 
-  // New sessions start in the home space on this Mac, or in the active space.
+  // New sessions start in the dotfiles space on this Mac, or in the active space.
   starts() {
     const all = spaces();
-    const homeSpace = all.find((s) => s.machine === null && s.name === "home");
+    const homeSpace = all.find((s) => s.machine === null && s.folder === `${home()}/${HOME_FOLDER}`);
     const active = all.find((s) => s.active);
     return [homeSpace, active && active.id !== homeSpace?.id ? active : null].filter(Boolean)
       .map((s) => ({ title: `New session in ${s.name}`, detail: s.machine ?? "", value: s }));
@@ -442,7 +444,7 @@ export default class Mail extends View {
     this.sendTo(cx, row, this.prompt(item));
   }
 
-  // n: a new session in the home space on this Mac; the home mod makes the space first when it isn't open.
+  // n: a new session in the dotfiles space on this Mac; the home mod makes the space first when it isn't open.
   routeNew(cx) {
     const item = this.list[this.index()];
     if (!item) return;

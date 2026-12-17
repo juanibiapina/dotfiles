@@ -5,7 +5,7 @@ description: Starts pi sessions in the Herdr window and opens project spaces the
 
 # Herdr sessions
 
-`dev herdr session` is the one way to start a session in a project. It gives the project's space its full layout: tab 1 nvim (`nvim-server`), tab 2 deltoids, then pi. It reuses the project's open space, puts back a missing nvim or deltoids tab without touching running terminals, and starts pi in a new tab. The home repo keeps its pi-only space.
+`dev herdr session` is the one way to start a session in a project. It gives the project's space its full layout: tab 1 nvim (`nvim-server`), tab 2 deltoids, then pi. It reuses the project's open space, puts back a missing nvim or deltoids tab without touching running terminals, and starts pi in a new tab.
 
 ```bash
 dev herdr session ~/workspace/<owner>/<repo>                        # pi in the project's space
