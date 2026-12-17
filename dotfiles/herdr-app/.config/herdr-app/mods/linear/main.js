@@ -9,17 +9,15 @@ import {
   v_flex, h_flex, Scrollbar, v_virtual_list, VirtualListScrollHandle, ScrollHandle,
   InputState, Input, TextareaState, Textarea, TextView,
 } from "gpui-base";
-import { exec, run, theme, props, closeOverlay, openOverlay, spaces, home, readTextFile, writeTextFile } from "herdr";
+import { exec, run, theme, props, closeOverlay, openOverlay, home, readTextFile, writeTextFile } from "herdr";
 import { createLinear, KEY_FILE } from "./linear.js";
 import {
   fromLists, issueOf, issueRows, projectRows, inboxRows, applyChange, labelToggle, workflow, pickStates,
   stateOf, labelOf, projectById, labelName, isOpen, isDoneProject, openCount, PRIORITY, OPEN_TYPES,
 } from "./model.js";
-import { pickerRows, settle, move as movePick, renderPicker, deliver, PickerSearch, pickerKey, currentSession } from "./session-picker.js";
+import { pickerRows, settle, move as movePick, renderPicker, deliver, PickerSearch, pickerKey, currentSession, newSessionStarts } from "./session-picker.js";
 import { HelpSearch } from "./help.js";
 
-// The dotfiles space, where agent sessions start (see mods/home), under the home folder.
-const HOME_FOLDER = "workspace/juanibiapina/dotfiles";
 const VIEWS = [["inbox", "Inbox"], ["issues", "Issues"], ["projects", "Projects"]];
 
 const KEYS = [
@@ -644,17 +642,8 @@ export default class Linear extends View {
     return `Linear notification: ${[n.title, n.subtitle].filter(Boolean).join(" — ")} ${n.url ?? ""}`.trim();
   }
 
-  // New sessions start in the dotfiles space on this Mac, where agent sessions start, or in the active space.
-  starts() {
-    const all = spaces();
-    const homeSpace = all.find((s) => s.machine === null && s.folder === `${home()}/${HOME_FOLDER}`);
-    const active = all.find((s) => s.active);
-    return [homeSpace, active && active.id !== homeSpace?.id ? active : null].filter(Boolean)
-      .map((s) => ({ title: `New session in ${s.name}`, detail: s.machine ?? "", value: s }));
-  }
-
   routeRows() {
-    const rows = pickerRows(this.starts(), this.routeSearch.value());
+    const rows = pickerRows(newSessionStarts(), this.routeSearch.value());
     if (this.route.at < 0 || !rows[this.route.at]) {
       this.route.at = settle(rows);
       this.routeScroll.scroll_to_item(Math.max(0, this.route.at));
