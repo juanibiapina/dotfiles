@@ -35,7 +35,7 @@ const KEYS = [
   { keys: ["z"], label: "undo", group: "Triage", act: "undo" },
   { keys: ["p"], label: "send to this session", group: "Go", act: "routeHere", footer: true },
   { keys: ["P"], label: "send to a session", group: "Go", act: "route" },
-  { keys: ["n"], label: "send to a new session in home", group: "Go", act: "routeNew", footer: true },
+  { keys: ["n"], label: "send to a new session in dotfiles", group: "Go", act: "routeNew", footer: true },
   { keys: ["o", "enter"], label: "open in Gmail", group: "Go", act: "open", footer: true },
   { keys: ["ctrl-r"], label: "reload", group: "Other", act: "reload" },
   { keys: ["?"], label: "all keys", group: "Other", act: "help", footer: true },

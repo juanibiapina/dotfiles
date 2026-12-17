@@ -34,7 +34,7 @@ const KEYS = [
   { keys: ["o"], label: "open in Linear", group: "Go", act: "open", footer: true },
   { keys: ["p"], label: "send to this session", group: "Go", act: "routeHere", footer: true },
   { keys: ["P"], label: "send to a session", group: "Go", act: "route" },
-  { keys: ["n"], label: "send to a new session in home", group: "Go", act: "routeNew", footer: true },
+  { keys: ["n"], label: "send to a new session in dotfiles", group: "Go", act: "routeNew", footer: true },
   { keys: ["Y"], label: "copy link", group: "Go", act: "copy" },
   { keys: ["s"], label: "status", group: "Issue", act: "status", issue: true, footer: true },
   { keys: ["i"], label: "assign me / unassign", group: "Issue", act: "assign", issue: true, footer: true },
