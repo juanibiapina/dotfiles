@@ -1,8 +1,8 @@
 // Starts pi, then closes itself: with props {space, folder?} a tab named "pi"
-// in that space (home, notes, mail, linear, the inbox, move), without props
+// in that space (notes, mail, linear, the inbox, move), without props
 // (ctrl-space i) a tab in the active space in its folder, and with
 // {newSpace: true, folder?, machine?, name?} a new space whose only tab is pi,
-// for the home and notes spaces only. A project space starts through
+// for the notes space only. A project space starts through
 // new-space (`dev herdr session`), which builds the same pi argv. `name` names the tab (default
 // "pi"), `args` go to pi before the task (move passes --fork), a `task` prop becomes pi's first message,
 // and a `label` prop (`key=value`, or a list of them) goes on pi's terminal
