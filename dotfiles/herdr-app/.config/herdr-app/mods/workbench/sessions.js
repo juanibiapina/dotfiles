@@ -1,4 +1,4 @@
-import { spaces, agents, terminals, machines, run, shared, setShared } from "herdr";
+import { spaces, panes, agents, terminals, machines, run, shared, setShared } from "herdr";
 
 // Agents marked with "workbench.close-when-done", by terminal address.
 export const CLOSE_WHEN_DONE = "juan.close-when-done";
@@ -20,8 +20,8 @@ export class Sessions {
     this.recent = shared("workbench.recent") ?? [];
     // Each agent's last seen status, to catch the moment a marked one stops working.
     this.statuses = {};
-    // The spaces that had a pi agent at the last render.
-    this.piSpaces = new Set();
+    // Each space's panes at the last render, to catch the moment one closes.
+    this.panesBySpace = new Map();
   }
 
   // The commands bound in the prefix as workbench.<name>.
@@ -38,7 +38,7 @@ export class Sessions {
   upkeep() {
     this.noteFocused();
     this.closeFinished();
-    this.closeWithoutPi();
+    this.closeWhenOnlyCompanions();
   }
 
   noteFocused() {
@@ -103,23 +103,42 @@ export class Sessions {
     if (kept.length !== marked.length) setShared(CLOSE_WHEN_DONE, kept);
   }
 
-  // A space whose last pi agent is gone closes, like a tmux session whose last
-  // pi ends. A space never had pi in it stays. While a machine's layout isn't
-  // ready its agents are missing, so its spaces keep their last state.
-  closeWithoutPi() {
+  // A space where a pane closes and only its nvim and deltoids tabs are left
+  // closes, like a tmux session whose last pi ends. A space not seen at the
+  // last render, or on a machine whose layout isn't ready, isn't checked.
+  closeWhenOnlyCompanions() {
     const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? null));
-    const withPi = new Set(agents().filter((a) => a.app === "pi").map((a) => a.space));
-    const next = new Set();
+    const all = panes();
+    const argv = new Map(terminals().map((t) => [t.address, t.argv ?? []]));
+    const next = new Map();
     for (const space of spaces()) {
-      if (!ready.has(space.machine ?? null)) {
-        if (this.piSpaces.has(space.id)) next.add(space.id);
-      } else if (withPi.has(space.id)) {
-        next.add(space.id);
-      } else if (this.piSpaces.has(space.id)) {
+      if (!ready.has(space.machine ?? null)) continue;
+      const tabIds = new Set(space.tabs.map((t) => t.id));
+      const now = new Set(all.filter((p) => tabIds.has(p.tab)).map((p) => p.pane));
+      const before = this.panesBySpace.get(space.id);
+      const lost = before && [...before].some((p) => !now.has(p));
+      if (lost && space.tabs.length > 0 && space.tabs.every((tab) => isCompanion(tab, all, argv))) {
         if (space.active) this.selectLast();
         run("space.close", { id: space.id, confirmed: true });
+        continue;
       }
+      next.set(space.id, now);
     }
-    this.piSpaces = next;
+    this.panesBySpace = next;
   }
 }
+
+// A project's nvim and deltoids tabs, by tab name and program, as dev herdr
+// session recognizes them.
+const COMPANIONS = [
+  ["nvim", "nvim-server"],
+  ["deltoids", "deltoids"],
+];
+
+// A tab of one pane that is nvim or deltoids. A split beside it keeps the space.
+const isCompanion = (tab, all, argv) => {
+  const inTab = all.filter((p) => p.tab === tab.id);
+  if (inTab.length !== 1) return false;
+  const program = argv.get(inTab[0].terminal) ?? [];
+  return COMPANIONS.some(([name, bin]) => tab.name === name || program.includes(bin));
+};
