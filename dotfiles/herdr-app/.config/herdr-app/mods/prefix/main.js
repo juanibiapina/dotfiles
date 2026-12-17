@@ -13,7 +13,7 @@ const CATEGORIES = [
     ["v", "workbench.toggle-children", "Expand sub-sessions"],
     ["c", "tab.new", "New shell in this space"],
     ["i", "mod.open:new-pi", "New pi in this space"],
-    ["I", "mod.open:home", "Home pi"],
+    ["I", "mod.open:home", "Dotfiles pi"],
     ["a", "workbench.attention", "Needs attention"],
     ["q", "workbench.close-when-done", "Close when done"],
     ["M", "mod.open:move", "Move session to a space"],

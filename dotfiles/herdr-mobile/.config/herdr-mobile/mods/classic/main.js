@@ -287,7 +287,7 @@ export default class Classic extends View {
   hostSheet(t) {
     const hosts = connectedMachines();
     return v_flex().w_full().px(4).pb(8)
-      .child(div().px(14).pb(8).text_size(17).font_bold().text_color(t.foreground).child("Start pi in home on"))
+      .child(div().px(14).pb(8).text_size(17).font_bold().text_color(t.foreground).child("Start pi in dotfiles on"))
       .when(!hosts.length, (el) => el.child(div().px(14).py(10).text_size(14).text_color(t.muted).child("No machine is connected.")))
       .children(hosts.map((m) => h_flex().id(`host-${m.name}`).gap(12).px(14).py(14).items_center().rounded(10)
         .when(Boolean(this.starting) && this.starting !== m.name, (el) => el.opacity(0.4))
