@@ -80,16 +80,15 @@ class Galleries {
         .child(div().flex_1().truncate().text_size(13).font_semibold().text_color(t.muted).child(s.name))
         .child(div().text_size(12).text_color(t.dim).child(s.machine)));
       for (const e of s.entries) {
-        const fresh = e.unseen;
         const first = e.data.images[0];
         rows.push(h_flex().id(`g-${e.id}`).gap(12).px(12).py(10).items_center().rounded(10)
           .on_click(() => openGallery(s, e))
           .child(div().size(56).rounded(8).overflow_hidden().bg(t.surface)
             .child(image(first.path, { on: s.machine }).size(56)))
           .child(v_flex().flex_1().min_w(0).gap(2)
-            .child(div().truncate().text_size(16).text_color(t.foreground).when(fresh, (el) => el.font_semibold()).child(e.data.title ?? "Images"))
+            .child(div().truncate().text_size(16).text_color(t.foreground).when(e.unseen, (el) => el.font_semibold()).child(e.data.title ?? "Images"))
             .child(div().text_size(13).text_color(t.muted).child(`${plural(e.data.images.length)} · ${when(e.timestamp)}`)))
-          .when(fresh, (el) => el.child(div().size(10).rounded_full().bg(t.accent))));
+          .when(e.unseen, (el) => el.child(div().size(10).rounded_full().bg(t.accent))));
       }
     }
     const empty = v_flex().items_center().mt(60).gap(10).px(24)
@@ -106,7 +105,7 @@ class Gallery {
     this.gallery = gallery;
     this.at = 0;
     this.errors = {};
-    if (gallery.unseen) data.markSeen({ terminal: gallery.terminal, machine: gallery.machine }, gallery.id);
+    if (gallery.unseen) data.markSeen(gallery, gallery.id);
   }
 
   go(at, cx) {

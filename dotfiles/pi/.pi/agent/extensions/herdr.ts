@@ -24,7 +24,8 @@ export default function (pi: ExtensionAPI) {
 	let bumps = 0;
 	pi.events.on("session-data", (event) => {
 		const unseen = (event as { unseen?: unknown } | undefined)?.unseen;
-		const data = `pi.data=${Date.now()}-${++bumps}`;
-		void (typeof unseen === "string" && unseen ? label(data, `pi.unseen.${unseen}=1`) : label(data));
+		const values = [`pi.data=${Date.now()}-${++bumps}`];
+		if (typeof unseen === "string" && unseen) values.push(`pi.unseen.${unseen}=1`);
+		void label(...values);
 	});
 }

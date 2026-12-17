@@ -106,10 +106,6 @@ export default class Images extends View {
     return i >= 0 ? i : galleries.length ? 0 : -1;
   }
 
-  markSeen(gallery) {
-    if (gallery.entry.unseen) this.data.markSeen(gallery.session, gallery.entry.id);
-  }
-
   openGallery(gallery, imageAt = 0) {
     this.selected = { terminal: gallery.session.terminal, id: gallery.entry.id };
     this.imageAt = imageAt;
@@ -223,7 +219,7 @@ export default class Images extends View {
       }
       const on = i === at;
       const { title, images } = g.entry.data;
-      // render marks the open gallery seen after building these rows.
+      // The open gallery's entry was read before render marked it seen.
       const unseen = g.entry.unseen && !on;
       rows.push(h_flex().id(`gallery-${i}`).flex_none().gap(10).pl(10).pr(12).py(8).rounded(8).items_center()
         .border_l_2().border_color(on ? t.accent : t.popover)
@@ -318,7 +314,7 @@ export default class Images extends View {
     const at = this.current(galleries);
     const gallery = galleries[at];
     if (gallery) {
-      this.markSeen(gallery);
+      if (gallery.entry.unseen) this.data.markSeen(gallery.session, gallery.entry.id);
       this.want(cx, gallery.session.machine, imageOf(gallery, this.imageAt));
     }
     return v_flex()
