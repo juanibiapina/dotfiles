@@ -1,7 +1,7 @@
 // Juan's Spaces, as the app looked before the definition, in the order of
-// desktop's workbench Sessions list: every space with agents, under it (by
-// name, sub-agents under their parent), by machine (the definition machine
-// first), leaving out factory spaces, and a round + that starts pi in the home space
+// desktop's workbench Sessions list: every space with agents, under it (in its
+// tabs' order, sub-agents under their parent), by machine (the definition
+// machine first), leaving out factory spaces, and a round + that starts pi in the home space
 // (home.js) on a machine you pick. Every new session is pi. Below them, the
 // Claude and Codex plan usage (usage.js).
 // One mod, many faces, chosen by props:
@@ -61,8 +61,17 @@ const isNotes = (s) => s.machine === "mini" && s.named && s.name === "notes";
 const isFactory = (s) => s.id.split("/").pop().startsWith("factory-");
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 
+// Orders a space's agents by their place in its tabs, then the ones in no tab
+// (sub-agents without a pane) by title. agents() has no documented order.
+function byTab(space) {
+  const at = new Map(space.tabs.flatMap((t) => t.terminals).map((address, i) => [address, i]));
+  const place = (a) => at.get(a.address) ?? at.size;
+  return (a, b) => place(a) - place(b) || byName(title(a), title(b));
+}
+
 // Groups as desktop's workbench lists them: by machine (the definition
-// machine first, then by name), then spaces by name, each with its sessions.
+// machine first, then by name), then spaces by name, each with its sessions in
+// the order of their tabs, pane order within a tab.
 // Agents in no space are apart. Factory spaces and the notes space hide, with
 // their sessions. A space without sessions hides too, and so does everything
 // on an offline machine.
@@ -74,8 +83,7 @@ function grouped() {
   const sorted = spaces()
     .filter((s) => online.has(s.machine) && !isNotes(s) && !isFactory(s))
     .sort((a, b) => first(a.machine) - first(b.machine) || byName(a.machine, b.machine) || byName(a.name, b.name));
-  const byTitle = [...all].sort((a, b) => byName(title(a), title(b)));
-  const list = sorted.map((space) => ({ space, agents: family(byTitle.filter((a) => a.space === space.id)) }))
+  const list = sorted.map((space) => ({ space, agents: family(all.filter((a) => a.space === space.id).sort(byTab(space))) }))
     .filter((g) => g.agents.length > 0);
   const loose = family(all.filter((a) => !a.space).sort(byUrgency));
   return { list, loose };

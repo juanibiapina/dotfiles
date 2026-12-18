@@ -4,7 +4,7 @@ import { agents, terminals, spaces, panes, focused, run, exec, theme, layout, se
 
 import { readTextFile, home } from "herdr";
 import { snapshot } from "./snapshot.js";
-import { find, isFactory, sortedSpaces, byName } from "./lists.js";
+import { find, isFactory, sortedSpaces } from "./lists.js";
 import { Sessions, CLOSE_WHEN_DONE } from "./sessions.js";
 import { PROVIDERS, usageDue, fetchUsage, usageRows, pace } from "./usage.js";
 
@@ -259,7 +259,7 @@ export default class Workbench extends View {
     const terms = terminals();
     const reports = new Map(terms.map((k) => [k.address, k.report?.msg]));
     const retro = new Map(terms.map((k) => [k.address, k.labels?.["pi.retro"]]));
-    const trees = groups.map((g) => this.tree(g.agents, paned, reports));
+    const trees = groups.map((g) => this.tree(g.agents, paned));
     this.trees = trees;
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => !n.a.peek).map((n) => n.a.address)));
     this.entries = this.listEntries(trees);
@@ -354,8 +354,9 @@ export default class Workbench extends View {
   // them: a listed agent whose parent is listed too, and live sub-agents
   // without a pane, which agents() leaves out (`peek` marks them; `paned` is
   // every agent with a pane).
-  // Top-level sessions go by name. Each node: { a, depth, kids (all descendants) }.
-  tree(members, paned, reports) {
+  // Top-level sessions keep agents()'s order, which is their tabs' order in the
+  // bottom bar. Each node: { a, depth, kids (all descendants) }.
+  tree(members, paned) {
     const listed = new Set(members.map((a) => a.address));
     const kidsOf = (address) => [
       ...members.filter((k) => this.parents.get(k.address) === address),
@@ -372,8 +373,7 @@ export default class Workbench extends View {
       const below = kidsOf(a.address).flatMap((k) => walk(k, depth + 1));
       return [{ a, depth, kids: below.map((n) => n.a) }, ...below];
     };
-    const roots = members.filter((a) => !listed.has(this.parents.get(a.address)))
-      .sort((a, b) => byName(agentName(a, reports), agentName(b, reports)));
+    const roots = members.filter((a) => !listed.has(this.parents.get(a.address)));
     return roots.flatMap((a) => walk(a, 0));
   }
 

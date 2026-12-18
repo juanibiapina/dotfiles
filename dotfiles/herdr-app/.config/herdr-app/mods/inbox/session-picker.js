@@ -96,7 +96,7 @@ export function pickerRows(starts = [], query = "") {
   const hit = (a) => !query || fuzzy([agentName(a, reports), spaceOf.get(a.space)?.name ?? a.space_name, machineOf.get(a.space)].filter(Boolean).join(" "), query);
   const rows = [];
   for (const space of sortedSpaces()) {
-    const members = all.filter((a) => a.space === space.id && hit(a)).sort((a, b) => byName(agentName(a, reports), agentName(b, reports)));
+    const members = all.filter((a) => a.space === space.id && hit(a));
     if (!members.length) continue;
     rows.push({ kind: "space", space });
     for (const a of members) rows.push(session(a));

@@ -91,16 +91,21 @@ const copyLink = (id) => gmail.webUrl(id).then((url) => copy(url, "Gmail link"))
 const prompt = (th) => `Check the email "${th.subject || "(no subject)"}" from ${sender(th.from)}: gog gmail thread get ${th.id}`;
 
 // Every running agent, as the Spaces list orders them: by machine (the
-// definition machine first), then by space and title. Sub-agents stay out, and
-// so do the cached sessions of an offline machine.
+// definition machine first), then by space (spaces can share a name, like ~),
+// then in the order of their tabs.
+// Sub-agents stay out, and so do the cached sessions of an offline machine.
 function sessions() {
+  // agents() has no documented order: a terminal's place in its space's tabs.
+  const at = new Map(spaces().flatMap((s) => s.tabs.flatMap((t) => t.terminals).map((address, i) => [address, i])));
+  const place = (a) => at.get(a.address) ?? at.size;
   const def = machines().find((m) => m.definition)?.name ?? null;
   const first = (m) => (m === def ? 0 : 1);
   const online = new Set(machines().filter((m) => m.state === "connected" || m.state === "connecting").map((m) => m.name));
   return agents().filter((a) => a.state === "live" && !a.parent && online.has(a.machine))
     .map((a) => ({ a, title: a.title || a.program?.name || a.address, where: [a.space_name, a.machine].filter(Boolean).join(" · ") }))
     .sort((x, y) => first(x.a.machine) - first(y.a.machine) || (x.a.machine ?? "").localeCompare(y.a.machine ?? "")
-      || (x.a.space_name ?? "").localeCompare(y.a.space_name ?? "") || x.title.localeCompare(y.title));
+      || (x.a.space_name ?? "").localeCompare(y.a.space_name ?? "") || (x.a.space ?? "").localeCompare(y.a.space ?? "")
+      || place(x.a) - place(y.a) || x.title.localeCompare(y.title));
 }
 
 async function deliver(a, text) {
