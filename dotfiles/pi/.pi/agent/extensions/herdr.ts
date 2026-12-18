@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 // Labels pi's Herdr terminal with these labels:
@@ -11,7 +13,11 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 //   entry no Herdr client has opened yet. It is set in the same hc call as
 //   pi.data, so a viewer that reads the new entry sees the label too; the
 //   viewer removes it when the entry is opened.
+// /spinoff <prompt> starts a fork of the session in a new tab of the same
+// space, through an hc terminal labelled with that space and a new tab id.
 export default function (pi: ExtensionAPI) {
+	registerSpinoff(pi);
+
 	const terminal = process.env.HC_TERMINAL_ID;
 	if (!terminal) return;
 	const label = (...values: string[]) =>
@@ -28,4 +34,80 @@ export default function (pi: ExtensionAPI) {
 		if (typeof unseen === "string" && unseen) values.push(`pi.unseen.${unseen}=1`);
 		void label(...values);
 	});
+}
+
+const spinoffReminder =
+	"This session was spun off from another session to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.";
+
+// Registered outside Herdr too, so /spinoff there shows a notice instead of
+// reaching the model as a message.
+function registerSpinoff(pi: ExtensionAPI) {
+	pi.registerFlag("spinoff", {
+		description: "Started by /spinoff: name the session for its new task",
+		type: "boolean",
+		default: false,
+	});
+
+	let reminded = false;
+	pi.on("before_agent_start", () => {
+		if (reminded || !pi.getFlag("spinoff")) return;
+		reminded = true;
+		return { message: { customType: "spinoff-name-reminder", content: spinoffReminder, display: false } };
+	});
+
+	pi.registerCommand("spinoff", {
+		description: "Start a fork of this session in a new Herdr tab (usage: /spinoff <prompt>)",
+		handler: async (args, ctx) => {
+			const prompt = args.trim();
+			if (!prompt) {
+				ctx.ui.notify("Usage: /spinoff <prompt>", "error");
+				return;
+			}
+			const space = await herdrSpace(pi);
+			if (!space) {
+				ctx.ui.notify("/spinoff needs a pi running in Herdr", "error");
+				return;
+			}
+			const file = ctx.sessionManager.getSessionFile();
+			const fork = file && existsSync(file) ? ["--fork", file] : [];
+			const result = await pi.exec(
+				"hc",
+				[
+					"run", "--bg", "--no-parent", "--keep", "--cwd", ctx.cwd,
+					"--label", `herdr.space=${space}`,
+					"--label", `herdr.tab=tb${randomBytes(16).toString("hex")}`,
+					"--", "login-exec", process.env.CODING_AGENT || "pi", ...fork,
+					// pi reads `--spinoff <word>` as the flag's value and drops it,
+					// so `--` must come between the flag and the prompt.
+					"--spinoff", "--", prompt,
+				],
+				{ timeout: 10_000 },
+			);
+			if (result.code !== 0) {
+				ctx.ui.notify(`Spinoff failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
+				return;
+			}
+			const line = prompt.split("\n")[0];
+			ctx.ui.notify(`Spun off: ${line.length > 60 ? `${line.slice(0, 59)}…` : line}`, "info");
+		},
+	});
+}
+
+// The space of the nearest terminal up the parent chain that has one: a
+// sub-agent pi lives in its parent's tab and has no herdr.space of its own.
+async function herdrSpace(pi: ExtensionAPI): Promise<string | undefined> {
+	let address: string | null | undefined = process.env.HC_TERMINAL_ID;
+	while (address) {
+		const result = await pi.exec("hc", ["get", address, "--json"], { timeout: 10_000 }).catch(() => undefined);
+		if (!result || result.code !== 0) return;
+		let info: { parent?: string | null; labels?: Record<string, string> };
+		try {
+			info = JSON.parse(result.stdout);
+		} catch {
+			return;
+		}
+		const space = info.labels?.["herdr.space"];
+		if (space) return space;
+		address = info.parent;
+	}
 }
