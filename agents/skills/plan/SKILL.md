@@ -23,13 +23,14 @@ right thing from the plan alone?
 
 ### 1. Load skills
 
-Load all three before reading any source:
+Load all four before reading any source:
 
 - `vocabulary` — consistent software-design terms in the plan
 - `deep-modules` — designing the code
 - `documentation` — structuring the plan
+- `bitter-lesson` — choosing the approach
 
-Completion criterion: all three loaded before the first source-file read.
+Completion criterion: all four loaded before the first source-file read.
 
 ### 2. Research
 
