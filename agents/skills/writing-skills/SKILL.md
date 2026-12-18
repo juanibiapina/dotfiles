@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: Guidance and vocabulary for writing agent prompts, covering skills, prompt templates, and the pi system prompt. Use when authoring, revising, reviewing, or pruning a skill, prompt template, or SYSTEM.md, writing a skill description, deciding what lives in SKILL.md versus a linked file, or diagnosing why a skill misfires.
+description: Use when writing an agent prompt.
 ---
 
 # Writing Skills
@@ -21,7 +21,7 @@ State *what* to achieve and *why*, not *how* to execute. Trust the agent to figu
 
 ## Descriptions
 
-The description is the only part of a skill the agent sees before loading it, so it decides when the skill fires. Write it in third person as "<what it does>. Use when <triggers>.", using the words the user would actually type.
+The description is the only part of a skill the agent sees before loading it, so its job is to tell the agent when to consult the skill: the moment in a task when the agent needs the skill to make a decision or take a step. Find that moment, then write it as one short clause, "Use when <moment>.", such as "Use when deciding how to solve a problem." Name the general moment in the words the agent would think, and trust the model to recognise every case of it. A list of cases, keywords, or examples covers only the cases someone thought of and misses the rest, and a summary of what the skill is or contains matches nothing the agent is deciding.
 
 ## Degrees of freedom
 
