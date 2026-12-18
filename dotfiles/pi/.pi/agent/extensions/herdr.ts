@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
@@ -14,7 +14,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 //   pi.data, so a viewer that reads the new entry sees the label too; the
 //   viewer removes it when the entry is opened.
 // /spinoff <prompt> starts a fork of the session in a new tab of the same
-// space, through an hc terminal labelled with that space and a new tab id.
+// space, through an hc terminal labelled with that space and a new tab id,
+// and records it as a "spinoff" custom entry in the session that ran it.
 export default function (pi: ExtensionAPI) {
 	registerSpinoff(pi);
 
@@ -35,6 +36,12 @@ export default function (pi: ExtensionAPI) {
 		void label(...values);
 	});
 }
+
+type SpinoffData = {
+	prompt: string;
+	// Session id of the fork, absent when nothing was forked.
+	session?: string;
+};
 
 const spinoffReminder =
 	"This session was spun off from another session to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.";
@@ -69,7 +76,9 @@ function registerSpinoff(pi: ExtensionAPI) {
 				return;
 			}
 			const file = ctx.sessionManager.getSessionFile();
-			const fork = file && existsSync(file) ? ["--fork", file] : [];
+			// Without --fork, pi warns about an unknown --session-id before its TUI starts.
+			const session = file && existsSync(file) ? randomUUID() : undefined;
+			const fork = session ? ["--fork", file!, "--session-id", session] : [];
 			const result = await pi.exec(
 				"hc",
 				[
@@ -87,6 +96,7 @@ function registerSpinoff(pi: ExtensionAPI) {
 				ctx.ui.notify(`Spinoff failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
 				return;
 			}
+			pi.appendEntry<SpinoffData>("spinoff", session ? { prompt, session } : { prompt });
 			const line = prompt.split("\n")[0];
 			ctx.ui.notify(`Spun off: ${line.length > 60 ? `${line.slice(0, 59)}…` : line}`, "info");
 		},
