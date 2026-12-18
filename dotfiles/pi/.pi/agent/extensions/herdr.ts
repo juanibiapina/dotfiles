@@ -96,7 +96,7 @@ function registerSpinoff(pi: ExtensionAPI) {
 				ctx.ui.notify(`Spinoff failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
 				return;
 			}
-			pi.appendEntry<SpinoffData>("spinoff", session ? { prompt, session } : { prompt });
+			pi.appendEntry<SpinoffData>("spinoff", { prompt, session });
 			const line = prompt.split("\n")[0];
 			ctx.ui.notify(`Spun off: ${line.length > 60 ? `${line.slice(0, 59)}…` : line}`, "info");
 		},
