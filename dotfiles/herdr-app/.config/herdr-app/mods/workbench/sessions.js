@@ -41,8 +41,17 @@ export class Sessions {
   upkeep() {
     this.noteFocused();
     this.closeFinished();
-    this.moveNewTabsLast();
-    this.closeWhenOnlyCompanions();
+    const ready = new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? null));
+    const byTab = new Map();
+    for (const p of panes()) {
+      if (!byTab.has(p.tab)) byTab.set(p.tab, []);
+      byTab.get(p.tab).push(p);
+    }
+    let argv;
+    const argvOf = (address) => (argv ??= new Map(terminals().map((t) => [t.address, t.argv ?? []]))).get(address) ?? [];
+    const companion = (tab) => isCompanion(tab.name, byTab.get(tab.id) ?? [], argvOf);
+    this.moveNewTabsLast(ready, companion);
+    this.closeWhenOnlyCompanions(ready, byTab, companion);
   }
 
   noteFocused() {
@@ -107,16 +116,12 @@ export class Sessions {
     if (kept.length !== marked.length) setShared(CLOSE_WHEN_DONE, kept);
   }
 
-  // Herdr puts a shown new tab after the selected one; move it last, in the
-  // order new tabs were made. The nvim and deltoids tabs dev herdr session
-  // puts back keep their place. A space seen for the first time records its
-  // tabs and moves none; one on a machine whose layout isn't ready keeps its
-  // old record.
-  moveNewTabsLast() {
-    const ready = readyMachines();
-    let byTab;
-    const panesOf = (tab) => (byTab ??= panesByTab()).get(tab) ?? [];
-    const argvOf = lazyArgv();
+  // Herdr puts a shown new tab after the selected one; move new tabs last,
+  // keeping their order. The nvim and deltoids tabs dev herdr session puts
+  // back keep their place. A space seen for the first time records its tabs
+  // and moves none; one on a machine whose layout isn't ready keeps its old
+  // record.
+  moveNewTabsLast(ready, companion) {
     const next = new Map();
     for (const space of spaces()) {
       if (!ready.has(space.machine ?? null)) {
@@ -126,7 +131,7 @@ export class Sessions {
       const before = this.tabsBySpace.get(space.id);
       next.set(space.id, new Set(space.tabs.map((t) => t.id)));
       if (!before) continue;
-      const fresh = space.tabs.filter((t) => !before.has(t.id) && !isCompanion(t.name, panesOf(t.id), argvOf));
+      const fresh = space.tabs.filter((t) => !before.has(t.id) && !companion(t));
       const tail = space.tabs.slice(space.tabs.length - fresh.length);
       if (fresh.every((t, i) => t.id === tail[i].id)) continue;
       for (const t of fresh) run("tab.move", { id: t.id, index: space.tabs.length });
@@ -137,17 +142,14 @@ export class Sessions {
   // A space where a pane closes and only its nvim and deltoids tabs are left
   // closes, like a tmux session whose last pi ends. A space not seen at the
   // last render, or on a machine whose layout isn't ready, isn't checked.
-  closeWhenOnlyCompanions() {
-    const ready = readyMachines();
-    const byTab = panesByTab();
-    const argvOf = lazyArgv();
+  closeWhenOnlyCompanions(ready, byTab, companion) {
     const next = new Map();
     for (const space of spaces()) {
       if (!ready.has(space.machine ?? null)) continue;
       const now = new Set(space.tabs.flatMap((t) => byTab.get(t.id) ?? []).map((p) => p.pane));
       const before = this.panesBySpace.get(space.id);
       const lost = before && [...before].some((p) => !now.has(p));
-      if (lost && space.tabs.length > 0 && space.tabs.every((t) => isCompanion(t.name, byTab.get(t.id) ?? [], argvOf))) {
+      if (lost && space.tabs.length > 0 && space.tabs.every(companion)) {
         if (space.active) this.selectLast();
         run("space.close", { id: space.id, confirmed: true });
         continue;
@@ -157,24 +159,6 @@ export class Sessions {
     this.panesBySpace = next;
   }
 }
-
-// Names of the machines whose layout is ready (null for this one).
-const readyMachines = () => new Set(machines().filter((m) => m.layout === "ready").map((m) => m.name ?? null));
-
-const panesByTab = () => {
-  const byTab = new Map();
-  for (const p of panes()) {
-    if (!byTab.has(p.tab)) byTab.set(p.tab, []);
-    byTab.get(p.tab).push(p);
-  }
-  return byTab;
-};
-
-// A terminal's argv by address, read from Herdr on first use.
-const lazyArgv = () => {
-  let argv;
-  return (address) => (argv ??= new Map(terminals().map((t) => [t.address, t.argv ?? []]))).get(address) ?? [];
-};
 
 // A project's nvim and deltoids tabs, by tab name and program, as dev herdr
 // session recognizes them.
