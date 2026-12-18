@@ -15,7 +15,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 //   viewer removes it when the entry is opened.
 // /spinoff <prompt> starts a fork of the session in a new tab of the same
 // space, through an hc terminal labelled with that space and a new tab id,
-// and records it as a "spinoff" custom entry in the session that ran it.
+// and records it as a "spinoff" custom message in the session that ran it.
 export default function (pi: ExtensionAPI) {
 	registerSpinoff(pi);
 
@@ -53,6 +53,17 @@ function registerSpinoff(pi: ExtensionAPI) {
 		description: "Started by /spinoff: name the session for its new task",
 		type: "boolean",
 		default: false,
+	});
+
+	// The fork starts from a copy of the parent's file, which usually already
+	// holds the spinoff message; in the fork it would claim its own task was
+	// handed off.
+	pi.on("context", (event, ctx) => {
+		const own = ctx.sessionManager.getSessionId();
+		const messages = event.messages.filter(
+			(m) => !(m.role === "custom" && m.customType === "spinoff" && (m.details as SpinoffData | undefined)?.session === own),
+		);
+		if (messages.length !== event.messages.length) return { messages };
 	});
 
 	let reminded = false;
@@ -96,7 +107,17 @@ function registerSpinoff(pi: ExtensionAPI) {
 				ctx.ui.notify(`Spinoff failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
 				return;
 			}
-			pi.appendEntry<SpinoffData>("spinoff", { prompt, session });
+			pi.sendMessage<SpinoffData>(
+				{
+					customType: "spinoff",
+					content: session
+						? `Spun off this task to forked session ${session}:\n\n${prompt}`
+						: `Spun off this task to a new session:\n\n${prompt}`,
+					display: true,
+					details: { prompt, session },
+				},
+				{ triggerTurn: false },
+			);
 			const line = prompt.split("\n")[0];
 			ctx.ui.notify(`Spun off: ${line.length > 60 ? `${line.slice(0, 59)}…` : line}`, "info");
 		},
