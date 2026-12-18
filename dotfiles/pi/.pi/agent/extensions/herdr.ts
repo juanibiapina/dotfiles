@@ -110,16 +110,12 @@ function registerSpinoff(pi: ExtensionAPI) {
 			pi.sendMessage<SpinoffData>(
 				{
 					customType: "spinoff",
-					content: session
-						? `Spun off this task to forked session ${session}:\n\n${prompt}`
-						: `Spun off this task to a new session:\n\n${prompt}`,
+					content: `Spun off this task to ${session ? `forked session ${session}` : "a new session"}:\n\n${prompt}`,
 					display: true,
 					details: { prompt, session },
 				},
 				{ triggerTurn: false },
 			);
-			const line = prompt.split("\n")[0];
-			ctx.ui.notify(`Spun off: ${line.length > 60 ? `${line.slice(0, 59)}…` : line}`, "info");
 		},
 	});
 }
