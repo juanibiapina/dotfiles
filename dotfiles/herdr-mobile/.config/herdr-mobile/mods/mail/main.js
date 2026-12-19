@@ -19,7 +19,7 @@ import { lines } from "./message.js";
 
 const POLL_MS = 120000;
 const UNDO_MS = 8000;
-const NOTES = { machine: "mini", name: "notes", folder: "Sync/notes" }; // new sessions start here, as on desktop
+const NOTES = { machine: "mini", name: "notes", folder: "Sync/notes" }; // new sessions start here
 
 const errorText = (e) => String((e && e.message) || e);
 const failed = (e) => notify({ title: "Gmail said no", body: errorText(e), level: "error", timeout: 8000 });
