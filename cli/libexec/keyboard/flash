@@ -11,7 +11,7 @@ out="$(nix build "$DOTFILES_HOME#moonlander-firmware" --no-link --print-out-path
 
 echo
 echo "==> Waiting for the Moonlander in bootloader mode"
-echo "    Hold the leftmost right thumb key and press the top-right key on the right half,"
+echo "    Hold the middle right thumb key and press the top-right key on the right half,"
 echo "    or press the reset pinhole."
 echo
 
