@@ -1,20 +1,16 @@
-// Facecam shows the webcam in a borderless window that floats above every
-// other window, in the bottom right corner of the main display. OBS captures
-// the whole display, so the stream shows the webcam where it is on screen.
+// Facecam shows the webcam, mirrored, in a window with no visible title bar
+// that stays above other windows. AeroSpace floats it (see aerospace.toml),
+// so its keys move it between workspaces and monitors. OBS captures the whole
+// display, so the stream shows the webcam where it is on screen.
 //
-// Drag the window to move it; drag its edges to resize it. Right-click for
-// the camera list, a display to move it to, and Quit. The window remembers
-// its frame.
+// Drag the picture to move the window; drag its edges to resize it.
+// Right-click for the camera list. The window remembers its frame.
 
 import AppKit
 import AVFoundation
 
 let preferredCamera = "C922"
 let defaultWidthShare: CGFloat = 0.315  // the share of the display the OBS webcam source covered
-
-final class Panel: NSPanel {
-    override var canBecomeKey: Bool { true }
-}
 
 final class CameraView: NSView {
     let session = AVCaptureSession()
@@ -52,10 +48,9 @@ final class CameraView: NSView {
             session.addInput(input)
         }
         session.commitConfiguration()
-        // Show the picture as viewers saw it in OBS, without mirroring.
         if let connection = preview.connection, connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = false
+            connection.isVideoMirrored = true
         }
         UserDefaults.standard.set(device.localizedName, forKey: "camera")
         if !session.isRunning { session.startRunning() }
@@ -72,38 +67,50 @@ final class CameraView: NSView {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    var panel: Panel!
+    var window: NSWindow!
     var camera: CameraView!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "Quit Facecam", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let appItem = NSMenuItem()
+        appItem.submenu = appMenu
+        NSApp.mainMenu = NSMenu()
+        NSApp.mainMenu?.addItem(appItem)
+
         let screen = NSScreen.screens.first!.visibleFrame
         let width = (screen.width * defaultWidthShare).rounded()
         let height = (width * 9 / 16).rounded()
         let frame = NSRect(x: screen.maxX - width, y: screen.minY, width: width, height: height)
 
-        panel = Panel(
+        // A titled window, with its title bar hidden, so AeroSpace sees a
+        // standard window it can manage; a borderless one it ignores.
+        window = NSWindow(
             contentRect: frame,
-            styleMask: [.borderless, .resizable, .nonactivatingPanel],
+            styleMask: [.titled, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.isMovableByWindowBackground = true
-        panel.hidesOnDeactivate = false
-        panel.hasShadow = false
-        panel.backgroundColor = .black
-        panel.contentAspectRatio = NSSize(width: 16, height: 9)
-        panel.minSize = NSSize(width: 160, height: 90)
-        panel.setFrameAutosaveName("Facecam")
+        window.title = "Facecam"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(button)?.isHidden = true
+        }
+        window.level = .floating
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = .black
+        window.contentAspectRatio = NSSize(width: 16, height: 9)
+        window.minSize = NSSize(width: 160, height: 90)
+        window.setFrameAutosaveName("Facecam")
 
-        camera = CameraView(frame: NSRect(origin: .zero, size: panel.frame.size))
+        camera = CameraView(frame: NSRect(origin: .zero, size: window.frame.size))
         camera.autoresizingMask = [.width, .height]
         let menu = NSMenu()
         menu.delegate = self
         camera.menu = menu
-        panel.contentView = camera
-        panel.orderFrontRegardless()
+        window.contentView = camera
+        window.makeKeyAndOrderFront(nil)
 
         AVCaptureDevice.requestAccess(for: .video) { granted in
             DispatchQueue.main.async {
@@ -111,6 +118,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
@@ -122,33 +131,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = device.uniqueID == current ? .on : .off
             menu.addItem(item)
         }
-        menu.addItem(.separator())
-        for screen in NSScreen.screens {
-            let item = NSMenuItem(title: "Move to \(screen.localizedName)", action: #selector(moveToScreen(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = screen
-            item.state = screen == panel.screen ? .on : .off
-            menu.addItem(item)
-        }
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Facecam", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
     @objc func pickCamera(_ sender: NSMenuItem) {
         if let device = sender.representedObject as? AVCaptureDevice { camera.use(device) }
-    }
-
-    // Puts the window in the bottom right corner of the screen.
-    @objc func moveToScreen(_ sender: NSMenuItem) {
-        guard let screen = sender.representedObject as? NSScreen else { return }
-        let frame = screen.visibleFrame
-        let size = panel.frame.size
-        panel.setFrameOrigin(NSPoint(x: frame.maxX - size.width, y: frame.minY))
     }
 }
 
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(.regular)
 app.run()

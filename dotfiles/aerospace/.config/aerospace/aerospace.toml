@@ -207,6 +207,10 @@ automatically-unhide-macos-hidden-apps = true
     run = ['layout floating']
 
 [[on-window-detected]]
+    if.app-id = 'com.juanibiapina.facecam'
+    run = ['layout floating']
+
+[[on-window-detected]]
     if.app-id = 'org.flameshot.Flameshot'
     run = ['layout floating']
 
