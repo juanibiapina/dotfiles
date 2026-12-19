@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# Summary: Build Facecam.app and install it in ~/Applications
+#
+# Usage: {cmd} [--no-open]
+# Options:
+#   no-open: Install without starting the app
+#
+# Builds apps/facecam with the Command Line Tools' swift, signs it with the
+# "Pi Launcher" certificate (macOS keeps the camera permission across
+# rebuilds only for the same certificate), replaces ~/Applications/Facecam.app
+# and starts it again.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+package="$_DEV_ROOT/../apps/facecam"
+installed="$HOME/Applications/Facecam.app"
+keychain="$HOME/Library/Keychains/login.keychain-db"
+
+hash=$({ /usr/bin/security find-certificate -c "Pi Launcher" -Z "$keychain" 2>/dev/null || true; } |
+  awk '/^SHA-1 hash:/ { print $3; exit }')
+if [[ -z "$hash" ]]; then
+  echo "No \"Pi Launcher\" certificate in the login keychain; run make, which creates it." >&2
+  exit 1
+fi
+
+swift build -c release --package-path "$package"
+
+staging=$(mktemp -d "${TMPDIR:-/tmp}/facecam-app.XXXXXX")
+trap 'rm -rf "$staging"' EXIT
+app="$staging/Facecam.app"
+mkdir -p "$app/Contents/MacOS"
+cp "$package/Info.plist" "$app/Contents/Info.plist"
+cp "$package/.build/release/Facecam" "$app/Contents/MacOS/Facecam"
+/usr/bin/codesign --force --keychain "$keychain" --sign "$hash" --identifier com.juanibiapina.facecam "$app"
+
+pkill -x Facecam || true
+for i in {1..50}; do
+  pgrep -x Facecam >/dev/null || break
+  sleep 0.1
+done
+mkdir -p "$HOME/Applications"
+rm -rf "$installed"
+mv "$app" "$installed"
+
+if [[ "${args[no-open]}" != "true" ]]; then
+  open "$installed"
+fi
