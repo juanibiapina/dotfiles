@@ -1,42 +1,62 @@
-// The notes space on mini:
-// ctrl-space o opens this mod, which goes to the space named "notes" on mini
-// (or back to the previous session when already there) and closes itself.
-// When mini has no notes space, it makes one in ~/Sync/notes there whose only
-// tab is pi (new-pi); ctrl-space f opens the session's nvim there. The phone's
-// Notes tab lists the same space. With a `task` prop (mail's n), it starts pi
-// on that task in the space instead, making the space first when needed.
-//
-// workbench hides it unless it is active; the session picker lists it.
+// Herdr can't look up an overlay, and focus can't tell either: after the
+// prefix popup closes, focused() reports the pane under the dialog. So the
+// dialog carries a copy of this mod with no height that keeps the dialog's id
+// in globalThis while it lives (close() runs when the dialog goes). globalThis
+// is shared by this mod's copies, survives a mod reload and starts empty with
+// the app.
 
 import { View, div } from "gpui-kit";
-import { spaces, run, exec, notify, props, openOverlay, closeOverlay } from "herdr";
+import { checking, hc as runHc, home, notify, openOverlay, closeOverlay, props } from "herdr";
 
-const MACHINE = "mini";
-const NAME = "notes";
-const FOLDER = "Sync/notes"; // under the home on MACHINE
+const LABEL = "juan.notes=nvim";
+
+async function hc(args) {
+  const r = await runHc(args);
+  if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+  return JSON.parse(r.stdout);
+}
+
+async function notesTerminal() {
+  const { terminals } = await hc(["ls", "--json", "--label", LABEL]);
+  if (terminals.length) return terminals[0].address;
+  const { address } = await hc(["run", "--json", "--bg", "--no-parent", "--rm", "--label", LABEL,
+    "--cwd", `${home()}/Sync/notes`, "--", "login-exec", "nvim", "index.md"]);
+  return address;
+}
 
 export default class Notes extends View {
   init(_props, cx) {
-    const { overlay, task } = props() ?? {};
-    const done = () => { if (overlay) closeOverlay(overlay); };
-    const newPi = (p) => openOverlay({ mod: "new-pi", props: { ...p, task }, kind: "popup", width: 1, height: 1, frame: "none" });
-    const space = spaces().find((s) => s.machine === MACHINE && s.named && s.name === NAME);
-    if (space && task) {
-      run("space.select", { id: space.id });
-      newPi({ space: space.id, folder: space.folder });
-      return done();
+    const { overlay, watch } = props() ?? {};
+    if (watch) {
+      this.dialog = overlay;
+      globalThis.notesDialog = overlay;
+      return;
     }
-    if (space) {
-      if (space.active) run("workbench.last");
-      else run("space.select", { id: space.id });
+    if (checking()) return;
+    const done = () => { if (overlay) closeOverlay(overlay); };
+    if (globalThis.notesDialog) {
+      closeOverlay(globalThis.notesDialog);
+      globalThis.notesDialog = null;
       return done();
     }
     cx.spawn(async () => {
-      const r = await exec("sh", ["-c", 'cd "$HOME/$1" && pwd', "sh", FOLDER], { on: MACHINE }).catch((e) => ({ code: 1, stderr: e.message }));
-      if (r.code !== 0) notify({ title: "Could not open notes", body: r.stderr.trim() || `no ~/${FOLDER} on ${MACHINE}`, level: "error" });
-      else newPi({ newSpace: true, machine: MACHINE, name: NAME, folder: r.stdout.trim() });
+      const address = await notesTerminal().catch((e) => { notify({ title: "Notes", body: String(e), level: "error" }); });
+      // Close this launcher first: closing it after the dialog opens hands the
+      // keyboard to the dialog's frame instead of its terminal.
       done();
+      if (!address) return;
+      openOverlay({
+        kind: "dialog", width: 0.8, height: 0.8,
+        layout: { type: "column", children: [
+          { type: "block", size: { px: 0 }, content: { mod: "notes", props: { watch: true } } },
+          { type: "block", content: { terminal: address } },
+        ] },
+      });
     });
+  }
+
+  async close() {
+    if (this.dialog && globalThis.notesDialog === this.dialog) globalThis.notesDialog = null;
   }
 
   render() {

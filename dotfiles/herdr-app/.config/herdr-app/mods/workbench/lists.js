@@ -11,7 +11,7 @@ export function find(node, id) {
 
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 export const isFactory = (s) => (s.id.split("/").pop()).startsWith("factory-");
-// The notes space on mini, opened with ctrl-space o (mods/notes).
+// The notes space on mini, which the phone's Notes tab uses.
 const isNotes = (s) => s.machine === "mini" && s.named && s.name === "notes";
 export const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 // Spaces by machine (this one first, then by machine name), then by name.
