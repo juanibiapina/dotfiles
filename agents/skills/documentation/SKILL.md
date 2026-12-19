@@ -1,6 +1,6 @@
 ---
 name: documentation
-description: "Rules for documentation, including one source of truth per fact, what belongs in README.md and AGENTS.md, where plans go, and how to write commit messages and pull request descriptions. Use when committing, rewording or amending commits (with git or but), and when writing plans, documentation, code comments, commit messages, or PR titles and descriptions."
+description: "Rules for documentation, including one source of truth per fact, what belongs in README.md and AGENTS.md, and how to write commit messages and pull request descriptions. Use when committing, rewording or amending commits (with git or but), and when writing plans, documentation, code comments, commit messages, or PR titles and descriptions."
 ---
 
 # Documentation
@@ -14,7 +14,6 @@ Every file has a purpose. Include only content that serves that purpose.
 
 - `README.md`: The front page of the repository or project. List major features at a high level. Get users installed and configured fast.
 - `AGENTS.md`: See the section below.
-- Plans: Write them to `/tmp/<repo>-<slug>-plan.md`.
 
 ## AGENTS.md
 
