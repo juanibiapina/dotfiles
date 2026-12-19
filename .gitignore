@@ -22,3 +22,5 @@ dotfiles/herdr-app/.config/herdr-app/mods/*/help.js
 # sockets into the store and honours this file but not core.excludesFile, so
 # without this entry flake evaluation fails while nvim is open
 /.local/
+# swift build output of apps/facecam
+/apps/facecam/.build/
