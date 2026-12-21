@@ -175,16 +175,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if self?.dictation == current, self?.state == .recording { self?.stop() }
         }
 
-        let profile = self.profile
+        var profile = self.profile
         DispatchQueue.global(qos: .userInitiated).async {
             let token = Result { try Account.accessToken() }
+            if case .success(let accessToken) = token {
+                if Profile.hasSnapshot {
+                    // Settings changed on another device apply from the next dictation.
+                    DispatchQueue.global(qos: .utility).async { Profile.refresh(accessToken: accessToken) }
+                } else {
+                    Profile.refresh(accessToken: accessToken)
+                    profile = Profile.load()
+                }
+            }
+            let settings = profile
             DispatchQueue.main.async {
                 guard self.dictation == current else { return }
                 guard case .success(let accessToken) = token, let userID = Account.userID else {
                     if case .failure(let error) = token { self.fail("\(error)") } else { self.fail(Account.noSessionMessage) }
                     return
                 }
-                let stream = DictationStream(accessToken: accessToken, userID: userID, profile: profile, app: app) { result in
+                let stream = DictationStream(accessToken: accessToken, userID: userID, profile: settings, app: app) { result in
                     if self.dictation == current { self.finished(result) }
                 }
                 self.stream = stream

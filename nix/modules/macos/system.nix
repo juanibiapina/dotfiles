@@ -121,10 +121,6 @@ in
       "Tinycast"
       "WhatsApp"
     ] + ''
-      # Dictate replaces Wispr Flow.
-      launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} /usr/bin/osascript \
-        -e 'tell application "System Events" to if exists login item "Wispr Flow" then delete login item "Wispr Flow"' \
-        >/dev/null || true
       if ! /usr/bin/pgrep -qx Spotify; then
         sudo -u ${cfg.username} /bin/sh -c '
           set_prefs() {
@@ -385,7 +381,6 @@ in
         "tinycast" # open source Raycast alternative, runs Raycast extensions
         "tuple" # remote pair programming
         "whatsapp"
-        "wispr-flow" # voice dictation
         "zoom"
       ];
     };

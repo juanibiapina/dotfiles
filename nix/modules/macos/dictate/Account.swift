@@ -8,7 +8,6 @@ struct DictateError: Error, CustomStringConvertible {
 
 private let applicationSupport = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support")
-private let wisprDirectory = applicationSupport.appendingPathComponent("Wispr Flow")
 private let ownDirectory = applicationSupport.appendingPathComponent("Dictate")
 
 private func readJSON(_ url: URL) -> [String: Any]? {
@@ -21,6 +20,20 @@ private func writeJSON(_ object: [String: Any], to url: URL) throws {
     let data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted])
     try data.write(to: url, options: .atomic)
     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+}
+
+/// Sends a request and waits for the answer.
+private func send(_ request: URLRequest) -> (status: Int, json: [String: Any]?, error: Error?) {
+    var answer: (status: Int, json: [String: Any]?, error: Error?) = (0, nil, nil)
+    let done = DispatchSemaphore(value: 0)
+    URLSession.shared.dataTask(with: request) { data, response, error in
+        defer { done.signal() }
+        answer.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        answer.error = error
+        answer.json = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+    }.resume()
+    done.wait()
+    return answer
 }
 
 /// Dictate's own sign-in to Juan's Flow account, kept in
@@ -220,25 +233,12 @@ enum Account {
         }
         throw DictateError("Could not refresh the Flow sign-in (HTTP \(answer.status)).")
     }
-
-    private static func send(_ request: URLRequest) -> (status: Int, json: [String: Any]?, error: Error?) {
-        var answer: (status: Int, json: [String: Any]?, error: Error?) = (0, nil, nil)
-        let done = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            defer { done.signal() }
-            answer.status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            answer.error = error
-            answer.json = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
-        }.resume()
-        done.wait()
-        return answer
-    }
 }
 
-/// What the dictation service needs to know about Juan. Wispr Flow's settings
-/// supply it, and ~/.config/dictate/config.json overrides them. The last
-/// values read from Wispr Flow are kept in Dictate's own folder, so Dictate
-/// works after Wispr Flow's data is gone.
+/// What the dictation service needs to know about Juan. His Flow account
+/// supplies it, and ~/.config/dictate/config.json overrides it. The last
+/// values from the account are kept in Dictate's own folder, so a dictation
+/// never waits for them after the first one.
 struct Profile {
     var firstName = ""
     var lastName = ""
@@ -256,16 +256,46 @@ struct Profile {
     private static let configFile = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".config/dictate/config.json")
 
+    static var hasSnapshot: Bool {
+        FileManager.default.fileExists(atPath: snapshotFile.path)
+    }
+
+    /// Fetches the settings of the Flow account and saves them for `load`.
+    /// Blocks on the network. A failure keeps the saved values.
+    ///
+    /// The Wispr Flow app reads the same two addresses. They take the access
+    /// token alone, without "Bearer".
+    static func refresh(accessToken: String) {
+        func get(_ path: String) -> [String: Any]? {
+            var request = URLRequest(url: URL(string: "https://api.wisprflow.ai/api/v1/user/" + path)!)
+            request.timeoutInterval = 10
+            request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+            let answer = send(request)
+            guard answer.status == 200, let json = answer.json else {
+                log("could not refresh the Flow settings: \(path) answered \(answer.error?.localizedDescription ?? "HTTP \(answer.status)")")
+                return nil
+            }
+            return json
+        }
+
+        var snapshot = readJSON(snapshotFile) ?? [:]
+        if let profile = get("profile") {
+            snapshot["firstName"] = profile["first_name"]
+            snapshot["lastName"] = profile["last_name"]
+            snapshot["email"] = profile["email"]
+        }
+        if let preferences = get("preferences")?["preferences"] as? [String: Any] {
+            snapshot["selectedLanguages"] = preferences["output_languages"]
+            snapshot["personalizationStyles"] = preferences["personalization_styles"]
+            snapshot["cleanup"] = preferences["auto_cleanup_level"]
+        }
+        if !snapshot.isEmpty {
+            try? writeJSON(snapshot.filter { !($0.value is NSNull) }, to: snapshotFile)
+        }
+    }
+
     static func load() -> Profile {
         var profile = Profile()
-        if let user = (readJSON(wisprDirectory.appendingPathComponent("config.json"))?["prefs"] as? [String: Any])?["user"] as? [String: Any] {
-            var snapshot: [String: Any] = [:]
-            for key in ["firstName", "lastName", "email", "selectedLanguages", "personalizationStyles"] {
-                snapshot[key] = user[key]
-            }
-            snapshot["cleanup"] = (user["autoCleanup"] as? [String: Any])?["level"]
-            try? writeJSON(snapshot, to: snapshotFile)
-        }
         if let snapshot = readJSON(snapshotFile) {
             profile.firstName = snapshot["firstName"] as? String ?? ""
             profile.lastName = snapshot["lastName"] as? String ?? ""

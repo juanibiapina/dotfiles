@@ -30,7 +30,7 @@ Dictate plays its own sounds when a recording starts, stops and locks. [sounds.p
 
 ## Settings
 
-Dictate takes your name, languages and writing styles from Wispr Flow's settings. `~/.config/dictate/config.json` overrides them. Every key is optional:
+Dictate takes your name, email, languages, writing styles and cleanup level from your Flow account. It reads them again at each dictation, and a change applies from the next one. `~/.config/dictate/config.json` overrides them. Every key is optional:
 
 ```json
 {
@@ -42,7 +42,7 @@ Dictate takes your name, languages and writing styles from Wispr Flow's settings
 }
 ```
 
-A new shortcut applies after `launchctl kickstart -k gui/$(id -u)/org.nixos.dictate`. The shortcut is `fn`, or a key with modifiers (`cmd`, `opt`, `ctrl`, `shift`) such as `ctrl+opt+space`. Wispr Flow also listens to Fn, so quit it while Dictate uses that key.
+A new shortcut applies after `launchctl kickstart -k gui/$(id -u)/org.nixos.dictate`. The shortcut is `fn`, or a key with modifiers (`cmd`, `opt`, `ctrl`, `shift`) such as `ctrl+opt+space`.
 
 ## What Dictate leaves out
 
@@ -50,4 +50,10 @@ Dictate sends the audio, your languages and styles, and the name of the app in f
 
 ## When Wispr Flow changes the service
 
-The service is private, and Wispr can change it. [Flow.swift](../nix/modules/macos/dictate/Flow.swift) describes the protocol, and [Account.swift](../nix/modules/macos/dictate/Account.swift) the sign-in. Both were read from the Wispr Flow desktop app 1.6.1898: unpack `/Applications/Wispr Flow.app/Contents/Resources/app.asar` and search `.webpack/main/index.js` for `TranscribeStream` and `flow_api.v1`.
+The service is private, and Wispr can change it. [Flow.swift](../nix/modules/macos/dictate/Flow.swift) describes the protocol, and [Account.swift](../nix/modules/macos/dictate/Account.swift) the sign-in and the settings. All were read from the Wispr Flow desktop app 1.6.1898. To read a newer app without installing it:
+
+1. `brew fetch --cask wispr-flow` downloads the disk image and prints its path. Open it.
+2. `npx @electron/asar extract "/Volumes/Wispr Flow/Wispr Flow.app/Contents/Resources/app.asar" /tmp/wispr-flow` unpacks the code.
+3. Search `/tmp/wispr-flow/.webpack/main/index.js` for `TranscribeStream`, `flow_api.v1`, `pollDeviceCode` and `/api/v1/user/preferences`.
+
+The client version in Flow.swift changes together with the protocol.

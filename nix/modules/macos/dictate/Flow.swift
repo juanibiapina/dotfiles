@@ -40,13 +40,9 @@ private let languageNumbers: [String: Int] = [
 
 private let styleNumbers = ["formal": 1, "casual": 2, "veryCasual": 3, "excited": 4]
 
-/// The version that Dictate reports. The service is told the version of the
-/// installed Wispr Flow app, or the version this code was written against.
-private let clientVersion: [Int] = {
-    let installed = NSDictionary(contentsOfFile: "/Applications/Wispr Flow.app/Contents/Info.plist")?["CFBundleShortVersionString"] as? String
-    let numbers = (installed ?? "").split(separator: ".").compactMap { Int($0) }
-    return numbers.count == 3 ? numbers : [1, 6, 1898]
-}()
+/// The version of the Wispr Flow app that this protocol was read from.
+/// Dictate reports it to the service. Change it together with the protocol.
+private let clientVersion = [1, 6, 1898]
 
 private func firstRequest(profile: Profile, userID: String, requestID: String, app: TargetApp) -> Data {
     var request = ProtoWriter()

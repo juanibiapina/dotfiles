@@ -11,6 +11,7 @@ func transcribeFile(_ path: String) {
         let chunks = try readAudioFile(path)
         let token = try Account.accessToken()
         guard let userID = Account.userID else { fail(Account.noSessionMessage) }
+        Profile.refresh(accessToken: token)
         let stream = DictationStream(
             accessToken: token, userID: userID, profile: Profile.load(), app: TargetApp()
         ) { result in
