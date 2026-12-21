@@ -1,0 +1,53 @@
+# Dictate
+
+Dictate is Juan's own client for the Wispr Flow dictation service. It lives in the menu bar, has no window, and uses the Flow subscription. The code is in [nix/modules/macos/dictate](../nix/modules/macos/dictate), and [dictate.nix](../nix/modules/macos/dictate.nix) builds it, signs it and starts it at login. The log is `~/Library/Logs/dictate.log`.
+
+## Use
+
+- Hold Fn, speak, and release.
+- To keep recording with free hands, press space while you hold Fn. Press Fn again to stop.
+- Escape cancels.
+- The text goes to the clipboard. With the Accessibility permission, Dictate also pastes it into the app in front.
+- The microphone icon in the menu bar is red while Dictate records. Its menu shows the last problem and copies the last dictation again.
+- `~/.local/share/dictate/Dictate.app/Contents/MacOS/dictate transcribe <audio file>` prints the text of a recording, and `dictate status` shows the sign-in.
+
+## Permissions
+
+Dictate asks for both the first time it starts.
+
+- **Microphone:** to record.
+- **Accessibility:** to paste the text, to see the space key that locks the recording, and to keep Fn from opening the emoji picker. Without it the text stays on the clipboard.
+
+The grants follow the signing certificate, so they stay across rebuilds.
+
+## Sign-in
+
+Dictate has no sign-in screen. It reads the session that the Wispr Flow app saves in `~/Library/Application Support/Wispr Flow/session.json`, so sign in to Wispr Flow once on a new Mac. Dictate refreshes the session by itself after that, and Wispr Flow does not need to run.
+
+## Sounds
+
+Dictate plays the sounds of the installed Wispr Flow app, from `/Applications/Wispr Flow.app`. Without that app it is silent, except for the system sound on an error.
+
+## Settings
+
+Dictate takes your name, languages and writing styles from Wispr Flow's settings. `~/.config/dictate/config.json` overrides them. Every key is optional:
+
+```json
+{
+  "hotkey": "fn",
+  "languages": ["en", "de", "pt"],
+  "cleanup": "light",
+  "styles": { "work": "formal", "email": "formal", "personal": "veryCasual", "other": "formal" },
+  "sounds": true
+}
+```
+
+A new shortcut applies after `launchctl kickstart -k gui/$(id -u)/org.nixos.dictate`. The shortcut is `fn`, or a key with modifiers (`cmd`, `opt`, `ctrl`, `shift`) such as `ctrl+opt+space`. Wispr Flow also listens to Fn, so quit it while Dictate uses that key.
+
+## What Dictate leaves out
+
+Dictate sends the audio, your languages and styles, and the name of the app in front. Wispr Flow also sends your dictionary, snippets and the text around the cursor, and has command mode, the notetaker and history. Dictate has none of these.
+
+## When Wispr Flow changes the service
+
+The service is private, and Wispr can change it. [Flow.swift](../nix/modules/macos/dictate/Flow.swift) describes the protocol, and [Account.swift](../nix/modules/macos/dictate/Account.swift) the sign-in. Both were read from the Wispr Flow desktop app 1.6.1898: unpack `/Applications/Wispr Flow.app/Contents/Resources/app.asar` and search `.webpack/main/index.js` for `TranscribeStream` and `flow_api.v1`.

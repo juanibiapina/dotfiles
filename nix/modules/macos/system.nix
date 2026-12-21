@@ -49,6 +49,7 @@ in
     ./discord.nix
     ./keyboard-shortcuts.nix
     ./spotlight.nix
+    ./dictate.nix
     ../gogcli.nix
     ../browse-cli.nix
     ../websearch.nix
@@ -119,8 +120,11 @@ in
       "Tailscale"
       "Tinycast"
       "WhatsApp"
-      "Wispr Flow"
     ] + ''
+      # Dictate replaces Wispr Flow, which stays installed only for its sign-in and sounds.
+      launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} /usr/bin/osascript \
+        -e 'tell application "System Events" to if exists login item "Wispr Flow" then delete login item "Wispr Flow"' \
+        >/dev/null || true
       if ! /usr/bin/pgrep -qx Spotify; then
         sudo -u ${cfg.username} /bin/sh -c '
           set_prefs() {
