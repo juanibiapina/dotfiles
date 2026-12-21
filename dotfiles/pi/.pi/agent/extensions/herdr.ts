@@ -49,11 +49,9 @@ type SpinoffOriginData = {
 	parent?: string;
 };
 
-function spinoffOrigin(parent: string | undefined): string {
-	const origin = parent
-		? `Spun off from session ${parent}.`
-		: "Spun off from another session that has no saved file.";
-	return `${origin}\n\nThis session was spun off from another session to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.`;
+function spinoffOrigin(parent?: string): string {
+	const origin = parent ? `session ${parent}` : "another session, which has no saved file,";
+	return `This session was spun off from ${origin} to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.`;
 }
 
 // Registered outside Herdr too, so /spinoff there shows a notice instead of
