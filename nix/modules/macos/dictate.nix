@@ -13,12 +13,13 @@ let
   dictateApp = pkgs.swiftPackages.stdenv.mkDerivation {
     name = "dictate";
     src = ./dictate;
-    nativeBuildInputs = [ pkgs.swift ];
+    nativeBuildInputs = [ pkgs.swift pkgs.python3 ];
     buildPhase = ''
       swiftc -O *.swift -o dictate
     '';
     installPhase = ''
-      mkdir -p "$out/${bundleName}/Contents/MacOS"
+      mkdir -p "$out/${bundleName}/Contents/MacOS" "$out/${bundleName}/Contents/Resources"
+      python3 sounds.py "$out/${bundleName}/Contents/Resources"
       cp Info.plist "$out/${bundleName}/Contents/Info.plist"
       cp dictate "$out/${bundleName}/Contents/MacOS/"
     '';

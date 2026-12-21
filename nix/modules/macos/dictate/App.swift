@@ -123,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard keyCode == 49, state == .recording, shortcutIsDown else { return false }
         if !locked {
             locked = true
-            play("popo-lock")
+            play("lock")
         }
         return true
     }
@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notice = ""
         state = .recording
         locked = false
-        play("dictation-start")
+        play("start")
         escapeKey = HotKey("escape", onPress: { [weak self] in self?.cancel() })
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.longestRecordingSeconds) { [weak self] in
             if self?.dictation == current, self?.state == .recording { self?.stop() }
@@ -210,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.tailSeconds) {
             guard self.dictation == current, self.state == .recording else { return }
             self.recorder.stop()
-            self.play("dictation-stop")
+            self.play("stop")
             // Audio that the recorder already handed over is in the main queue
             // before this block.
             DispatchQueue.main.async {
@@ -261,11 +261,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state = .idle
     }
 
-    /// Plays one of Wispr Flow's own sounds from the installed app, and
-    /// nothing when the app is not installed.
+    /// Plays "start", "stop" or "lock" from the app bundle. sounds.py makes them.
     private func play(_ name: String) {
-        guard profile.sounds else { return }
-        NSSound(contentsOfFile: "/Applications/Wispr Flow.app/Contents/Resources/assets/sounds/\(name).wav", byReference: true)?.play()
+        guard profile.sounds, let url = Bundle.main.url(forResource: name, withExtension: "wav") else { return }
+        NSSound(contentsOf: url, byReference: true)?.play()
     }
 
     // MARK: Text

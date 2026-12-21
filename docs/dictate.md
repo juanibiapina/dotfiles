@@ -26,7 +26,7 @@ On a new Mac, choose **Sign In to Flow…** in the Dictate menu and sign in to y
 
 ## Sounds
 
-Dictate plays the sounds of the installed Wispr Flow app, from `/Applications/Wispr Flow.app`. Without that app it is silent, except for the system sound on an error.
+Dictate plays its own sounds when a recording starts, stops and locks. [sounds.py](../nix/modules/macos/dictate/sounds.py) synthesizes them during the build; change the notes there.
 
 ## Settings
 

@@ -121,7 +121,7 @@ in
       "Tinycast"
       "WhatsApp"
     ] + ''
-      # Dictate replaces Wispr Flow, which stays installed only for its sign-in and sounds.
+      # Dictate replaces Wispr Flow.
       launchctl asuser "$(id -u ${cfg.username})" sudo -u ${cfg.username} /usr/bin/osascript \
         -e 'tell application "System Events" to if exists login item "Wispr Flow" then delete login item "Wispr Flow"' \
         >/dev/null || true
