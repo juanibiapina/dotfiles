@@ -55,8 +55,8 @@ for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "sid
         end
     end, { reads = monitorReads })
 
-    -- Focus follows the window, like AeroSpace's --focus-follows-window,
-    -- without turning on focus.followsWindowToMonitor for workspace moves.
+    -- Focus follows the moved window, without turning on
+    -- focus.followsWindowToMonitor, which would also make workspace moves follow.
     wm.keymap.set(`Control+Option+Shift+Command+{key}`, function(ctx: ConfigContext)
         local monitor = findMonitor(ctx, target)
         local id = ctx.windowId

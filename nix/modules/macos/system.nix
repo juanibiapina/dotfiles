@@ -64,12 +64,6 @@ in
       type = lib.types.str;
       description = "The primary user for this system";
     };
-
-    windowManager = lib.mkOption {
-      type = lib.types.enum [ "aerospace" "omniwm" ];
-      default = "aerospace";
-      description = "Tiling window manager. OmniWM is on trial on mb5p; set it back to aerospace to switch back.";
-    };
   };
 
   config = {
@@ -114,7 +108,7 @@ in
         -e 'tell application "System Events" to if not (exists login item "${app}") then make login item at end with properties {path:"/Applications/${app}.app", hidden:false}' \
         >/dev/null || true
     '') [
-      (if cfg.windowManager == "omniwm" then "OmniWM" else "AeroSpace")
+      "OmniWM"
       "BetterDisplay"
       "Discord"
       "Firefox Developer Edition"
@@ -271,7 +265,6 @@ in
         "charmbracelet/tap"
         "goreleaser/tap"
         "juanibiapina/taps"
-        "nikitabobko/tap"
         "oven-sh/bun"
         "oiwn/tap"
         "sachaos/todoist"
@@ -358,7 +351,7 @@ in
 
       casks = [
         "android-platform-tools" # adb, fastboot for Android development
-        (if cfg.windowManager == "omniwm" then "omniwm" else "nikitabobko/tap/aerospace") # window manager
+        "omniwm" # tiling window manager
         "ausweisapp" # German eID card authentication
         "betterdisplay" # external monitor management
         "blender" # 3D creation suite
@@ -394,7 +387,7 @@ in
     system.defaults = {
       dock = {
         autohide = true;
-        expose-group-apps = true; # enable mission control group apps for aerospace
+        expose-group-apps = true; # group windows by application in Mission Control
         tilesize = 43;
         mru-spaces = false; # do not reorder spaces based on usage
 
@@ -406,9 +399,8 @@ in
       };
 
       spaces = {
-        # AeroSpace needs "Displays have separate Spaces" off (true here);
-        # OmniWM needs it on.
-        spans-displays = cfg.windowManager == "aerospace";
+        # OmniWM needs "Displays have separate Spaces" on (false here)
+        spans-displays = false;
       };
 
       NSGlobalDomain = {

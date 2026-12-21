@@ -9,5 +9,4 @@
   networking.hostName = "macm1";
 
   modules.system.username = "juan";
-  modules.system.windowManager = "omniwm";
 }

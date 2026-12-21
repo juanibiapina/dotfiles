@@ -1,5 +1,5 @@
 // Facecam shows the webcam, mirrored, in a window with no visible title bar
-// that stays above other windows. AeroSpace floats it (see aerospace.toml),
+// that stays above other windows. OmniWM floats it (see settings.luau),
 // so its keys move it between workspaces and monitors. OBS captures the whole
 // display, so the stream shows the webcam where it is on screen.
 //
@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let height = (width * 9 / 16).rounded()
         let frame = NSRect(x: screen.maxX - width, y: screen.minY, width: width, height: height)
 
-        // A titled window, with its title bar hidden, so AeroSpace sees a
+        // A titled window, with its title bar hidden, so OmniWM sees a
         // standard window it can manage; a borderless one it ignores.
         window = NSWindow(
             contentRect: frame,
