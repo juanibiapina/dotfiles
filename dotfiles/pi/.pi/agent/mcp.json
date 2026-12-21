@@ -20,6 +20,18 @@
       "description": "PostHog product analytics: insights, HogQL queries, feature flags, experiments, error tracking, dashboards",
       "enabled": true
     },
+    "posthog-zero": {
+      "url": "https://mcp.posthog.com/mcp",
+      "headers": {
+        "x-posthog-mcp-mode": "tools",
+        "x-posthog-project-id": "410756"
+      },
+      "oauth": {
+        "clientRegistration": "cimd"
+      },
+      "description": "PostHog for Juan's own Zero apps (personal account, EU): error tracking for zero-api and zeroapps-api, HogQL queries",
+      "enabled": true
+    },
     "linear": {
       "url": "https://mcp.linear.app/mcp",
       "oauth": {
