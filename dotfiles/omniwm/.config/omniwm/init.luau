@@ -6,6 +6,15 @@ local finder = "com.apple.finder"
 local firefox = "org.mozilla.firefoxdeveloperedition"
 local herdr = "dev.herdr.app"
 
+local function first<T>(rows: { read T }?, matches: (T) -> boolean): T?
+    for _, row in rows or {} do
+        if matches(row) then
+            return row
+        end
+    end
+    return nil
+end
+
 -- settings.luau binds Command+Shift+N to these; OmniWM's hotkeys list allows
 -- one chord per action.
 for n = 1, 10 do
@@ -14,29 +23,22 @@ end
 
 -- Monitors: S is the side LG (the built-in display when it's unplugged),
 -- D the main display, F the built-in display.
+local function isMain(monitor: ConfigMonitorRow): boolean
+    return monitor.main == true
+end
+local function isSide(monitor: ConfigMonitorRow): boolean
+    return monitor.uuid == displays.side.displayUUID
+end
+local function isBuiltIn(monitor: ConfigMonitorRow): boolean
+    return monitor.uuid == displays.builtIn.displayUUID or monitor.name == displays.builtIn.name
+end
 local function findMonitor(ctx: ConfigContext, target: "side" | "main" | "builtIn"): ConfigMonitorRow?
-    local monitors = ctx.monitors or {}
     if target == "main" then
-        for _, monitor in monitors do
-            if monitor.main then
-                return monitor
-            end
-        end
-        return nil
+        return first(ctx.monitors, isMain)
+    elseif target == "side" then
+        return first(ctx.monitors, isSide) or first(ctx.monitors, isBuiltIn)
     end
-    if target == "side" then
-        for _, monitor in monitors do
-            if monitor.uuid == displays.side.displayUUID then
-                return monitor
-            end
-        end
-    end
-    for _, monitor in monitors do
-        if monitor.uuid == displays.builtIn.displayUUID or monitor.name == displays.builtIn.name then
-            return monitor
-        end
-    end
-    return nil
+    return first(ctx.monitors, isBuiltIn)
 end
 
 local monitorReads: { ConfigRead } = { "monitors", "workspaces", "details" }
@@ -46,11 +48,11 @@ for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "sid
         if not monitor then
             return
         end
-        for _, workspace in ctx.workspaces or {} do
-            if workspace.monitor == monitor.id and workspace.visible then
-                wm.dispatch("workspace", "focus-name", { id = workspace.id })
-                return
-            end
+        local workspace = first(ctx.workspaces, function(row: ConfigWorkspaceRow)
+            return row.monitor == monitor.id and row.visible == true
+        end)
+        if workspace then
+            wm.dispatch("workspace", "focus-name", { id = workspace.id })
         end
     end, { reads = monitorReads })
 
@@ -71,11 +73,11 @@ end
 -- scratchpad 1. Without one, open ~/Downloads; a focused new window reveals
 -- the scratchpad instead of being parked.
 wm.keymap.set("Control+Option+Command+E", function(ctx: ConfigContext)
-    for _, window in ctx.windows or {} do
-        if window.bundleId == finder then
-            wm.dispatch(wm.cmd.scratchpad("toggle", 1))
-            return
-        end
+    if first(ctx.windows, function(row: ConfigWindowRow)
+        return row.bundleId == finder
+    end) then
+        wm.dispatch(wm.cmd.scratchpad("toggle", 1))
+        return
     end
     wm.launch({ "/bin/sh", "-c", 'exec open -b com.apple.finder "$HOME/Downloads"' })
 end, { reads = { "windows" } })
@@ -100,22 +102,14 @@ end, { reads = { "windows", "details" } })
 
 -- Swap Firefox windows between workspaces "0" (named "20") and 1.
 wm.keymap.set("Control+Shift+Grave", function(ctx: ConfigContext)
-    local onZero: { string } = {}
-    local onOne: { string } = {}
     for _, window in ctx.windows or {} do
         if window.bundleId == firefox then
             if window.workspace == "20" then
-                table.insert(onZero, window.id)
+                wm.dispatch("window", "move-to-workspace", window.id, 1)
             elseif window.workspace == "1" then
-                table.insert(onOne, window.id)
+                wm.dispatch("window", "move-to-workspace", window.id, 20)
             end
         end
-    end
-    for _, id in onZero do
-        wm.dispatch("window", "move-to-workspace", id, 1)
-    end
-    for _, id in onOne do
-        wm.dispatch("window", "move-to-workspace", id, 20)
     end
 end, { reads = { "windows" } })
 
@@ -128,39 +122,31 @@ local mainMonitorHomes: { [string]: number } = {
     ["com.mitchellh.ghostty"] = 2,
     ["com.google.Chrome"] = 10,
 }
+local mainMonitorApps: { string } = {}
+for bundleId in mainMonitorHomes do
+    table.insert(mainMonitorApps, bundleId)
+end
 wm.on("window.open", function(event: ConfigWindowEdge)
     local home = event.bundleId and mainMonitorHomes[event.bundleId]
     if not home or event.workspaceName == tostring(home) then
         return
     end
-    local window: ConfigWindowRow? = nil
-    for _, row in event.windows or {} do
-        if row.id == event.id then
-            window = row
-            break
-        end
-    end
+    local window = first(event.windows, function(row: ConfigWindowRow)
+        return row.id == event.id
+    end)
     if not window or window.floating then
         return
     end
-    local shown = false
-    for _, workspace in event.workspaces or {} do
-        if workspace.name == window.workspace then
-            shown = workspace.visible == true
-            break
-        end
-    end
-    local onMain = false
-    for _, monitor in event.monitors or {} do
-        if monitor.id == window.monitor then
-            onMain = monitor.main == true
-            break
-        end
-    end
-    if shown and onMain then
+    local workspace = first(event.workspaces, function(row: ConfigWorkspaceRow)
+        return row.name == window.workspace
+    end)
+    local monitor = first(event.monitors, function(row: ConfigMonitorRow)
+        return row.id == window.monitor
+    end)
+    if workspace and workspace.visible and monitor and monitor.main then
         wm.dispatch("window", "move-to-workspace", event.id, home)
     end
 end, {
-    filter = { bundleId = { firefox, "com.mitchellh.ghostty", "com.google.Chrome" } },
+    filter = { bundleId = mainMonitorApps },
     reads = { "windows", "workspaces", "monitors", "details" },
 })
