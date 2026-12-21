@@ -90,6 +90,10 @@ local settings: Settings = {
     borders = {
         enabled = false,
     },
+    -- the macOS menu bar stays the only bar
+    workspaceBar = {
+        enabled = false,
+    },
     hotkeys = hotkeys,
     workspaces = workspaces,
     -- Firefox, Ghostty and Chrome go to their workspaces only from the main
