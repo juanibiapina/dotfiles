@@ -32,6 +32,18 @@ sudo systemctl start home-assistant-backup   # back up now
 sudo journalctl -u home-assistant-backup
 ```
 
+## Backups
+
+The restic job `restic-backups-b2` backs up `~/Sync` (without `minecraft-backups`) and `/var/lib/zigbee2mqtt` every night at 02:00 to the B2 bucket `juanibiapina-backups`, through rclone. After each run it pings the "mini backup" check on healthchecks.io, which emails when a run fails or none arrives for a day plus 3 hours; a failure ping carries the last 100 lines of that run's output. The ping UUID is in `~/Sync/secrets/mini.healthchecks.backup.uuid`.
+
+B2 refuses uploads when the account reaches a cap, so restic fails. The caps, set on Backblaze's Caps & Alerts page, each email at 75% and 100%: storage $0.02 a day (96 GB) and downloads $0.10 a day. Transactions are free and have no cap.
+
+```bash
+sudo systemctl start restic-backups-b2     # back up now
+sudo journalctl -u restic-backups-b2
+sudo restic-b2 snapshots
+```
+
 ## Power and internet outages
 
 `nix/hosts/mini/modules/power-watch.nix` reports outages at the house to healthchecks.io, which emails while mini and the internet are down. `home-online-ping` pings the "Home online" check every minute; after 3 minutes without a ping the check goes down. At boot, `power-watch` looks for the mark its stop command leaves on a clean shutdown; without it, the next successful ping fails the "Home power" check with the outage window, taken from the last minutely ping and the boot time. The ping after that sets the check up again, so the next outage notifies too; the check's email integration notifies on down only. The ping UUIDs are in `~/Sync/secrets/mini.healthchecks.home-online.uuid` and `mini.healthchecks.home-power.uuid`.

@@ -2,7 +2,7 @@
 # your system. Help is available in the configuration.nix(5) man page, on
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ pkgs, config, ... }:
+{ pkgs, lib, config, ... }:
 
 {
   imports =
@@ -148,6 +148,20 @@
         timerConfig = {
           OnCalendar = "02:00";
         };
+        # Runs as ExecStopPost, where systemd sets SERVICE_RESULT, EXIT_CODE and
+        # INVOCATION_ID. A run stopped by SIGTERM (systemctl stop, shutdown)
+        # still has SERVICE_RESULT=success, so EXIT_CODE tells it apart. A
+        # failed ping must not fail the unit: it would skip the module's
+        # cleanup after this command.
+        backupCleanupCommand = ''
+          ping="https://hc-ping.com/$(cat /home/juan/Sync/secrets/mini.healthchecks.backup.uuid || true)"
+          if [ "$SERVICE_RESULT" = success ] && [ "$EXIT_CODE" = exited ]; then
+            ${lib.getExe pkgs.curl} -fsS -m 10 --retry 5 -o /dev/null "$ping" || true
+          else
+            journalctl _SYSTEMD_INVOCATION_ID="$INVOCATION_ID" -o cat --no-pager | tail -n 100 \
+              | ${lib.getExe pkgs.curl} -fsS -m 10 --retry 5 -o /dev/null --data-binary @- "$ping/fail" || true
+          fi
+        '';
       };
     };
   };
