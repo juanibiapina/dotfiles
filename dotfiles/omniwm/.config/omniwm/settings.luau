@@ -86,6 +86,10 @@ local settings: Settings = {
     gaps = {
         size = 0,
     },
+    -- the focus border also reserves space around tiled windows
+    borders = {
+        enabled = false,
+    },
     hotkeys = hotkeys,
     workspaces = workspaces,
     -- Firefox, Ghostty and Chrome go to their workspaces only from the main
@@ -109,6 +113,34 @@ local settings: Settings = {
         -- Minecraft's fullscreen window is exactly the monitor's size and refuses resizes;
         -- tiling it pushes it below the menu bar and its bottom spills onto the next display.
         { bundleId = "", appNameSubstring = "java", titleRegex = "^Minecraft", layout = "float" },
+    },
+    routing = {
+        arrangements = {
+            {
+                id = "02B40CAB-E6B1-454C-AD85-D111C8D13AF5",
+                monitors = {
+                    {
+                        gridColumn = 1,
+                        gridRow = 0,
+                        monitorDisplayUUID = "6821A99D-9F2B-4C1A-9A3D-CD37947AB554",
+                        monitorName = "LG ULTRAGEAR (2)",
+                    },
+                    {
+                        gridColumn = 0,
+                        gridRow = 0,
+                        monitorDisplayUUID = "16D5F748-D226-444C-B0DD-7B583B03E58F",
+                        monitorName = "LG ULTRAGEAR (1)",
+                    },
+                    {
+                        gridColumn = 1,
+                        gridRow = 1,
+                        monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
+                        monitorName = "Built-in Retina Display",
+                    },
+                },
+            },
+        },
+        mode = "custom",
     },
 }
 
