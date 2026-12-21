@@ -4,7 +4,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, TextareaState, Textarea, ScrollHandle, TextView } from "gpui-base";
-import { exec, spaces, run, theme, props, openOverlay, closeOverlay, shared, setShared } from "herdr";
+import { exec, spaces, home, run, theme, props, openOverlay, closeOverlay, shared, setShared } from "herdr";
 import * as github from "./github.js";
 import * as sessions from "./sessions.js";
 import { rank, describe, presets, blank, labelKey, linkIndex } from "./routing.js";
@@ -46,6 +46,7 @@ const KEYS = [
   { keys: ["d"], label: "dismiss", group: "Triage", act: "dismiss", footer: true },
   { keys: ["u"], label: "unsubscribe", group: "Triage", act: "unsubscribe" },
   { keys: ["a"], label: "review", group: "Respond", act: "review", kinds: ["pr"], footer: true },
+  { keys: ["D"], label: "diff", group: "Respond", act: "diff", kinds: ["pr"], footer: true },
   { keys: ["c"], label: "comment", group: "Respond", act: "comment", kinds: ["pr", "issue"], footer: true },
   { keys: ["r"], label: "reply", group: "Respond", act: "reply", kinds: ["pr", "issue"], footer: true },
   { keys: ["l"], label: "labels", group: "Respond", act: "label", kinds: ["pr", "issue"], footer: true },
@@ -136,6 +137,15 @@ function enterSends(state, send) {
     state.set_selected_range({ start: text.length, end: text.length });
     now = before = text;
   };
+}
+
+// Waits for a terminal to end.
+async function waitForEnd(address) {
+  for (;;) {
+    const w = await exec("hc", ["wait", address, "--json", "--timeout", "300"], { timeout: 330000 });
+    const out = w.code === 0 ? JSON.parse(w.stdout) : null;
+    if (!out || out.ended) return;
+  }
 }
 
 const threadNumber = (th) => Number(th.url?.match(/\/(?:pulls|issues)\/(\d+)$/)?.[1]) || null;
@@ -401,6 +411,18 @@ export default class Inbox extends View {
   linkFor(th) {
     const key = labelKey({ repo: th.repo, number: threadNumber(th) });
     return key ? this.links?.get(key)?.[0]?.session ?? null : null;
+  }
+
+  async openDiff(th, v) {
+    const dir = `${home()}/workspace/${th.repo}`;
+    const cwd = (await exec("test", ["-d", dir])).code === 0 ? dir : home();
+    const r = await exec("hc", ["run", "--json", "--bg", "--no-parent", "--rm", "--cwd", cwd, "--", "login-exec", "deltoids", "pr", v.url]);
+    if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
+    const { address } = JSON.parse(r.stdout);
+    // Over the inbox: quitting deltoids comes back here.
+    openOverlay({ kind: "dialog", modal: true, width: 0.9, height: 0.9, layout: { type: "block", content: { terminal: address } } });
+    await waitForEnd(address);
+    this.handle.focus();
   }
 
   async goToSpace(th) {
@@ -856,6 +878,18 @@ export default class Inbox extends View {
         if (!item || !REACTABLE.has(item.kind)) return this.flash(cx, "Select a comment to react to (J/K)");
         this.mode = "react";
         return cx.notify();
+      case "diff":
+        this.markRead(cx, th);
+        this.flash(cx, "Opening the diff…");
+        return cx.spawn(async (cx) => {
+          try {
+            await this.openDiff(th, v);
+            this.msg = null;
+          } catch (e) {
+            this.msg = { level: "error", text: `Opening the diff failed: ${errorText(e)}` };
+          }
+          cx.notify();
+        });
       case "merge":
         if (v.state !== "open") return this.flash(cx, `#${v.number} is ${v.state}`);
         this.markRead(cx, th);
