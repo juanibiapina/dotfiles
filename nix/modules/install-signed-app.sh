@@ -1,15 +1,17 @@
-# Usage: install-pi-app <Pi.app>
+# Usage: install-signed-app <source.app> <installed.app> <bundle identifier>
 #
-# Installs a copy of <Pi.app> at ~/.local/share/pi-launcher/Pi.app, signed with
-# the "Pi Launcher" certificate from the login keychain. The certificate is
-# created on first use. macOS privacy grants follow the bundle id and this
-# certificate, so they survive every rebuild of the launcher.
+# Installs a copy of <source.app> at <installed.app>, signed with the
+# "Pi Launcher" certificate from the login keychain. The certificate is created
+# on first use. macOS privacy grants follow the bundle identifier and this
+# certificate, so they survive every rebuild of the app. A file named `source`
+# next to <installed.app> records which <source.app> is installed.
 
 set -euo pipefail
 
 source_app=$1
-install_dir="$HOME/.local/share/pi-launcher"
-installed_app="$install_dir/Pi.app"
+installed_app=$2
+identifier=$3
+install_dir=$(dirname "$installed_app")
 stamp="$install_dir/source"
 keychain="${PI_APP_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}"
 cert_name="Pi Launcher"
@@ -23,7 +25,7 @@ cert_hash() {
     awk '/^SHA-1 hash:/ { print $3; exit }'
 }
 
-staging=$(mktemp -d "${TMPDIR:-/tmp}/pi-app.XXXXXX")
+staging=$(mktemp -d "${TMPDIR:-/tmp}/signed-app.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 
 hash=$(cert_hash)
@@ -44,13 +46,13 @@ if [ -z "$hash" ]; then
 fi
 
 mkdir -p "$install_dir"
-cp -R "$source_app" "$staging/Pi.app"
-chmod -R u+w "$staging/Pi.app"
+cp -R "$source_app" "$staging/new.app"
+chmod -R u+w "$staging/new.app"
 /usr/bin/codesign --force --keychain "$keychain" --sign "$hash" \
-  --identifier com.juanibiapina.pi "$staging/Pi.app"
+  --identifier "$identifier" "$staging/new.app"
 
 if [ -d "$installed_app" ]; then
   mv "$installed_app" "$staging/previous.app"
 fi
-mv "$staging/Pi.app" "$installed_app"
+mv "$staging/new.app" "$installed_app"
 printf '%s\n' "$source_app" > "$stamp"

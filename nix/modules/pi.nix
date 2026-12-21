@@ -21,11 +21,7 @@ let
     $CC -O2 -Wall -Wextra -o $out/Pi.app/Contents/MacOS/pi ${./pi/pi-launcher.c}
   '';
 
-  installPiApp = pkgs.writeShellApplication {
-    name = "install-pi-app";
-    runtimeInputs = [ pkgs.openssl ];
-    text = builtins.readFile ./pi/install-pi-app.sh;
-  };
+  installSignedApp = pkgs.callPackage ./install-signed-app.nix { };
 
   piLauncher = pkgs.writeShellScriptBin "pi" ''
     app="$HOME/.local/share/pi-launcher/Pi.app/Contents/MacOS/pi"
@@ -55,7 +51,8 @@ in
     (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
       system.activationScripts.postActivation.text = lib.mkAfter ''
         launchctl asuser "$(id -u ${primaryUser})" sudo -H -u ${primaryUser} \
-          ${installPiApp}/bin/install-pi-app ${piApp}/Pi.app \
+          ${installSignedApp}/bin/install-signed-app ${piApp}/Pi.app \
+          ${config.users.users.${primaryUser}.home}/.local/share/pi-launcher/Pi.app com.juanibiapina.pi \
           || echo "pi: could not sign Pi.app; keeping the installed copy" >&2
       '';
     })

@@ -13,7 +13,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "nix/modules/pi/pi-launcher.c"
 INFO_PLIST = ROOT / "nix/modules/pi/Info.plist"
-INSTALL_SCRIPT = ROOT / "nix/modules/pi/install-pi-app.sh"
+INSTALL_SCRIPT = ROOT / "nix/modules/install-signed-app.sh"
 
 
 @unittest.skipUnless(sys.platform == "darwin", "the Pi launcher uses macOS spawn attributes")
@@ -118,8 +118,9 @@ class PiAppInstallTest(unittest.TestCase):
         return app
 
     def install(self, app):
-        subprocess.run(["bash", str(INSTALL_SCRIPT), str(app)], env=self.env, check=True)
         installed = self.home / ".local/share/pi-launcher/Pi.app"
+        subprocess.run(["bash", str(INSTALL_SCRIPT), str(app), str(installed), "com.juanibiapina.pi"],
+                       env=self.env, check=True)
         return subprocess.run(["codesign", "-d", "-r-", str(installed)],
                               capture_output=True, text=True, check=True).stdout
 
