@@ -1,6 +1,4 @@
 --!strict
--- OmniWM is on trial on mb5p (nix/hosts/mb5p/configuration.nix); the other
--- Macs run AeroSpace with the same chords (dotfiles/aerospace).
 local displays = require("./displays")
 
 type Settings = OmniWMSettings

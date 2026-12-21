@@ -30,7 +30,7 @@ local function isSide(monitor: ConfigMonitorRow): boolean
     return monitor.uuid == displays.side.displayUUID
 end
 local function isBuiltIn(monitor: ConfigMonitorRow): boolean
-    return monitor.uuid == displays.builtIn.displayUUID or monitor.name == displays.builtIn.name
+    return monitor.uuid == displays.builtIn.displayUUID
 end
 local function findMonitor(ctx: ConfigContext, target: "side" | "main" | "builtIn"): ConfigMonitorRow?
     if target == "main" then
@@ -70,17 +70,17 @@ for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "sid
 end
 
 -- Show or hide the Finder window, which the app rule in settings.luau keeps in
--- scratchpad 1. Without one, open ~/Downloads; a focused new window reveals
+-- scratchpad 1. With none there, open ~/Downloads; a focused new window reveals
 -- the scratchpad instead of being parked.
 wm.keymap.set("Control+Option+Command+E", function(ctx: ConfigContext)
     if first(ctx.windows, function(row: ConfigWindowRow)
-        return row.bundleId == finder
+        return row.bundleId == finder and row.scratchpadSlot == 1
     end) then
         wm.dispatch(wm.cmd.scratchpad("toggle", 1))
         return
     end
     wm.launch({ "/bin/sh", "-c", 'exec open -b com.apple.finder "$HOME/Downloads"' })
-end, { reads = { "windows" } })
+end, { reads = { "windows", "details" } })
 
 -- Focus the Herdr window used last, wherever it is, skipping the sandbox
 -- window that dev herdr sandbox parks in a scratchpad.
