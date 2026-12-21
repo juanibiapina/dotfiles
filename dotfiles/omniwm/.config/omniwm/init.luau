@@ -100,19 +100,6 @@ wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
     end
 end, { reads = { "windows", "details" } })
 
--- Swap Firefox windows between workspaces "0" (named "20") and 1.
-wm.keymap.set("Control+Shift+Grave", function(ctx: ConfigContext)
-    for _, window in ctx.windows or {} do
-        if window.bundleId == firefox then
-            if window.workspace == "20" then
-                wm.dispatch("window", "move-to-workspace", window.id, 1)
-            elseif window.workspace == "1" then
-                wm.dispatch("window", "move-to-workspace", window.id, 20)
-            end
-        end
-    end
-end, { reads = { "windows" } })
-
 -- New tiled windows of these apps opened on the main monitor go to their
 -- workspace; an app rule can't test the monitor. window.open also fires for
 -- every window OmniWM adopts at startup, which it puts back on their saved

@@ -9,14 +9,11 @@ local function listOf<T>(_: { T }?): { T }
     return {}
 end
 
--- Workspace "0" is named "20" and shown as "0": OmniWM drops workspaces whose
--- name isn't a positive integer.
 local workspaces = listOf(({} :: Settings).workspaces)
-local function workspace(name: string, id: string, display: typeof(displays.side)?, displayName: string?)
+local function workspace(name: string, id: string, display: typeof(displays.side)?)
     table.insert(workspaces, {
         id = id,
         name = name,
-        displayName = displayName,
         layoutType = "default" :: "default",
         monitorAssignment = if display
             then {
@@ -39,7 +36,6 @@ workspace("10", "1CA2FFBE-D182-4D42-9F5E-3F3A10DB174C")
 workspace("11", "E522A2A4-C4C2-4597-BBFF-31600217E8AD", displays.builtIn)
 workspace("12", "21382D5E-B227-43F7-ADDF-0F406090EEAC", displays.builtIn)
 workspace("13", "1241A60F-D553-42B7-9AA4-2E7166C986D8", displays.builtIn)
-workspace("20", "CE1308F3-1101-4D99-A12B-E0312183716A", nil, "0")
 workspace("21", "7D336ADB-E4E6-4E3B-BA8F-74F7C1421669", displays.side)
 workspace("22", "A0F630EB-9EAB-48D2-96A8-73CA0B70B760", displays.side)
 workspace("23", "FA8DDBD1-FA8E-4791-AA2E-3A139560E8AC", displays.side)
@@ -54,7 +50,7 @@ local function bind(id: string, binding: string)
 end
 -- switchWorkspace.N and moveToWorkspace.N are zero-based: .0 is workspace 1.
 local mainKeys: { [string]: number } = {
-    Grave = 20, ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5,
+    ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5,
     ["6"] = 6, ["7"] = 7, ["8"] = 8, ["9"] = 9, ["0"] = 10,
 }
 for key, number in mainKeys do
