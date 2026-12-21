@@ -2,7 +2,6 @@
 local wm = omniwm
 local displays = require("./displays")
 
-local finder = "com.apple.finder"
 local firefox = "org.mozilla.firefoxdeveloperedition"
 local herdr = "dev.herdr.app"
 
@@ -69,25 +68,11 @@ for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "sid
     end, { reads = monitorReads })
 end
 
--- Show or hide the Finder window, which the app rule in settings.luau keeps in
--- scratchpad 1. With none there, open ~/Downloads; a focused new window reveals
--- the scratchpad instead of being parked.
-wm.keymap.set("Control+Option+Command+E", function(ctx: ConfigContext)
-    if first(ctx.windows, function(row: ConfigWindowRow)
-        return row.bundleId == finder and row.scratchpadSlot == 1
-    end) then
-        wm.dispatch(wm.cmd.scratchpad("toggle", 1))
-        return
-    end
-    wm.launch({ "/bin/sh", "-c", 'exec open -b com.apple.finder "$HOME/Downloads"' })
-end, { reads = { "windows", "details" } })
-
--- Focus the Herdr window used last, wherever it is, skipping the sandbox
--- window that dev herdr sandbox parks in a scratchpad.
+-- Focus the Herdr window used last, wherever it is.
 wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
     local best: ConfigWindowRow? = nil
     for _, window in ctx.windows or {} do
-        if window.bundleId == herdr and not window.scratchpad then
+        if window.bundleId == herdr then
             if not best or (window.focusRank or math.huge) < (best.focusRank or math.huge) then
                 best = window
             end

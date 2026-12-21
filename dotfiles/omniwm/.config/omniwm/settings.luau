@@ -73,8 +73,6 @@ bind("redo", "Unassigned")
 local settings: Settings = {
     general = {
         defaultLayoutType = "dwindle",
-        -- dev herdr sandbox parks its window with omniwmctl
-        ipcEnabled = true,
     },
     focus = {
         moveMouseToFocusedWindow = true,
@@ -107,8 +105,7 @@ local settings: Settings = {
         { bundleId = "com.valvesoftware.steam.helper", assignToWorkspace = "10", assignToWorkspaceForAllWindows = true },
         { bundleId = "us.zoom.xos", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.obsproject.obs-studio", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
-        -- Control+Option+Command+E in init.luau toggles this scratchpad.
-        { bundleId = "com.apple.finder", scratchpad = 1 },
+        { bundleId = "com.apple.finder", layout = "float" },
         { bundleId = "com.juanibiapina.facecam", layout = "float" },
         { bundleId = "org.flameshot.Flameshot", layout = "float" },
         { bundleId = "com.factorio", layout = "float" },

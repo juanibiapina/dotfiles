@@ -15,8 +15,8 @@
 #
 #   start  copy the config from this repo into the sandbox home, start its
 #          core and window, show the juan layout, move the window to the
-#          AeroSpace workspace "sandbox" (OmniWM: scratchpad 2), and give
-#          focus back to the app that had it
+#          AeroSpace workspace "sandbox", and give focus back to the app
+#          that had it
 #   sync   copy the config again after an edit; the window reloads it
 #   run    run a command against the sandbox (herdr-app, hc)
 #   stop   quit the window and stop its core; the home stays for next start
@@ -60,19 +60,14 @@ skip_welcome() {
 }
 
 herdr_window_ids() {
-  if command -v aerospace >/dev/null; then
-    aerospace list-windows --monitor all --app-bundle-id dev.herdr.app --format '%{window-id}' 2>/dev/null | sort
-  elif command -v omniwmctl >/dev/null; then
-    omniwmctl query windows --bundle-id dev.herdr.app --fields id 2>/dev/null |
-      jq -r '.result.payload.windows[].id' 2>/dev/null | sort
-  fi
+  command -v aerospace >/dev/null || return 0
+  aerospace list-windows --monitor all --app-bundle-id dev.herdr.app --format '%{window-id}' 2>/dev/null | sort
 }
 
-# Moves the window that appeared after launch out of the way of Juan's Herdr
-# window on workspace 2: to AeroSpace's sandbox workspace, or to OmniWM's
-# scratchpad 2.
+# Moves the window that appeared after launch to AeroSpace's sandbox
+# workspace, out of the way of Juan's Herdr window on workspace 2.
 move_to_scratch() {
-  command -v aerospace >/dev/null || command -v omniwmctl >/dev/null || return 0
+  command -v aerospace >/dev/null || return 0
   local before="$1" new
   for _ in $(seq 1 25); do
     new="$(comm -13 <(echo "$before") <(herdr_window_ids) | head -n 1)"
@@ -80,11 +75,7 @@ move_to_scratch() {
     sleep 0.2
   done
   [ -n "$new" ] || return 0
-  if command -v aerospace >/dev/null; then
-    aerospace move-node-to-workspace --window-id "$new" sandbox || true
-  else
-    omniwmctl window assign-to-scratchpad "$new" 2 >/dev/null || true
-  fi
+  aerospace move-node-to-workspace --window-id "$new" sandbox || true
 }
 
 front_app() {
