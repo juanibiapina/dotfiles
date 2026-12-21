@@ -14,6 +14,7 @@
     cwd = "/home/juan/workspace/juanibiapina/dotfiles";
     promptFile = "agents/jobs/retro.md";
     pull = true;
+    model = "openai-codex/gpt-6.2-sol";
     thinking = "high";
   };
 
