@@ -1,0 +1,117 @@
+--!strict
+-- OmniWM is on trial on mb5p (nix/hosts/mb5p/configuration.nix); the other
+-- Macs run AeroSpace with the same chords (dotfiles/aerospace).
+local displays = require("./displays")
+
+type Settings = OmniWMSettings
+
+-- An empty list typed like a settings list, so the type checker matches rows
+-- built below against OmniWMSettings.
+local function listOf<T>(_: { T }?): { T }
+    return {}
+end
+
+-- Workspace "0" is named "20" and shown as "0": OmniWM drops workspaces whose
+-- name isn't a positive integer.
+local workspaces = listOf(({} :: Settings).workspaces)
+local function workspace(name: string, id: string, display: typeof(displays.side)?, displayName: string?)
+    table.insert(workspaces, {
+        id = id,
+        name = name,
+        displayName = displayName,
+        layoutType = "default" :: "default",
+        monitorAssignment = if display
+            then {
+                type = "specificDisplay" :: "specificDisplay",
+                output = { name = display.name, displayUUID = display.displayUUID },
+            }
+            else { type = "main" :: "main" },
+    })
+end
+workspace("1", "EDD3C012-F192-42EC-BFC9-3CA951C8CDC5")
+workspace("2", "7A49524A-AE45-4C6E-B2D3-8F6E78B8F01E")
+workspace("3", "17D3CC75-71A8-415A-817D-0EAC7BDA2932")
+workspace("4", "0E7125B0-4B5C-4DD0-8FF7-55556EF269B6")
+workspace("5", "F23491B6-30BA-4D1D-9147-AA285A633611")
+workspace("6", "D98E8D6A-8D6E-47F2-8E34-182A2CFB51AB")
+workspace("7", "BBCEE4CB-FB66-486A-91E7-FE7EF41F4A0E")
+workspace("8", "C91CD893-40E3-40DD-B34E-CD32AE8594F3")
+workspace("9", "754BF301-1F4D-4B8B-8D63-478A68E67BE8")
+workspace("10", "1CA2FFBE-D182-4D42-9F5E-3F3A10DB174C")
+workspace("11", "E522A2A4-C4C2-4597-BBFF-31600217E8AD", displays.builtIn)
+workspace("12", "21382D5E-B227-43F7-ADDF-0F406090EEAC", displays.builtIn)
+workspace("13", "1241A60F-D553-42B7-9AA4-2E7166C986D8", displays.builtIn)
+workspace("20", "CE1308F3-1101-4D99-A12B-E0312183716A", nil, "0")
+workspace("21", "7D336ADB-E4E6-4E3B-BA8F-74F7C1421669", displays.side)
+workspace("22", "A0F630EB-9EAB-48D2-96A8-73CA0B70B760", displays.side)
+workspace("23", "FA8DDBD1-FA8E-4791-AA2E-3A139560E8AC", displays.side)
+
+-- One chord per action: OmniWM rejects the whole file when an ID repeats.
+-- init.luau binds the second chord for moving to workspaces 1-10, and the
+-- chords that run functions. Actions left out are unassigned, except undo
+-- and redo, so the keys stay with the apps.
+local hotkeys = listOf(({} :: Settings).hotkeys)
+local function bind(id: string, binding: string)
+    table.insert(hotkeys, { id = id, binding = binding })
+end
+-- switchWorkspace.N and moveToWorkspace.N are zero-based: .0 is workspace 1.
+local mainKeys: { [string]: number } = {
+    Grave = 20, ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5,
+    ["6"] = 6, ["7"] = 7, ["8"] = 8, ["9"] = 9, ["0"] = 10,
+}
+for key, number in mainKeys do
+    bind(`switchWorkspace.{number - 1}`, `Control+{key}`)
+    bind(`moveToWorkspace.{number - 1}`, `Command+Shift+{key}`)
+end
+for n = 1, 3 do
+    bind(`switchWorkspace.{10 + n - 1}`, `Control+Option+Command+{n}`)
+    bind(`moveToWorkspace.{10 + n - 1}`, `Control+Option+Shift+Command+{n}`)
+    bind(`switchWorkspace.{20 + n - 1}`, `Control+Option+{n}`)
+    bind(`moveToWorkspace.{20 + n - 1}`, `Control+Option+Shift+{n}`)
+end
+bind("focus.left", "Command+Shift+H")
+bind("focus.down", "Command+Shift+J")
+bind("focus.up", "Command+Shift+K")
+bind("focus.right", "Command+Shift+L")
+bind("undo", "Unassigned")
+bind("redo", "Unassigned")
+
+local settings: Settings = {
+    general = {
+        defaultLayoutType = "dwindle",
+        -- dev herdr sandbox parks its window with omniwmctl
+        ipcEnabled = true,
+    },
+    focus = {
+        moveMouseToFocusedWindow = true,
+    },
+    gaps = {
+        size = 0,
+    },
+    hotkeys = hotkeys,
+    workspaces = workspaces,
+    -- Firefox, Ghostty and Chrome go to their workspaces only from the main
+    -- monitor, which a rule can't test; init.luau moves them.
+    appRules = {
+        { bundleId = "dev.herdr.app", assignToWorkspace = "2", assignToWorkspaceForAllWindows = true },
+        { bundleId = "", appNameSubstring = "gitbutler-gpui", assignToWorkspace = "4", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.anthropic.claudefordesktop", assignToWorkspace = "5", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.tinyspeck.slackmacgap", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
+        { bundleId = "net.whatsapp.WhatsApp", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
+        { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.spotify.client", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
+        { bundleId = "us.zoom.xos", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.obsproject.obs-studio", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
+        -- Control+Option+Command+E in init.luau toggles this scratchpad.
+        { bundleId = "com.apple.finder", scratchpad = 1 },
+        { bundleId = "com.juanibiapina.facecam", layout = "float" },
+        { bundleId = "org.flameshot.Flameshot", layout = "float" },
+        { bundleId = "com.factorio", layout = "float" },
+        -- Minecraft's fullscreen window is exactly the monitor's size and refuses resizes;
+        -- tiling it pushes it below the menu bar and its bottom spills onto the next display.
+        { bundleId = "", appNameSubstring = "java", titleRegex = "^Minecraft", layout = "float" },
+    },
+}
+
+return settings

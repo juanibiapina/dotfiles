@@ -7,7 +7,7 @@ Keyboard-first dotfiles for terminal-centric development with tmux, Neovim, and 
 ## Software
 
 - OS: MacOS, [NixOS](https://nixos.org/)
-- WM: [AeroSpace](https://github.com/nikitabobko/AeroSpace)
+- WM: [AeroSpace](https://github.com/nikitabobko/AeroSpace), with [OmniWM](https://omniwm.app) on trial on mb5p
 - Shell: [zsh](https://wiki.archlinux.org/title/Zsh)
 - Terminal: [Ghostty](https://ghostty.org/)
 - Editor: [neovim](https://neovim.io/)

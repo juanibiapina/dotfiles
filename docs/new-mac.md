@@ -115,7 +115,7 @@ Over SSH, `gh` cannot read its token from the keychain. To run `gh` from an SSH 
    The second command clears the cached `mise activate` output. That cache holds the full `PATH` from before `~/.cargo` existed.
 
    Then build the `but` CLI in a clone of `gitbutlerapp/gitbutler` with `cargo install --path crates/but`, and install the GitButler skill: `but skill install --path ~/.agents/skills/gitbutler`.
-2. Open AeroSpace once. Approve its Accessibility request. AeroSpace then adds itself as a login item.
+2. Open AeroSpace once. Approve its Accessibility request. AeroSpace then adds itself as a login item. On a Mac with `modules.system.windowManager = "omniwm"`, log out and in instead, so the "Displays have separate Spaces" setting that `make` turns on takes effect, then open OmniWM and grant Accessibility and Input Monitoring.
 3. Give Pi its privacy permissions. They stay across rebuilds. macOS does not ask for Full Disk Access. It denies the access without a message.
    1. Open System Settings > Privacy & Security > Full Disk Access and click +.
    2. Press Cmd+Shift+G, paste `~/.local/share/pi-launcher/Pi.app`, and select it.

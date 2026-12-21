@@ -64,6 +64,12 @@ in
       type = lib.types.str;
       description = "The primary user for this system";
     };
+
+    windowManager = lib.mkOption {
+      type = lib.types.enum [ "aerospace" "omniwm" ];
+      default = "aerospace";
+      description = "Tiling window manager. OmniWM is on trial on mb5p; set it back to aerospace to switch back.";
+    };
   };
 
   config = {
@@ -108,7 +114,7 @@ in
         -e 'tell application "System Events" to if not (exists login item "${app}") then make login item at end with properties {path:"/Applications/${app}.app", hidden:false}' \
         >/dev/null || true
     '') [
-      "AeroSpace"
+      (if cfg.windowManager == "omniwm" then "OmniWM" else "AeroSpace")
       "BetterDisplay"
       "Discord"
       "Firefox Developer Edition"
@@ -352,7 +358,7 @@ in
 
       casks = [
         "android-platform-tools" # adb, fastboot for Android development
-        "nikitabobko/tap/aerospace" # window manager
+        (if cfg.windowManager == "omniwm" then "omniwm" else "nikitabobko/tap/aerospace") # window manager
         "ausweisapp" # German eID card authentication
         "betterdisplay" # external monitor management
         "blender" # 3D creation suite
@@ -400,7 +406,9 @@ in
       };
 
       spaces = {
-        spans-displays = true; # this conflicts with aerospace
+        # AeroSpace needs "Displays have separate Spaces" off (true here);
+        # OmniWM needs it on.
+        spans-displays = cfg.windowManager == "aerospace";
       };
 
       NSGlobalDomain = {
