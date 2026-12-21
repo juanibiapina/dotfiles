@@ -16,6 +16,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 // /spinoff <prompt> starts a fork of the session in a new tab of the same
 // space, through an hc terminal labelled with that space and a new tab id,
 // and records it as a "spinoff" custom message in the session that ran it.
+// The fork records a "spinoff-origin" message naming the session it came from.
 export default function (pi: ExtensionAPI) {
 	registerSpinoff(pi);
 
@@ -43,14 +44,23 @@ type SpinoffData = {
 	session?: string;
 };
 
-const spinoffReminder =
-	"This session was spun off from another session to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.";
+type SpinoffOriginData = {
+	// File of the session that ran /spinoff, absent when it had none.
+	parent?: string;
+};
+
+function spinoffOrigin(parent: string | undefined): string {
+	const origin = parent
+		? `Spun off from session ${parent}.`
+		: "Spun off from another session that has no saved file.";
+	return `${origin}\n\nThis session was spun off from another session to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.`;
+}
 
 // Registered outside Herdr too, so /spinoff there shows a notice instead of
 // reaching the model as a message.
 function registerSpinoff(pi: ExtensionAPI) {
 	pi.registerFlag("spinoff", {
-		description: "Started by /spinoff: name the session for its new task",
+		description: "Started by /spinoff: record the parent session and name the session for its new task",
 		type: "boolean",
 		default: false,
 	});
@@ -66,11 +76,20 @@ function registerSpinoff(pi: ExtensionAPI) {
 		if (messages.length !== event.messages.length) return { messages };
 	});
 
-	let reminded = false;
-	pi.on("before_agent_start", () => {
-		if (reminded || !pi.getFlag("spinoff")) return;
-		reminded = true;
-		return { message: { customType: "spinoff-name-reminder", content: spinoffReminder, display: false } };
+	let marked = false;
+	pi.on("before_agent_start", (_event, ctx) => {
+		if (marked || !pi.getFlag("spinoff")) return;
+		marked = true;
+		// pi --fork records the source file here; a plain pi leaves it unset.
+		const parent = ctx.sessionManager.getHeader()?.parentSession || undefined;
+		return {
+			message: {
+				customType: "spinoff-origin",
+				content: spinoffOrigin(parent),
+				display: true,
+				details: { parent } satisfies SpinoffOriginData,
+			},
+		};
 	});
 
 	pi.registerCommand("spinoff", {
