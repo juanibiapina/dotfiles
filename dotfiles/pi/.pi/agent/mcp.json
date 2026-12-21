@@ -5,7 +5,7 @@
       "oauth": {
         "clientRegistration": "cimd"
       },
-      "description": "Zero todo workspace: Tasks, Projects, Waiting conditions, Afters, Medicines",
+      "description": "Zero todo workspace: Tasks with their blockers, Projects, Waiting conditions, Shopping list, Medicines, Recordings, Prompts",
       "enabled": true
     },
     "posthog": {
