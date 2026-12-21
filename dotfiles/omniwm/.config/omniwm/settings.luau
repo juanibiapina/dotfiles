@@ -103,6 +103,8 @@ local settings: Settings = {
         { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
         { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.spotify.client", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
+        -- Steam draws its windows from its helper process
+        { bundleId = "com.valvesoftware.steam.helper", assignToWorkspace = "10", assignToWorkspaceForAllWindows = true },
         { bundleId = "us.zoom.xos", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.obsproject.obs-studio", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
         -- Control+Option+Command+E in init.luau toggles this scratchpad.
