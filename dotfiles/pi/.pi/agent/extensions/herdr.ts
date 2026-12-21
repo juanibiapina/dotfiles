@@ -74,20 +74,18 @@ function registerSpinoff(pi: ExtensionAPI) {
 		if (messages.length !== event.messages.length) return { messages };
 	});
 
-	let marked = false;
-	pi.on("before_agent_start", (_event, ctx) => {
-		if (marked || !pi.getFlag("spinoff")) return;
-		marked = true;
+	// Only the process /spinoff started has reason "startup" with the flag;
+	// resuming the fork later starts pi without --spinoff.
+	pi.on("session_start", (event, ctx) => {
+		if (event.reason !== "startup" || !pi.getFlag("spinoff")) return;
 		// pi --fork records the source file here; a plain pi leaves it unset.
 		const parent = ctx.sessionManager.getHeader()?.parentSession || undefined;
-		return {
-			message: {
-				customType: "spinoff-origin",
-				content: spinoffOrigin(parent),
-				display: true,
-				details: { parent } satisfies SpinoffOriginData,
-			},
-		};
+		pi.sendMessage<SpinoffOriginData>({
+			customType: "spinoff-origin",
+			content: spinoffOrigin(parent),
+			display: true,
+			details: { parent },
+		});
 	});
 
 	pi.registerCommand("spinoff", {
