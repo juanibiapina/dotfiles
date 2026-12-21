@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var locked = false
     private var lastTranscript = ""
     private var notice = ""
+    /// True while a sign-in waits for Juan in the browser.
+    private var signingIn = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
@@ -83,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func pressed() {
         shortcutIsDown = true
+        log("shortcut down")
         switch state {
         case .idle:
             pressedAt = Date()
@@ -96,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func released() {
         shortcutIsDown = false
+        log("shortcut up")
         guard state == .recording, !locked else { return }
         if Date().timeIntervalSince(pressedAt) < Self.shortestHoldSeconds {
             cancel()
@@ -177,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard self.dictation == current else { return }
                 guard case .success(let accessToken) = token, let userID = Account.userID else {
-                    if case .failure(let error) = token { self.fail("\(error)") } else { self.fail("No Flow sign-in found.") }
+                    if case .failure(let error) = token { self.fail("\(error)") } else { self.fail(Account.noSessionMessage) }
                     return
                 }
                 let stream = DictationStream(accessToken: accessToken, userID: userID, profile: profile, app: app) { result in
@@ -321,6 +325,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !notice.isEmpty {
             add(notice, nil)
         }
+        if Account.userID == nil {
+            menu.addItem(.separator())
+            if signingIn {
+                add("Waiting for Sign-In in the Browser…", nil)
+            } else {
+                add("Sign In to Flow…", #selector(signIn))
+            }
+        }
         menu.addItem(.separator())
         add("Copy Last Dictation", lastTranscript.isEmpty ? nil : #selector(copyLast))
         if !AXIsProcessTrusted() {
@@ -341,6 +353,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func cancelFromMenu() {
         cancel()
+    }
+
+    @objc private func signIn() {
+        guard !signingIn else { return }
+        signingIn = true
+        notice = ""
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try Account.signIn() }
+            DispatchQueue.main.async {
+                self.signingIn = false
+                switch result {
+                case .success:
+                    log("signed in")
+                    self.notice = "Signed in as \(Account.email ?? "unknown account")."
+                case .failure(let error):
+                    log("sign-in failed: \(error)")
+                    self.notice = "\(error)"
+                }
+            }
+        }
     }
 
     @objc private func copyLast() {

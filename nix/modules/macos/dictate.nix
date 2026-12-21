@@ -1,6 +1,6 @@
 # Dictate is Juan's own client for the Wispr Flow dictation service. It lives
-# in the menu bar, has no window, and uses the Flow sign-in that the Wispr Flow
-# app saved. docs/dictate.md says how to use it and how the service works.
+# in the menu bar, has no window, and signs in to Flow by itself.
+# docs/dictate.md says how to use it and how the service works.
 { pkgs, lib, config, ... }:
 
 let

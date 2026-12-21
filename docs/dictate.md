@@ -22,7 +22,7 @@ The grants follow the signing certificate, so they stay across rebuilds.
 
 ## Sign-in
 
-Dictate has no sign-in screen. It reads the session that the Wispr Flow app saves in `~/Library/Application Support/Wispr Flow/session.json`, so sign in to Wispr Flow once on a new Mac. Dictate refreshes the session by itself after that, and Wispr Flow does not need to run.
+On a new Mac, choose **Sign In to Flow…** in the Dictate menu and sign in to your Flow account in the browser. The page shows its sign-in form even when the browser is already signed in to Flow. Dictate keeps its own session in `~/Library/Application Support/Dictate/session.json` and refreshes it by itself. When the session expires for good, the menu offers Sign In to Flow again.
 
 ## Sounds
 

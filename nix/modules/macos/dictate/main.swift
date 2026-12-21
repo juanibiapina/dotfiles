@@ -10,7 +10,7 @@ func transcribeFile(_ path: String) {
     do {
         let chunks = try readAudioFile(path)
         let token = try Account.accessToken()
-        guard let userID = Account.userID else { fail("No Flow sign-in found.") }
+        guard let userID = Account.userID else { fail(Account.noSessionMessage) }
         let stream = DictationStream(
             accessToken: token, userID: userID, profile: Profile.load(), app: TargetApp()
         ) { result in
@@ -38,7 +38,7 @@ case "status" where arguments.count == 1:
     if let seconds = Account.secondsUntilExpiry {
         print("Flow sign-in: \(Account.email ?? "unknown account"), access token valid for \(Int(seconds / 60)) more minutes")
     } else {
-        print("Flow sign-in: none. Sign in to the Wispr Flow app once.")
+        print("Flow sign-in: none. Choose Sign In to Flow in the Dictate menu.")
     }
 case nil:
     let delegate = AppDelegate()

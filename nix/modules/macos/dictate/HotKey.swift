@@ -59,6 +59,7 @@ final class KeyTap {
                     return swallowed ? nil : Unmanaged.passUnretained(event)
                 }
                 // macOS turns a tap off when it is slow or the user input is protected.
+                log("macOS turned the key tap off (event type \(type.rawValue)); turning it on again")
                 if let port = KeyTap.port { CGEvent.tapEnable(tap: port, enable: true) }
                 return Unmanaged.passUnretained(event)
             }, userInfo: nil)

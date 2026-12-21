@@ -10,7 +10,6 @@ private let applicationSupport = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support")
 private let wisprDirectory = applicationSupport.appendingPathComponent("Wispr Flow")
 private let ownDirectory = applicationSupport.appendingPathComponent("Dictate")
-private let wisprBundleIdentifier = "com.electron.wispr-flow"
 
 private func readJSON(_ url: URL) -> [String: Any]? {
     guard let data = try? Data(contentsOf: url) else { return nil }
@@ -24,17 +23,18 @@ private func writeJSON(_ object: [String: Any], to url: URL) throws {
     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
 }
 
-/// The Flow sign-in that Dictate uses.
+/// Dictate's own sign-in to Juan's Flow account, kept in
+/// ~/Library/Application Support/Dictate/session.json.
 ///
-/// Dictate has no sign-in of its own. It takes the WorkOS session that the
-/// Wispr Flow app saved when Juan signed in, and keeps its own copy in
-/// ~/Library/Application Support/Dictate/session.json. A WorkOS refresh token
-/// works once, so after Dictate refreshes the session it writes the new tokens
-/// back to Wispr Flow's file when that app is not running. When it is running
-/// it refreshes the session itself, and Dictate reads the newer one.
+/// It signs in the way the Wispr Flow desktop app 1.6.1898 does: the browser
+/// signs in on wisprflow.ai with a device code, and Dictate polls the API for
+/// the tokens. The account decides who issues them: WorkOS, or Supabase for
+/// an account that Wispr has not moved to WorkOS yet. The dictation service
+/// takes both, and Dictate refreshes them with the issuer.
 enum Account {
-    private static let ownSessionFile = ownDirectory.appendingPathComponent("session.json")
-    private static let wisprSessionFile = wisprDirectory.appendingPathComponent("session.json")
+    static let noSessionMessage = "No Flow sign-in. Choose Sign In to Flow in the Dictate menu."
+
+    private static let sessionFile = ownDirectory.appendingPathComponent("session.json")
     private static let lock = NSLock()
 
     private static func session(_ json: [String: Any]?) -> [String: Any]? {
@@ -42,35 +42,29 @@ enum Account {
               json["accessToken"] is String,
               json["refreshToken"] is String,
               json["userId"] is String,
-              json["clientId"] is String,
               json["expiresAt"] is NSNumber else { return nil }
         return json
+    }
+
+    private static func savedSession() -> [String: Any]? {
+        session(readJSON(sessionFile))
     }
 
     private static func expiry(_ session: [String: Any]) -> Double {
         (session["expiresAt"] as? NSNumber)?.doubleValue ?? 0
     }
 
-    /// The saved session that expires last.
-    private static func newestSession() -> [String: Any]? {
-        let own = session(readJSON(ownSessionFile))
-        let wispr = session(readJSON(wisprSessionFile)?["workosSession"] as? [String: Any])
-        guard let own = own else { return wispr }
-        guard let wispr = wispr else { return own }
-        return expiry(wispr) >= expiry(own) ? wispr : own
-    }
-
     static var userID: String? {
-        newestSession()?["userId"] as? String
+        savedSession()?["userId"] as? String
     }
 
     static var email: String? {
-        newestSession()?["email"] as? String
+        savedSession()?["email"] as? String
     }
 
     /// Seconds until the access token expires. Nil when there is no session.
     static var secondsUntilExpiry: Double? {
-        newestSession().map { expiry($0) - Date().timeIntervalSince1970 }
+        savedSession().map { expiry($0) - Date().timeIntervalSince1970 }
     }
 
     /// Returns an access token that stays valid for at least a minute, and
@@ -79,82 +73,165 @@ enum Account {
         lock.lock()
         defer { lock.unlock() }
 
-        guard var session = newestSession() else {
-            throw DictateError("No Flow sign-in found. Sign in to the Wispr Flow app once.")
+        guard let saved = savedSession() else {
+            throw DictateError(noSessionMessage)
         }
-        if expiry(session) - Date().timeIntervalSince1970 > 60 {
-            return session["accessToken"] as! String
+        if expiry(saved) - Date().timeIntervalSince1970 > 60 {
+            return saved["accessToken"] as! String
         }
 
-        let refreshed = try refresh(
-            clientID: session["clientId"] as! String,
-            refreshToken: session["refreshToken"] as! String)
-        guard let accessToken = refreshed["access_token"] as? String,
-              let expiresAt = jwtExpiry(accessToken) else {
+        let oldRefreshToken = saved["refreshToken"] as! String
+        let refreshed = try refresh(saved, refreshToken: oldRefreshToken)
+        guard let accessToken = refreshed["access_token"] as? String else {
             throw DictateError("The sign-in service returned no access token.")
         }
-        session["accessToken"] = accessToken
-        session["expiresAt"] = expiresAt
-        if let refreshToken = refreshed["refresh_token"] as? String, !refreshToken.isEmpty {
-            session["refreshToken"] = refreshToken
+        var refreshToken = oldRefreshToken
+        if let newToken = refreshed["refresh_token"] as? String, !newToken.isEmpty {
+            refreshToken = newToken
         }
-        try writeJSON(session, to: ownSessionFile)
-        writeBackToWisprFlow(session)
+        try writeJSON(try makeSession(accessToken: accessToken, refreshToken: refreshToken), to: sessionFile)
         return accessToken
     }
 
-    private static func refresh(clientID: String, refreshToken: String) throws -> [String: Any] {
-        var request = URLRequest(url: URL(string: "https://api.workos.com/user_management/authenticate")!)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 15
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "grant_type": "refresh_token",
-            "client_id": clientID,
-            "refresh_token": refreshToken,
-        ])
+    /// Signs in through the browser and saves the session. Blocks for up to
+    /// five minutes while Juan signs in.
+    ///
+    /// Read from the Wispr Flow app 1.6.1898 (search its main bundle for
+    /// `pollDeviceCode` and `device_code`). `auto_signin=false` makes the
+    /// login page show its form instead of handing over the browser's own
+    /// session, so Dictate gets a session that nothing else holds.
+    static func signIn() throws {
+        let deviceCode = UUID().uuidString.lowercased()
+        var login = URLComponents(string: "https://wisprflow.ai/login")!
+        login.queryItems = [
+            URLQueryItem(name: "device_code", value: deviceCode),
+            URLQueryItem(name: "auto_signin", value: "false"),
+            URLQueryItem(name: "skip_default_trial", value: "true"),
+            URLQueryItem(name: "grant_weekly_bonus", value: "true"),
+            URLQueryItem(name: "workos_capable", value: "true"),
+        ]
+        NSWorkspace.shared.open(login.url!)
 
-        var outcome: Result<[String: Any], DictateError> = .failure(DictateError("The sign-in refresh did not finish."))
-        let done = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            defer { done.signal() }
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if let error = error {
-                outcome = .failure(DictateError("Could not refresh the Flow sign-in: \(error.localizedDescription)"))
-            } else if status == 200, let data = data,
-                      let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-                outcome = .success(json)
-            } else if status == 400 || status == 401 {
-                outcome = .failure(DictateError("The Flow sign-in expired. Sign in to the Wispr Flow app again."))
-            } else {
-                outcome = .failure(DictateError("Could not refresh the Flow sign-in (HTTP \(status))."))
+        var poll = URLComponents(string: "https://api.wisprflow.ai/device/poll")!
+        poll.queryItems = [URLQueryItem(name: "device_code", value: deviceCode)]
+        var request = URLRequest(url: poll.url!)
+        request.timeoutInterval = 8
+
+        let deadline = Date().addingTimeInterval(5 * 60)
+        while Date() < deadline {
+            // Errors are ignored until the deadline: the network may drop for a moment.
+            let answer = send(request)
+            if answer.status == 200, let json = answer.json {
+                switch json["status"] as? String {
+                case "complete":
+                    if let accessToken = json["access_token"] as? String,
+                       let refreshToken = json["refresh_token"] as? String {
+                        let session = try makeSession(accessToken: accessToken, refreshToken: refreshToken)
+                        lock.lock()
+                        defer { lock.unlock() }
+                        try writeJSON(session, to: sessionFile)
+                        return
+                    }
+                case "timeout":
+                    throw DictateError("The sign-in in the browser timed out. Choose Sign In to Flow again.")
+                default:
+                    break
+                }
             }
-        }.resume()
-        done.wait()
-        return try outcome.get()
+            Thread.sleep(forTimeInterval: 2)
+        }
+        throw DictateError("No sign-in in the browser within 5 minutes. Choose Sign In to Flow again.")
     }
 
-    private static func jwtExpiry(_ token: String) -> Double? {
+    private static let unusableTokenMessage = "The Flow sign-in returned a token Dictate cannot use."
+
+    /// Wispr's Supabase project takes this key from every client. It is in
+    /// the Wispr Flow app and on wisprflow.ai, and it is not a secret.
+    private static let supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRvZGprZnFod3J6cWp3a2ZudGhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MTk4ODQzMDcsImV4cCI6MjAzNTQ2MDMwN30.h6EeQ_6kqFeznH25icVUX0Szn9__kc8HoSXAsxxBWG8"
+
+    /// Turns tokens into a session by the rules of the Wispr Flow app, which
+    /// reads the user, email and expiry from the access token, and for WorkOS
+    /// the client too.
+    private static func makeSession(accessToken: String, refreshToken: String) throws -> [String: Any] {
+        guard let claims = claims(accessToken),
+              let issuer = claims["iss"] as? String,
+              let expiresAt = (claims["exp"] as? NSNumber)?.doubleValue else {
+            throw DictateError(unusableTokenMessage)
+        }
+        var session: [String: Any] = [
+            "accessToken": accessToken,
+            "refreshToken": refreshToken,
+            "expiresAt": expiresAt,
+        ]
+        session["email"] = claims["email"] as? String
+        if issuer.contains("supabase.co") {
+            session["userId"] = claims["sub"] as? String
+            // The issuer is the address of the Supabase sign-in service.
+            session["refreshURL"] = issuer + "/token?grant_type=refresh_token"
+        } else if issuer.contains("workos") {
+            session["userId"] = claims["urn:wispr:user_external_id"] as? String
+            let audience = claims["aud"] as? String ?? (claims["aud"] as? [String])?.first
+            session["clientId"] = claims["client_id"] as? String ?? claims["azp"] as? String ?? audience
+            guard session["clientId"] != nil else { throw DictateError(unusableTokenMessage) }
+        }
+        guard session["userId"] != nil else {
+            log("sign-in token not usable: issuer \(issuer), claims \(claims.keys.sorted())")
+            throw DictateError(unusableTokenMessage)
+        }
+        return session
+    }
+
+    private static func claims(_ token: String) -> [String: Any]? {
         let parts = token.split(separator: ".")
         guard parts.count == 3 else { return nil }
         var payload = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
-        guard let data = Data(base64Encoded: payload),
-              let claims = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
-        return (claims["exp"] as? NSNumber)?.doubleValue
+        guard let data = Data(base64Encoded: payload) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
-    private static func writeBackToWisprFlow(_ session: [String: Any]) {
-        let running = !NSRunningApplication.runningApplications(withBundleIdentifier: wisprBundleIdentifier).isEmpty
-        guard !running, var file = readJSON(wisprSessionFile),
-              var theirs = file["workosSession"] as? [String: Any],
-              theirs["userId"] as? String == session["userId"] as? String else { return }
-        for key in ["accessToken", "refreshToken", "expiresAt"] {
-            theirs[key] = session[key]
+    private static func refresh(_ session: [String: Any], refreshToken: String) throws -> [String: Any] {
+        var request: URLRequest
+        var body = ["refresh_token": refreshToken]
+        if let supabase = (session["refreshURL"] as? String).flatMap(URL.init(string:)) {
+            request = URLRequest(url: supabase)
+            request.setValue(supabaseKey, forHTTPHeaderField: "apikey")
+        } else {
+            request = URLRequest(url: URL(string: "https://api.workos.com/user_management/authenticate")!)
+            body["grant_type"] = "refresh_token"
+            body["client_id"] = session["clientId"] as? String ?? ""
         }
-        file["workosSession"] = theirs
-        guard let data = try? JSONSerialization.data(withJSONObject: file) else { return }
-        try? data.write(to: wisprSessionFile, options: .atomic)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let answer = send(request)
+        if let error = answer.error {
+            throw DictateError("Could not refresh the Flow sign-in: \(error.localizedDescription)")
+        }
+        if answer.status == 200, let json = answer.json {
+            return json
+        }
+        // The Wispr Flow app treats these as a dead refresh token.
+        if [400, 401, 403].contains(answer.status) {
+            try? FileManager.default.removeItem(at: sessionFile)
+            throw DictateError("The Flow sign-in expired. Choose Sign In to Flow in the Dictate menu.")
+        }
+        throw DictateError("Could not refresh the Flow sign-in (HTTP \(answer.status)).")
+    }
+
+    private static func send(_ request: URLRequest) -> (status: Int, json: [String: Any]?, error: Error?) {
+        var answer: (status: Int, json: [String: Any]?, error: Error?) = (0, nil, nil)
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            defer { done.signal() }
+            answer.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            answer.error = error
+            answer.json = data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+        }.resume()
+        done.wait()
+        return answer
     }
 }
 
