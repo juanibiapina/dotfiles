@@ -200,22 +200,6 @@ export const inbox = {
       .child(tabs)
       .child(v.tab === "work" ? inbox.work(v, t, work) : inbox.notes(v, t));
   },
-  // "Done all" asks for a second tap, like D twice on desktop; the first
-  // tap's offer lapses after a few seconds.
-  doneAll(v, cx, g) {
-    if (v.confirm !== g.key) {
-      v.confirm = g.key;
-      const at = (v.confirmAt = Date.now());
-      cx.timer.after(4000, (cx) => {
-        if (v.confirmAt === at) v.confirm = null;
-        cx.notify();
-      });
-      return cx.notify();
-    }
-    v.confirm = null;
-    markDone(g.list).then(() => notify({ title: `Done: ${g.list.length} in ${g.label}`, level: "success" }));
-    cx.notify();
-  },
   notes(v, t) {
     const all = items();
     const q = (v.query ?? "").trim().toLowerCase();
@@ -237,13 +221,9 @@ export const inbox = {
         .child(icon(v.searching ? "close" : "search").size(20).text_color(t.muted)));
     const rows = [];
     for (const g of shown) {
-      const asking = v.confirm === g.key;
       rows.push(h_flex().id(`s-${g.key}`).pl(16).pr(8).pt(14).pb(2).gap(8).items_center()
         .child(div().text_size(12).font_bold().text_color(t.dim).child(g.label.toUpperCase()))
-        .child(div().flex_1().text_size(12).text_color(t.dim).child(String(g.list.length)))
-        .child(h_flex().id("done-all").h(32).px(10).rounded(8).items_center().when(asking, (el) => el.bg(t.done + "22"))
-          .on_click((_e, cx) => inbox.doneAll(v, cx, { ...g, list: g.list.map((x) => x.n) }))
-          .child(div().text_size(12).font_semibold().text_color(asking ? t.done : t.muted).child(asking ? `Tap again: done ${g.list.length}` : "Done all"))));
+        .child(div().flex_1().text_size(12).text_color(t.dim).child(String(g.list.length))));
       for (const { n, link } of g.list) rows.push(noteRow(t, n, link));
     }
     const empty = v_flex().id("empty").pt(64).items_center().gap(12)

@@ -44,7 +44,6 @@ const KEYS = [
   { keys: ["e"], label: "earlier history", group: "Move", act: "expand", kinds: ["pr", "issue"] },
   { keys: ["/"], label: "filter", group: "Move", act: "filter" },
   { keys: ["d"], label: "dismiss", group: "Triage", act: "dismiss", footer: true },
-  { keys: ["D"], label: "dismiss section", group: "Triage", act: "dismissSection" },
   { keys: ["u"], label: "unsubscribe", group: "Triage", act: "unsubscribe" },
   { keys: ["a"], label: "review", group: "Respond", act: "review", kinds: ["pr"], footer: true },
   { keys: ["c"], label: "comment", group: "Respond", act: "comment", kinds: ["pr", "issue"], footer: true },
@@ -161,7 +160,6 @@ export default class Inbox extends View {
     this.labelQuery.on("change", (_e, cx) => { if (this.labelPick) this.labelPick.at = 0; cx.notify(); });
     this.labelQuery.on("submit", (_e, cx) => this.toggleLabel(cx));
     this.labelScroll = ScrollHandle.new();
-    this.confirm = null;
     this.msg = null;
     this.loading = false;
     this.pending = new Map(); // thread id → optimistic actions in flight
@@ -757,7 +755,6 @@ export default class Inbox extends View {
     const entry = KEYS.find((x) => x.keys.includes(k));
     if (!entry) return;
     cx.stop_propagation();
-    if (this.confirm && entry.act !== "dismissSection") this.confirm = null;
     const kind = th ? kindOf(th, v) : null;
     if (entry.kinds && !entry.kinds.includes(kind)) return this.flash(cx, `${entry.label[0].toUpperCase()}${entry.label.slice(1)} works on ${entry.kinds.map((x) => ({ pr: "pull requests", issue: "issues", ci: "CI runs" })[x]).join(" and ")}`);
     this.run(entry.act, cx, th, v);
@@ -818,15 +815,6 @@ export default class Inbox extends View {
         return cx.notify();
       case "dismiss":
         return this.dismiss(cx, [th], `Dismissed “${th.title}”`);
-      case "dismissSection": {
-        const group = this.groups().find((g) => g.threads.some((x) => x.id === th.id));
-        if (this.confirm?.key === group.key) {
-          this.confirm = null;
-          return this.dismiss(cx, group.threads, `Dismissed ${group.threads.length} in ${group.label}`);
-        }
-        this.confirm = { key: group.key };
-        return this.flash(cx, `Press D again to dismiss all ${group.threads.length} in ${group.label}`, "warning");
-      }
       case "unsubscribe":
         return this.dismiss(cx, [th], `Unsubscribed from “${th.title}”`);
       case "open": {
