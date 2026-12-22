@@ -1,0 +1,434 @@
+{
+  "avoid_bluetooth_microphone": true,
+  "cancel_hotkey": {
+    "keys": [
+      {
+        "code": 53,
+        "label": "Esc"
+      }
+    ]
+  },
+  "capture": {
+    "bundle_days": 30,
+    "enabled": true,
+    "folder": null,
+    "hotkey": {
+      "keys": [
+        {
+          "modifier": "option",
+          "side": "any"
+        },
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "code": 1,
+          "label": "S"
+        }
+      ]
+    },
+    "media_days": 7,
+    "replay_hotkey": null,
+    "routing": {
+      "agentHost": null,
+      "agentOpencode": null,
+      "aliases": {},
+      "apps": {},
+      "autoSend": "rules",
+      "delivery": "steer",
+      "jev": null,
+      "jevApiKey": null,
+      "jevRouting": false,
+      "refusedRules": [],
+      "sendCaptures": true,
+      "servers": {},
+      "sites": {},
+      "smartRouting": true,
+      "terminals": {},
+      "undoWindowSec": null
+    },
+    "show_overlays_in_recordings": false,
+    "transcriber": "parakeet"
+  },
+  "chinese_script": "simplified",
+  "cjk_spacing": true,
+  "clean_up_what_i_say": true,
+  "dictation_hotkey": {
+    "keys": [
+      {
+        "modifier": "fn"
+      }
+    ]
+  },
+  "dictation_processing": {
+    "default_mode": {
+      "applications": [],
+      "browser_hosts": [],
+      "name": "Global",
+      "post_processing": {
+        "deadline_seconds": 30,
+        "enabled": false,
+        "model": null,
+        "prompt": "Rewrite the transcript into clear, natural text while preserving the speaker's intended meaning.",
+        "variant": null
+      },
+      "replacements": [],
+      "transformations": []
+    },
+    "modes": []
+  },
+  "double_tap_lock": true,
+  "double_tap_only": false,
+  "enable_on_launch": true,
+  "experimental": {
+    "hex_microphone": false,
+    "hex_microphone_comfort_noise": true,
+    "hex_microphone_mode": "muffled",
+    "hex_microphone_strength": 1.0
+  },
+  "extra_dictation_hotkeys": [],
+  "gnome_keyboard_shortcuts": false,
+  "history_retention": "week",
+  "indicator_position": "top",
+  "keyboard_model_switching": {
+    "enabled": false,
+    "mappings": {}
+  },
+  "labs": {
+    "airpods_direct_capture": false,
+    "airpods_stereo": false,
+    "annotate_agent_install": false,
+    "annotate_agent_tools": false,
+    "annotate_arrow_suggestions": false,
+    "annotate_last_session": false,
+    "annotate_pointer_screen": false,
+    "annotate_repeat_send": false,
+    "annotate_replay": false,
+    "annotate_shortcut_pastes": false,
+    "api_processing": false,
+    "api_timestamps": false,
+    "app_model_switching": false,
+    "appearance": false,
+    "appearance_theme": "system",
+    "auto_languages": [],
+    "backup_microphone": false,
+    "backup_microphone_device": null,
+    "benchmark_details": false,
+    "calendar_menu": false,
+    "cancel_any_mode": false,
+    "caps_lock_dictation": false,
+    "caps_lock_light": "steady",
+    "classic_indicator": false,
+    "clean_up_with_apple_intelligence": false,
+    "clipboard_phrase": false,
+    "clipboard_phrase_text": "my clipboard",
+    "compositor_shortcuts": false,
+    "copy_capture_zip": false,
+    "copy_dictation_audio": false,
+    "copy_only": false,
+    "cursor_context": false,
+    "dictation_menu": false,
+    "dictation_mic": false,
+    "dictation_style": false,
+    "dictation_style_choice": "polished",
+    "double_tap_modifiers": false,
+    "drop_transcribe": false,
+    "faster_live_text": false,
+    "filler_words": false,
+    "gnome_annotate": false,
+    "gnome_clipboard_restore": false,
+    "gnome_meeting_capsules": false,
+    "hide_meeting_menu_bar_timer": false,
+    "hide_menu_bar_icon": false,
+    "hide_unanswered_invites": false,
+    "history_actions": false,
+    "history_stats": false,
+    "history_stats_strip": false,
+    "hold_through_keys": false,
+    "horizon_typing": false,
+    "hud_bottom_gap": 24,
+    "hud_height": false,
+    "indicator_follows_mouse": false,
+    "italian_cleanup": false,
+    "k_quant_models": false,
+    "keep_bluetooth_mic_warm": false,
+    "keep_cancelled_words": false,
+    "keep_microphone_open": false,
+    "keep_microphone_open_seconds": 60,
+    "keep_on_clipboard": false,
+    "keep_recordings": true,
+    "keyboard_shortcuts": false,
+    "liquid_glass_hud": false,
+    "live_text": false,
+    "live_typing": false,
+    "local_ocr": false,
+    "meet_app_speaker_names": false,
+    "meeting_api_status": false,
+    "meeting_audio_source": false,
+    "meeting_audio_source_choice": "all",
+    "meeting_exclude_dictation": false,
+    "meeting_import_cli": false,
+    "meeting_lifecycle_events": false,
+    "meeting_microphone_mute": false,
+    "meeting_pause": false,
+    "meeting_radar": false,
+    "meeting_radar_terms": [],
+    "meeting_retranscribe": false,
+    "meeting_shortcut": false,
+    "meeting_tags": false,
+    "microphone_key": false,
+    "middle_mouse_dictation": false,
+    "model_in_place": false,
+    "model_switch_shortcut": false,
+    "modes_editor": false,
+    "more_dictation_shortcuts": false,
+    "mouse_shortcuts": false,
+    "neutral_voice": false,
+    "new_settings_window": false,
+    "new_settings_window_agents_done": false,
+    "new_settings_window_icons": "all",
+    "notch_indicator": false,
+    "only_my_languages": false,
+    "opencode_in_wsl": false,
+    "output_fixes": false,
+    "parakeet_ultra": false,
+    "paste_dictation_audio": false,
+    "pause_menu": false,
+    "picker_downloaded": false,
+    "picker_sort_filter": false,
+    "prompt_rewrite": false,
+    "recent_dictations": false,
+    "return_to_app": false,
+    "rise_and_fall_sounds": false,
+    "screen_recording": false,
+    "screenshot_auto_close": false,
+    "screenshots": false,
+    "second_dictation_shortcut": false,
+    "section_key_alone": false,
+    "shortcut_picks_mode": false,
+    "sided_modifier_chords": false,
+    "signature": false,
+    "signature_same_line": false,
+    "signature_text": "Sent from Hex",
+    "skip_pauses": false,
+    "skip_short_rewrites": false,
+    "smart_spacing": false,
+    "sound_alike_vocabulary": false,
+    "speaker_diarization": false,
+    "speakers_only": false,
+    "spoken_formatting": false,
+    "spoken_symbols": false,
+    "standalone_special_keys": false,
+    "start_in_menu_bar": false,
+    "stop_any_call_recording": false,
+    "stop_phrase": false,
+    "stop_phrase_text": "stop dictation",
+    "tap_or_hold": false,
+    "tech_words": false,
+    "terminal_paste_shortcut": false,
+    "toggle_stop_immediately": false,
+    "translate": false,
+    "typed_text": false,
+    "unified_capture": false,
+    "unload_idle": false,
+    "unload_idle_minutes": 15,
+    "vocabulary_files": false,
+    "vocabulary_menu": false,
+    "vocabulary_spellings": false,
+    "voice_isolation": false,
+    "voice_prompt": false,
+    "voice_prompt_phrase": "rewrite this",
+    "voice_remote": false,
+    "windows_proxy_sign_in": false,
+    "yolo_mode": false,
+    "yolo_mode_apps": []
+  },
+  "learn_from_corrections": true,
+  "meetings": {
+    "calendar": {
+      "connected": false,
+      "excluded_calendars": [],
+      "lead_minutes": 1,
+      "remind": true
+    },
+    "default_policy": "ask",
+    "enabled": false,
+    "export": {
+      "descriptive_filenames": false,
+      "notes_file": false
+    },
+    "hotkey": null,
+    "live_chapters": true,
+    "output_folder": null,
+    "providers": [],
+    "recording_indicator_corner": "top_right",
+    "show_recording_indicator": true,
+    "speaker_names": true,
+    "stop_when_call_ends": false,
+    "summaries": "mac"
+  },
+  "microphone": null,
+  "migrations": [
+    "streaming-english-model",
+    "annotate-on-by-default",
+    "anomaly-hex-identity",
+    "meeting-retention-default",
+    "meeting-summaries-choice",
+    "meeting-labs-settings",
+    "yearly-stats-merge",
+    "screenshot-timer-default",
+    "screenshot-freeze-default",
+    "screen-recording-lab",
+    "sidebar-search-merge",
+    "scrawl-capture-settings",
+    "scrawl-routing-settings"
+  ],
+  "model_switch_hotkey": null,
+  "model_switch_other": null,
+  "paste_last_hotkey": {
+    "keys": [
+      {
+        "modifier": "option",
+        "side": "any"
+      },
+      {
+        "modifier": "shift",
+        "side": "any"
+      },
+      {
+        "code": 9,
+        "label": "V"
+      }
+    ]
+  },
+  "paste_with_shift": false,
+  "pause_browser_media": false,
+  "raw_dictation_hotkey": null,
+  "recording_audio_behavior": "do_nothing",
+  "recording_duck_volume": 0.2,
+  "release_microphone_while_idle": true,
+  "screen_vocabulary": true,
+  "screenshots": {
+    "area_hotkey": null,
+    "confirm_delete": false,
+    "copy_file": true,
+    "copy_only": false,
+    "cursor_info": false,
+    "destination": "none",
+    "export_folder": null,
+    "export_size": "original",
+    "folder": null,
+    "format": "png",
+    "frame_rate": 60,
+    "freeze_screen": true,
+    "hide_desktop_icons": false,
+    "history_days": 7,
+    "history_enabled": false,
+    "history_hotkey": null,
+    "hotkey": {
+      "keys": [
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "modifier": "command",
+          "side": "any"
+        },
+        {
+          "code": 21,
+          "label": "4"
+        }
+      ]
+    },
+    "image_1x": false,
+    "jpeg_quality": 90,
+    "max_resolution": "original",
+    "quality": "high",
+    "quick_access": true,
+    "record_codec": "h264",
+    "record_copy_file": false,
+    "record_hotkey": {
+      "keys": [
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "modifier": "command",
+          "side": "any"
+        },
+        {
+          "code": 23,
+          "label": "5"
+        }
+      ]
+    },
+    "record_kind": "area",
+    "record_microphone": "default",
+    "record_open_editor": false,
+    "record_quick_access": true,
+    "record_save_file": true,
+    "record_system_audio": false,
+    "save_file": true,
+    "scale_to_1x": false,
+    "screen_hotkey": null,
+    "stack_corner": "bottom_left",
+    "text_hotkey": {
+      "keys": [
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "modifier": "command",
+          "side": "any"
+        },
+        {
+          "code": 19,
+          "label": "2"
+        }
+      ]
+    },
+    "timer_seconds": 2,
+    "toolbar_position": "top",
+    "window_hotkey": null,
+    "window_padding": 0,
+    "window_shadow": false,
+    "window_wallpaper": false
+  },
+  "second_dictation_hotkey": null,
+  "share_dictation_shortcut": false,
+  "shortcut_mode": "hold",
+  "show_dock_icon": true,
+  "sound_effect_volume": 0.5,
+  "sound_effects": true,
+  "sound_theme": "classic",
+  "terminal_paste_hotkey": null,
+  "transcription": {
+    "language": "auto",
+    "model": "parakeet_v3"
+  },
+  "transcription_device": "auto",
+  "transcription_recents": [
+    {
+      "language": "en",
+      "model": "parakeet_unified_en"
+    },
+    {
+      "language": "auto",
+      "model": "parakeet_v3"
+    }
+  ],
+  "translate_hotkey": null,
+  "translate_speak": true,
+  "translate_target": "ja",
+  "typed_text_hotkey": null,
+  "typing_wpm": 40,
+  "ui_language": null,
+  "updates": {
+    "channel": null
+  },
+  "vocabulary_boost": "normal"
+}

@@ -26,6 +26,11 @@ for path in $prefix/*; do
     continue
   fi
 
+  # ~/Library only exists on macOS
+  if [ -d "$path/Library" ] && [ "$(uname)" != Darwin ]; then
+    continue
+  fi
+
   # Directories marked with .stow-fold are linked whole: Herdr only imports a
   # mod's sibling files when the mod folder itself resolves to the repository
   fold_dirs=$(find "$path" -name .stow-fold -exec dirname {} \;)
@@ -44,7 +49,7 @@ for path in $prefix/*; do
   done
 
   # Loop through all config files recursively (skip node_modules)
-  for file in `find "$path/" -not -path "*/node_modules/*" -not -name "node_modules"`; do
+  while IFS= read -r file; do
     # Remove `prefix/name` to get the final relative path of the config file or directory
     file="${file#"$prefix/$name/"}"
 
@@ -66,7 +71,7 @@ for path in $prefix/*; do
       # by git
       mkdir -p "$destination_path"
     fi
-  done
+  done < <(find "$path/" -not -path "*/node_modules/*" -not -name "node_modules")
 
   # Install dotfiles with stow
   # herdr-app check writes gpui-kit.d.ts and jsconfig.json into the mod folder

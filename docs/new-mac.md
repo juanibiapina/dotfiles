@@ -146,12 +146,11 @@ Over SSH, `gh` cannot read its token from the keychain. To run `gh` from an SSH 
    3. Check that the ID is `kieikkcgohhjlmgiolcaojnipblgdokh`, then run `browse tab.list`.
 
    Load this exact folder. Chrome derives the ID of an unpacked extension from its path, and the native host accepts only this ID. If Chrome drops the extension, `browse` fails with "Socket not found". Load the folder again.
-9. Open Hex and grant Microphone and Accessibility. Then set its shortcut to Fn, start it at login, and download the model that detects the language:
+9. Open Hex and grant Microphone and Accessibility. Then start it at login and download the model its settings select:
 
    ```bash
-   hex settings set dictation_hotkey fn
    hex launch-at-login on
-   hex model install parakeet_v3 --language auto
+   hex model install
    ```
 
 10. Install Herdr, then run `hc machine add mini --install` so Herdr can open spaces on `mini`.
