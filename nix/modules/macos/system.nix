@@ -49,7 +49,6 @@ in
     ./discord.nix
     ./keyboard-shortcuts.nix
     ./spotlight.nix
-    ./dictate.nix
     ../gogcli.nix
     ../browse-cli.nix
     ../websearch.nix
@@ -262,6 +261,7 @@ in
       };
 
       taps = [
+        "anomalyco/tap"
         "charmbracelet/tap"
         "goreleaser/tap"
         "juanibiapina/taps"
@@ -350,6 +350,7 @@ in
       ];
 
       casks = [
+        "anomalyco/tap/hex" # local voice dictation
         "android-platform-tools" # adb, fastboot for Android development
         "omniwm" # tiling window manager
         "ausweisapp" # German eID card authentication
@@ -385,6 +386,9 @@ in
     };
 
     system.defaults = {
+      # Hex's shortcut is the Fn key, which opens the emoji picker by default.
+      hitoolbox.AppleFnUsageType = "Do Nothing";
+
       dock = {
         autohide = true;
         expose-group-apps = true; # group windows by application in Mission Control
