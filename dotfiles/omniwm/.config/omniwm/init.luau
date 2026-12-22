@@ -85,6 +85,67 @@ wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
     end
 end, { reads = { "windows", "details" } })
 
+-- Discord goes left of WhatsApp on workspace 7. Dwindle orders them by which
+-- opened first, so the split is fixed once after either opens. Swap Split needs
+-- 7 shown and one of them focused, so it waits for focus. A Dwindle tree
+-- replacement refuses when the windows' minimum widths overflow the display,
+-- as they do on the laptop.
+local chatWorkspace = "7"
+local discord = "com.hnc.Discord"
+local whatsapp = "net.whatsapp.WhatsApp"
+local chatsOpened = false
+
+wm.on("window.open", function()
+    chatsOpened = true
+end, { filter = { bundleId = { discord, whatsapp }, workspace = chatWorkspace } })
+
+wm.on("window.active", function(event: ConfigWindowEvent)
+    local tree = event.dwindle
+    if not chatsOpened or not tree or not event.id then
+        return
+    end
+    local workspace = first(event.workspaces, function(row: ConfigWorkspaceRow)
+        return row.id == tree.workspaceId
+    end)
+    if not workspace or workspace.name ~= chatWorkspace or not workspace.current then
+        return
+    end
+    local bundleIds: { [string]: string } = {}
+    for _, window in event.windows or {} do
+        if window.bundleId then
+            bundleIds[window.id] = window.bundleId
+        end
+    end
+    local function shown(node: ConfigDwindleNode?): string?
+        if node and node.kind == "leaf" then
+            return node.members[node.active]
+        end
+        return nil
+    end
+    for index, node in tree.nodes do
+        local left, right = shown(tree.nodes[index + 1]), shown(tree.nodes[index + 2])
+        if
+            node.kind == "split"
+            and node.orientation == "horizontal"
+            and left
+            and right
+            and (event.id == left or event.id == right)
+        then
+            if bundleIds[left] == discord and bundleIds[right] == whatsapp then
+                chatsOpened = false
+                return
+            elseif bundleIds[left] == whatsapp and bundleIds[right] == discord then
+                chatsOpened = false
+                wm.dispatch(wm.cmd.swapSplit())
+                return
+            end
+        end
+    end
+end, {
+    filter = { bundleId = { discord, whatsapp } },
+    reads = { "dwindle", "windows", "workspaces", "details" },
+})
+
 -- New tiled windows of these apps opened on the main monitor go to their
 -- workspace; an app rule can't test the monitor. window.open also fires for
 -- every window OmniWM adopts at startup, which it puts back on their saved
