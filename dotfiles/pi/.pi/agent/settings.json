@@ -1,9 +1,9 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "theme": "light/tokyonight-moon",
   "tuiMode": "fullscreen",
   "defaultProvider": "anthropic",
-  "defaultModel": "claude-opus-5-5",
+  "defaultModel": "claude-opus-5-6",
   "defaultThinkingLevel": "medium",
   "defaultTools": [
     "+codemode",
@@ -28,6 +28,7 @@
     "openai-codex/gpt-6.3-astra:medium",
     "anthropic/claude-sonnet-5-5:medium",
     "anthropic/claude-opus-5-5:medium",
+    "anthropic/claude-opus-5-6:medium",
     "anthropic/claude-fable-5-2:medium"
   ],
   "doubleEscapeAction": "none",
