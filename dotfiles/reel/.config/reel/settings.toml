@@ -1,0 +1,25 @@
+# reel, the YouTube app (~/workspace/juanibiapina/reel). The app only reads this file.
+# `reel reload` applies a change, and `reel settings` shows what is in effect.
+
+# The page at launch: "home", "subscriptions" or "history".
+start = "home"
+
+# 0 to 100.
+volume = 100
+
+# Seconds the arrow keys move.
+skip = 10
+
+# Subtitles, where a video has them.
+captions = false
+
+# The tallest picture to stream, in lines. 0 is no limit.
+max_height = 0
+
+# How long full screen takes to open and to close.
+full_open_ms = 520
+full_close_ms = 440
+
+# What YouTube answers in, and for which country ("" is wherever you are).
+language = "en"
+country = ""

@@ -106,6 +106,8 @@ local settings: Settings = {
         { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
         { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.spotify.client", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
+        { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "23", assignToWorkspaceForAllWindows = true },
         -- Steam draws its windows from its helper process
         { bundleId = "com.valvesoftware.steam.helper", assignToWorkspace = "10", assignToWorkspaceForAllWindows = true },
         { bundleId = "us.zoom.xos", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
