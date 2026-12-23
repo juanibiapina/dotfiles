@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#
+# Summary: Erase a machine and install a NixOS host on it over SSH
+#
+# Usage: {cmd} [--yes] <host> <target>
+# Options:
+#   yes: Erase without asking
+#   target: SSH address of the running NixOS, such as juan@<host>.fritz.box
+#
+# The host's identity key comes from nix/secrets/<host>-host-key.age, so the new
+# system can decrypt its other secrets on first boot.
+
+set -e
+
+source "${_DEV_ROOT}/lib/gum.sh"
+
+declare -A args="($_DEV_ARGS)"
+
+: "${DOTFILES_HOME:?DOTFILES_HOME is not set}"
+
+host="${args[host]}"
+target="${args[target]}"
+
+if [[ "${args[yes]}" != "true" ]]; then
+  gum confirm --default=false "Erase everything on $target and install $host?"
+fi
+
+header "Building $host on mini..."
+build="$DOTFILES_HOME#nixosConfigurations.$host.config.system.build"
+disko="$(nix build --eval-store auto --store ssh-ng://mini --no-link --print-out-paths "$build.diskoScript")"
+system="$(nix build --eval-store auto --store ssh-ng://mini --no-link --print-out-paths "$build.toplevel")"
+
+header "Installing on $target..."
+files="$(ssh mini mktemp -d)"
+trap 'ssh mini rm -rf "$files"' EXIT
+(cd "$DOTFILES_HOME/nix/secrets" && agenix -d "$host-host-key.age") |
+  ssh mini "umask 077 && mkdir -p $files/etc/ssh && cat > $files/etc/ssh/ssh_host_ed25519_key && test -s $files/etc/ssh/ssh_host_ed25519_key"
+# Without its Tailscale state, the host would join as a second device with another name.
+ssh mini "umask 077 && ssh -o StrictHostKeyChecking=accept-new $target sudo tar -C / -c var/lib/tailscale | tar -C $files -x"
+# The new system's folders take the modes of these.
+ssh mini chmod 755 "$files" "$files/etc" "$files/etc/ssh" "$files/var" "$files/var/lib"
+
+ssh mini "nix run github:nix-community/nixos-anywhere -- --store-paths $disko $system --extra-files $files --target-host $target"
+
+success

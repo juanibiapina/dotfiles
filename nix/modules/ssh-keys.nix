@@ -21,6 +21,11 @@ rec {
     mb5p = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICj/KK/xpxHlwcEuFLFjk/NctknBzoffdNeUwdR5ccZF";
   };
 
+  # Identity keys of machines other people use. Kept out of systems, whose keys can decrypt most secrets.
+  guests = {
+    maria-laptop = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEPm7jnfdaTO/x/ELnxpnW6TiHgpUMLUwQXr+jHyuQTn";
+  };
+
   phones = {
     pixel-10-pro = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOTVSzvoP5vFrl5yj2EyqilTixFDRCOEJnu6CNvuI+JF herdr-mobile@Pixel-10-Pro";
     pixel-7 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDeAPplsMxYVRGbmyiEOKY4pa33/3Xw4v0WoVbMPuUfT herdr-mobile@Pixel-7";

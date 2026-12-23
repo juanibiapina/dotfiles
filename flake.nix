@@ -268,6 +268,15 @@
       ];
     };
 
+    nixosConfigurations."maria-laptop" = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./nix/hosts/maria-laptop/configuration.nix
+
+        agenix.nixosModules.default
+        disko.nixosModules.disko
+      ];
+    };
+
     darwinConfigurations."macm1" = nix-darwin.lib.darwinSystem {
       specialArgs = mkSpecialArgs;
 
