@@ -29,7 +29,8 @@ SELECT
   timestamp AS event_timestamp,
   message.role AS role,
   message.timestamp AS message_timestamp,
-  message.content AS content
+  -- A system message's content is a string; the other roles' content is an array.
+  to_json(message.content) AS content
 FROM pi_events
 WHERE type = 'message';
 
@@ -42,12 +43,14 @@ SELECT
   event_id,
   event_timestamp,
   role,
-  string_agg(item.text, chr(10) ORDER BY ordinality) AS text
+  string_agg((item->>'text'), chr(10) ORDER BY ordinality) AS text
 FROM pi_messages,
-  UNNEST(content) WITH ORDINALITY AS u(item, ordinality)
+  UNNEST(CASE WHEN json_type(content) = 'ARRAY'
+              THEN CAST(content AS JSON[]) ELSE []::JSON[] END)
+    WITH ORDINALITY AS u(item, ordinality)
 WHERE
   role IN ('user', 'assistant')
-  AND item.type = 'text'
+  AND (item->>'type') = 'text'
 GROUP BY
   session_id,
   session_group,
@@ -62,13 +65,13 @@ SELECT
   session_id,
   session_group,
   filename,
-  timestamp AS event_timestamp,
-  item.id AS tool_call_id,
-  item.name AS tool_name,
-  item.arguments AS tool_arguments
-FROM pi_events,
-  UNNEST(message.content) AS u(item)
+  event_timestamp,
+  (item->>'id') AS tool_call_id,
+  (item->>'name') AS tool_name,
+  (item->'arguments') AS tool_arguments
+FROM pi_messages,
+  UNNEST(CASE WHEN json_type(content) = 'ARRAY'
+              THEN CAST(content AS JSON[]) ELSE []::JSON[] END) AS u(item)
 WHERE
-  type = 'message'
-  AND message.role = 'assistant'
-  AND item.type = 'toolCall';
+  role = 'assistant'
+  AND (item->>'type') = 'toolCall';

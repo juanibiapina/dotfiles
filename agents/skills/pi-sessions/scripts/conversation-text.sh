@@ -14,19 +14,23 @@ if [[ ! -f "$session_file" ]]; then
 fi
 
 PI_SESSION_FILE=$session_file duckdb -csv -c "
+-- A system message's content is a string, so message is read as JSON.
 SELECT
   e.timestamp,
-  e.message.role AS role,
-  string_agg(item.text, chr(10) ORDER BY ordinality) AS text
-FROM read_json_auto(
+  (e.message->>'role') AS role,
+  string_agg((item->>'text'), chr(10) ORDER BY ordinality) AS text
+FROM read_json(
   getenv('PI_SESSION_FILE'),
   format='newline_delimited',
-  ignore_errors=true
+  ignore_errors=true,
+  columns={type: 'VARCHAR', id: 'VARCHAR', timestamp: 'TIMESTAMP', message: 'JSON'}
 ) AS e,
-UNNEST(e.message.content) WITH ORDINALITY AS u(item, ordinality)
+UNNEST(CASE WHEN json_type(e.message->'content') = 'ARRAY'
+            THEN CAST(e.message->'content' AS JSON[]) ELSE []::JSON[] END)
+  WITH ORDINALITY AS u(item, ordinality)
 WHERE e.type = 'message'
-  AND e.message.role IN ('user', 'assistant')
-  AND item.type = 'text'
-GROUP BY e.id, e.timestamp, e.message.role
+  AND (e.message->>'role') IN ('user', 'assistant')
+  AND (item->>'type') = 'text'
+GROUP BY e.id, e.timestamp, (e.message->>'role')
 ORDER BY e.timestamp;
 "
