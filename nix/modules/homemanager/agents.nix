@@ -78,6 +78,22 @@ in
       expo = {
         src = inputs.expo-skills;
         subdir = "plugins/expo/skills";
+        pick = [
+          "eas-app-stores"
+          "eas-simulator"
+          "eas-update-insights"
+          "eas-workflows"
+          "expo-animation"
+          "expo-data-fetching"
+          "expo-design-system"
+          "expo-dev-client"
+          "expo-examples"
+          "expo-module"
+          "expo-native-ui"
+          "expo-overview"
+          "expo-router"
+          "expo-ui"
+        ];
       };
       gogcli = {
         src = inputs.gogcli;
