@@ -22,12 +22,12 @@ FROM read_json_auto(
 GROUP BY ALL
 ORDER BY type, role;
 
-SELECT message.role AS role, item.type AS content_type, COUNT(*) AS n
+SELECT message.role AS role, (item->>'type') AS content_type, COUNT(*) AS n
 FROM read_json_auto(
   getenv('PI_SESSION_FILE'),
   format='newline_delimited',
   ignore_errors=true
-), UNNEST(message.content) AS u(item)
+), UNNEST(json_extract(to_json(message.content), '$[*]')) AS u(item)
 WHERE type = 'message'
 GROUP BY ALL
 ORDER BY role, content_type;
@@ -35,27 +35,7 @@ ORDER BY role, content_type;
 
 ### Text-only conversation
 
-This is the default inspection projection. It retains user and assistant text in chronological order:
-
-```sql
-SELECT
-  e.timestamp,
-  e.message.role AS role,
-  string_agg(item.text, chr(10) ORDER BY ordinality) AS text
-FROM read_json_auto(
-  getenv('PI_SESSION_FILE'),
-  format='newline_delimited',
-  ignore_errors=true
-) AS e,
-UNNEST(e.message.content) WITH ORDINALITY AS u(item, ordinality)
-WHERE e.type = 'message'
-  AND e.message.role IN ('user', 'assistant')
-  AND item.type = 'text'
-GROUP BY e.id, e.timestamp, e.message.role
-ORDER BY e.timestamp;
-```
-
-The bundled `scripts/conversation-text.sh` runs this query and emits CSV.
+This is the default inspection projection. It retains user and assistant text in chronological order. Run `scripts/conversation-text.sh /absolute/path/to/session.jsonl`; it emits CSV and holds the query.
 
 ### Search conversation fragments
 
@@ -183,10 +163,10 @@ WHERE event_timestamp >= NOW() - INTERVAL '7 days';
 
 ### Top bash commands
 
-`tool_arguments.command` is a string. Normalize whitespace and truncate for a readable ranking; do not array-slice it.
+`tool_arguments->>'command'` is a string. Normalize whitespace and truncate for a readable ranking; do not array-slice it.
 
 ```sql
-SELECT regexp_replace(trim(tool_arguments.command), '\s+', ' ', 'g')[1:70] AS command,
+SELECT regexp_replace(trim(tool_arguments->>'command'), '\s+', ' ', 'g')[1:70] AS command,
        COUNT(*) AS n
 FROM pi_tool_calls
 WHERE tool_name = 'bash'
@@ -198,7 +178,7 @@ LIMIT 40;
 Group by the leading binary instead to see which tools are used most:
 
 ```sql
-SELECT split_part(trim(tool_arguments.command), ' ', 1) AS binary, COUNT(*) AS n
+SELECT split_part(trim(tool_arguments->>'command'), ' ', 1) AS binary, COUNT(*) AS n
 FROM pi_tool_calls
 WHERE tool_name = 'bash'
 GROUP BY 1
@@ -264,7 +244,7 @@ Pi stores its own field names — they differ from Anthropic's raw API. Do not u
 | `message.toolCallId` | string | links to the originating toolCall |
 | `message.toolName` | string | |
 | `message.isError` | boolean | |
-| `message.content` | array | same shape as assistant content items |
+| `message.content` | array | same shape as assistant content items; a `system` message's `content` is a string |
 
 `toolCallId` and `toolName` are under `message`, not top-level columns.
 
