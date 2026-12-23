@@ -29,7 +29,7 @@ in
     };
   };
 
-  # Butler lets anyone who reaches it read and push, so only the tailnet does.
+  # Butler lets anyone who reaches it read, so only the tailnet does. Pushing takes a listed SSH key.
   systemd.services.butler-tailnet = {
     description = "Private access to the Butler server";
     wantedBy = [ "multi-user.target" ];
