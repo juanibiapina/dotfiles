@@ -75,7 +75,7 @@ Non-message events that appear in the stream:
 - `type='compaction'` – context summarized to save tokens. `summary`, `tokensBefore`.
 - `type='branch_summary'` – user switched branches in the conversation tree.
 - `type='custom_message'` – extension-injected message (e.g. plan mode).
-- `type='custom'` – extension data kept outside the model's context. `customType` names it, `data` holds it. `customType='retro'` is Jev's judgment of one user message: `data.text` (the message), `data.tags` (e.g. `wrong`, `upset`, `skill`, `rule`), `data.answers` (every yes/no score, 0–1) and `data.state` (the exact payload sent).
+- `type='custom'` – extension data kept outside the model's context. `customType` names it, `data` holds it.
 
 ## Conversation projection
 

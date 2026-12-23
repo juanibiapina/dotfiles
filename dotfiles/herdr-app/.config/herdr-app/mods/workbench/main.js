@@ -256,9 +256,7 @@ export default class Workbench extends View {
     const groups = sorted.map((space) => ({ space, agents: all.filter((a) => a.space === space.id) }))
       .filter((g) => g.agents.length > 0);
     const paned = new Set(all.map((a) => a.address));
-    const terms = terminals();
-    const reports = new Map(terms.map((k) => [k.address, k.report?.msg]));
-    const retro = new Map(terms.map((k) => [k.address, k.labels?.["pi.retro"]]));
+    const reports = new Map(terminals().map((k) => [k.address, k.report?.msg]));
     const trees = groups.map((g) => this.tree(g.agents, paned));
     this.trees = trees;
     setAgentOrder(trees.flatMap((nodes) => nodes.filter((n) => !n.a.peek).map((n) => n.a.address)));
@@ -289,7 +287,7 @@ export default class Workbench extends View {
     // top margin keeps it at the bottom when everything fits.
     return v_flex().size_full().min_h(0).overflow_hidden().bg(t.chrome).border_t(1).border_color(t.border).text_size(13)
       .child(v_flex().id("wb-sessions").flex_none().h(sessionsHeight).px(8).pb(8)
-        .child(this.sessions(t, groups, trees, reports, retro)))
+        .child(this.sessions(t, groups, trees, reports)))
       .child(div().flex_1().min_h(0).relative()
         .child(v_flex().id("wb-below").absolute().inset_0().overflow_y_scroll()
           .child(v_flex().flex_none().min_h_full()
@@ -405,11 +403,11 @@ export default class Workbench extends View {
 
   // Every space with sessions, by name, with its agents under it, child
   // sessions folded under their parent. Clicking a space's name shows that space.
-  sessions(t, groups, trees, reports, retro) {
-    return v_flex().pt(6).children(groups.flatMap((g, i) => this.space(t, g.space, trees[i], reports, retro)));
+  sessions(t, groups, trees, reports) {
+    return v_flex().pt(6).children(groups.flatMap((g, i) => this.space(t, g.space, trees[i], reports)));
   }
 
-  space(t, s, nodes, reports, retro) {
+  space(t, s, nodes, reports) {
     return [
       h_flex().id(`sp-${s.id}`).mx(0).px(8).pt(4).h(24).flex_none().items_center().gap(6).rounded(7)
         .text_size(11).text_color(t.accent)
@@ -418,16 +416,15 @@ export default class Workbench extends View {
         .child(div().flex_1().min_w(0).truncate().child(s.name || ""))
         .when(isFactory(s), (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.accent + "26").text_size(10).font_normal().text_color(t.accent).child("factory")))
         .when(Boolean(s.machine), (el) => el.child(div().flex_none().font_normal().text_color(t.ansi6).child(s.machine))),
-      ...this.members(t, nodes, reports, retro),
+      ...this.members(t, nodes, reports),
     ];
   }
 
   // A group's rows: agents with child sessions indented under their parent,
   // each with its program's icon.
-  members(t, nodes, reports, retro) {
+  members(t, nodes, reports) {
     return [
       ...this.visible(nodes).map(({ a, depth, kids }) => {
-        const chips = a.peek ? null : this.retroChips(t, retro.get(a.address));
         return div().pl(14 * depth).child(this.row(t, `ag-${a.address}`, {
           height: 28,
           active: this.active(a, kids),
@@ -435,7 +432,6 @@ export default class Workbench extends View {
           text: a.peek ? a.name : agentName(a, reports),
           color: a.peek ? t.muted : undefined,
           tail: h_flex().flex_none().gap(6).items_center()
-            .when(Boolean(chips), (el) => el.child(chips))
             .when(kids.length > 0, (el) => el.child(this.fold(t, a, kids)))
             .when(this.closing.has(a.address), (el) => el.child(this.closeMark(t)))
             .child(this.status(t, a.status)),
@@ -443,18 +439,6 @@ export default class Workbench extends View {
         }));
       }),
     ];
-  }
-
-  retroChips(t, label) {
-    const tags = (label || "").split(",").filter(Boolean);
-    if (!tags.length) return null;
-    const chip = (tag) => {
-      const color = tag === "upset" || tag === "wrong" ? t.ansi1 : t.accent;
-      return div().flex_none().px(5).rounded(4).bg(color + "26").text_size(10).text_color(color).child(tag);
-    };
-    return h_flex().flex_none().gap(4).items_center()
-      .children(tags.slice(0, 2).map(chip))
-      .when(tags.length > 2, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${tags.length - 2}`)));
   }
 
   jobs(t, snap) {
