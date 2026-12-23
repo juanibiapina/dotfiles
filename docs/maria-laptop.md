@@ -10,9 +10,21 @@ The laptop has no dotfiles clone. From any host:
 dev nix deploy maria-laptop
 ```
 
+It connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home network instead. The laptop sleeps after 35 minutes without use and nothing wakes it remotely, so someone has to press a key first.
+
+## Screen
+
+`desktop.nix` holds how the desktop looks and behaves: the wallpaper, the dock, the YouTube button and Chrome's ad blocker. Its settings are defaults, so a choice Maria makes in Settings wins over a later deploy. Changes to the dock, the wallpaper or an extension show after a restart of her session, which closes her apps:
+
+```bash
+ssh juan@maria-laptop sudo systemctl restart display-manager
+```
+
+The `glass` extension styles the top bar and hides the title strip of the YouTube window. After a GNOME upgrade, add the new version to `shell-version` in its `metadata.json`, or the shell won't load it. When a Chrome update shows part of the strip again or cuts the page, adjust `STRIP` in `extension.js`; it is in logical pixels, and the display runs at 125%.
+
 ## Reinstall
 
-This erases the disk. Maria's files are not in the config, so back them up first. Connect the charger and a network cable, then:
+Not tried end to end yet. This erases the disk. Maria's files are not in the config, so back them up first. Connect the charger and a network cable, then:
 
 ```bash
 dev nix reinstall maria-laptop juan@maria-laptop.fritz.box

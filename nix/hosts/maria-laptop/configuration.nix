@@ -1,10 +1,6 @@
 # Maria's HP Pavilion x360, a touchscreen laptop. Maria uses it; juan only administers it over SSH.
-{ config, lib, pkgs, ... }:
+{ config, pkgs, ... }:
 
-let
-  wifi = ../../secrets/maria-laptop-wifi.age;
-  tailscale = ../../secrets/maria-laptop-tailscale.age;
-in
 {
   imports = [
     ./hardware-configuration.nix
@@ -18,8 +14,8 @@ in
   networking.networkmanager.enable = true;
 
   # WIFI_SSID and WIFI_PSK
-  age.secrets.wifi = lib.mkIf (builtins.pathExists wifi) { file = wifi; };
-  networking.networkmanager.ensureProfiles = lib.mkIf (builtins.pathExists wifi) {
+  age.secrets.wifi.file = ../../secrets/maria-laptop-wifi.age;
+  networking.networkmanager.ensureProfiles = {
     environmentFiles = [ config.age.secrets.wifi.path ];
     profiles.home = {
       connection = {
@@ -46,6 +42,7 @@ in
   # GNOME for its touch gestures, on-screen keyboard and rotation, which reads the orientation sensor.
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
+  hardware.sensor.iio.enable = true;
 
   # Maria never types her password. The keyring would ask for it, since only a typed login unlocks it.
   services.displayManager.autoLogin = {
@@ -53,8 +50,6 @@ in
     user = "maria";
   };
   services.gnome.gnome-keyring.enable = false;
-
-  hardware.sensor.iio.enable = true;
 
   # Only the desktop and its settings; add apps below as Maria needs them.
   services.gnome = {
@@ -108,11 +103,10 @@ in
   systemd.services.nscd.startLimitIntervalSec = 0;
 
   # The secret is a Tailscale OAuth client, which doesn't expire like an auth key. It requires a tag.
-  age.secrets.tailscale = lib.mkIf (builtins.pathExists tailscale) { file = tailscale; };
+  age.secrets.tailscale.file = ../../secrets/maria-laptop-tailscale.age;
   services.tailscale = {
     enable = true;
     openFirewall = true;
-  } // lib.optionalAttrs (builtins.pathExists tailscale) {
     authKeyFile = config.age.secrets.tailscale.path;
     authKeyParameters = {
       ephemeral = false;
