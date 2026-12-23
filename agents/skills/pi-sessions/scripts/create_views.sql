@@ -43,11 +43,9 @@ SELECT
   event_id,
   event_timestamp,
   role,
-  string_agg((item->>'text'), chr(10) ORDER BY ordinality) AS text
+  string_agg(item->>'text', chr(10) ORDER BY ordinality) AS text
 FROM pi_messages,
-  UNNEST(CASE WHEN json_type(content) = 'ARRAY'
-              THEN CAST(content AS JSON[]) ELSE []::JSON[] END)
-    WITH ORDINALITY AS u(item, ordinality)
+  UNNEST(json_extract(content, '$[*]')) WITH ORDINALITY AS u(item, ordinality)
 WHERE
   role IN ('user', 'assistant')
   AND (item->>'type') = 'text'
@@ -70,8 +68,7 @@ SELECT
   (item->>'name') AS tool_name,
   (item->'arguments') AS tool_arguments
 FROM pi_messages,
-  UNNEST(CASE WHEN json_type(content) = 'ARRAY'
-              THEN CAST(content AS JSON[]) ELSE []::JSON[] END) AS u(item)
+  UNNEST(json_extract(content, '$[*]')) AS u(item)
 WHERE
   role = 'assistant'
   AND (item->>'type') = 'toolCall';

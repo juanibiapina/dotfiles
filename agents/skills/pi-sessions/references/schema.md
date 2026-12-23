@@ -57,7 +57,7 @@ The content array is heterogeneous. Common item types you’ll see:
 - `type='toolCall'`
   - `id` (string)
   - `name` (string) – tool name (`read`, `bash`, `edit`, `write`, etc.)
-  - `arguments` (object) – tool args; the shape depends on the tool. The values are scalars, not arrays: `bash` has `command` (string), `read`/`write`/`edit` have `path` (string). In the helper views `tool_arguments` is JSON; read a field with `(tool_arguments->>'command')`. Slice or aggregate them as strings (`substring`, `regexp_replace`), never with array functions.
+  - `arguments` (object) – tool args; the shape depends on the tool. The values are scalars, not arrays: `bash` has `command` (string), `read`/`write`/`edit` have `path` (string). In the helper views `tool_arguments` is JSON; read a field with `tool_arguments->>'command'`. Slice or aggregate them as strings (`substring`, `regexp_replace`), never with array functions.
 
 Tool results usually appear as separate message events with `message.role='toolResult'` and fields like:
 
@@ -91,8 +91,8 @@ Group text items by message event and order messages by event timestamp. Other p
 
 ## DuckDB tips
 
-- Explode content items with a guarded unnest, so a `system` message's string content yields no rows: `UNNEST(CASE WHEN json_type(content) = 'ARRAY' THEN CAST(content AS JSON[]) ELSE []::JSON[] END)`, where `content` is JSON (`to_json(message.content)` on raw `read_json_auto` rows). Read item fields with `(item->>'type')`.
-- Parenthesize every `->>` expression: it binds looser than `AND`, so `x AND j->>'type' = 'text'` fails with a conversion error.
+- Explode content items with `UNNEST(json_extract(content, '$[*]'))`, where `content` is JSON (`to_json(message.content)` on raw `read_json_auto` rows). A `system` message's string content yields no rows. Read item fields with `item->>'type'`.
+- Parenthesize every `->>` in a condition, as in `AND (item->>'type') = 'text'`: it binds looser than `AND`, so `x AND j->>'type' = 'text'` fails with a conversion error.
 - Use `ignore_errors=true` during `read_json_auto(...)` if schema inference fails due to heterogeneous structs.
 - Use `LIMIT` on `pi_events` to quickly inspect real shapes before writing complex queries.
 

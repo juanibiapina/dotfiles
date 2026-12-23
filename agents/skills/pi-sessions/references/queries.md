@@ -27,8 +27,7 @@ FROM read_json_auto(
   getenv('PI_SESSION_FILE'),
   format='newline_delimited',
   ignore_errors=true
-), UNNEST(CASE WHEN json_type(to_json(message.content)) = 'ARRAY'
-               THEN CAST(to_json(message.content) AS JSON[]) ELSE []::JSON[] END) AS u(item)
+), UNNEST(json_extract(to_json(message.content), '$[*]')) AS u(item)
 WHERE type = 'message'
 GROUP BY ALL
 ORDER BY role, content_type;
@@ -164,10 +163,10 @@ WHERE event_timestamp >= NOW() - INTERVAL '7 days';
 
 ### Top bash commands
 
-`(tool_arguments->>'command')` is a string. Normalize whitespace and truncate for a readable ranking; do not array-slice it.
+`tool_arguments->>'command'` is a string. Normalize whitespace and truncate for a readable ranking; do not array-slice it.
 
 ```sql
-SELECT regexp_replace(trim((tool_arguments->>'command')), '\s+', ' ', 'g')[1:70] AS command,
+SELECT regexp_replace(trim(tool_arguments->>'command'), '\s+', ' ', 'g')[1:70] AS command,
        COUNT(*) AS n
 FROM pi_tool_calls
 WHERE tool_name = 'bash'
@@ -179,7 +178,7 @@ LIMIT 40;
 Group by the leading binary instead to see which tools are used most:
 
 ```sql
-SELECT split_part(trim((tool_arguments->>'command')), ' ', 1) AS binary, COUNT(*) AS n
+SELECT split_part(trim(tool_arguments->>'command'), ' ', 1) AS binary, COUNT(*) AS n
 FROM pi_tool_calls
 WHERE tool_name = 'bash'
 GROUP BY 1
