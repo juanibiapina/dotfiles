@@ -9,6 +9,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ./disk-config.nix
+    ./desktop.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -46,14 +47,8 @@ in
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
 
-  # Stays reachable for administration: idle sleep only happens on battery, while someone is logged in.
+  # Stays reachable for administration. desktop.nix does the same while she is logged in and it charges.
   services.displayManager.gdm.autoSuspend = false;
-  services.desktopManager.gnome.extraGSettingsOverrides = ''
-    [org.gnome.settings-daemon.plugins.power]
-    sleep-inactive-ac-type='nothing'
-    [org.gnome.desktop.screensaver]
-    lock-enabled=false
-  '';
 
   # Maria never types her password. The keyring would ask for it, since only a typed login unlocks it.
   services.displayManager.autoLogin = {
@@ -86,8 +81,6 @@ in
     orca
   ];
   documentation.enable = false;
-
-  environment.systemPackages = [ pkgs.google-chrome ];
 
   # Her password after an install; it stays hers to change.
   age.secrets.maria-password-hash.file = ../../secrets/maria-laptop-password-hash.age;
