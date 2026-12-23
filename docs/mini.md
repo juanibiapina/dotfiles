@@ -104,6 +104,15 @@ systemctl status screensaver
 sudo journalctl -u screensaver -f
 ```
 
+## Butler
+
+`nix/hosts/mini/modules/butler.nix` serves the repository of the juanibiapina/butler project, which owns its line, at `http://mini:4747` on the tailnet. The binary and the repository are in `/var/lib/butler`; the binary comes from `./deploy.sh` in that project. The server holds no key: whoever lands signs with their own.
+
+```bash
+systemctl status butler butler-tailnet
+sudo journalctl -u butler -f
+```
+
 ## Software factory
 
 The `factory-pickup` user timer (`nix/hosts/mini/modules/factory.nix`) runs `dev factory pickup`, which starts a coordinator for each new `factory` issue and removes the terminals of finished runs. Coordinators and workers are herdr-core terminals, shown in Herdr with one space per clone (id `factory-<clone>`, named after the clone until renamed) and one tab per issue. The `factory` skill describes the rest.
