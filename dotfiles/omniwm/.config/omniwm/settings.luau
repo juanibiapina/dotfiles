@@ -77,6 +77,11 @@ local settings: Settings = {
     focus = {
         moveMouseToFocusedWindow = true,
     },
+    -- New windows always open side by side: Dwindle stacks one only when
+    -- height * splitWidthMultiplier > width.
+    dwindle = {
+        splitWidthMultiplier = 0,
+    },
     gaps = {
         size = 0,
     },
