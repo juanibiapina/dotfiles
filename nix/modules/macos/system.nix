@@ -319,6 +319,9 @@ in
         # zig
         "zig"
 
+        # blood
+        "anomalyco/tap/blood"
+
         "libpq" # PostgreSQL client libraries, for pg gem
 
         # tools

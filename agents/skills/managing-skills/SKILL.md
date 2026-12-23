@@ -75,6 +75,10 @@ last30days = { src = inputs.last30days-skill; };
 
 Not in this repo or the flake. `but skill install --path ~/.agents/skills/gitbutler` installs it once per host, and `but` updates it with its own version. `nix/modules/homemanager/gitbutler.nix` links it into pi and Claude Code.
 
+### Blood skill
+
+Ships inside the Homebrew formula, so it matches the installed compiler. `nix/modules/homemanager/blood.nix` links it on the Macs.
+
 ## Removing Skills
 
 **Own:** delete dir from `agents/skills/`.

@@ -5,6 +5,7 @@
     ../../modules/homemanager/syncthing.nix
     ../../modules/homemanager/agents.nix
     ../../modules/homemanager/gitbutler.nix
+    ../../modules/homemanager/blood.nix
     ../../modules/homemanager/bat.nix
     ../../modules/homemanager/pi-catalog.nix
     ../../modules/homemanager/pi-extensions.nix
