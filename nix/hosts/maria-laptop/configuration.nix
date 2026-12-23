@@ -47,9 +47,6 @@ in
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
 
-  # Stays reachable for administration. desktop.nix does the same while she is logged in and it charges.
-  services.displayManager.gdm.autoSuspend = false;
-
   # Maria never types her password. The keyring would ask for it, since only a typed login unlocks it.
   services.displayManager.autoLogin = {
     enable = true;
