@@ -54,6 +54,8 @@ is necessary to deliver the requested outcome.
 
 When the change is to agent instructions, name the skill that owns the procedure and leave out its commands. Add a guard step only for a case that exists today.
 
+When the work needs judgment that a model already has, the first alternative is the version with nothing built: plain words where the model reads them (a prompt, `AGENTS.md`, a skill). Say what happened when it was tried. If nobody has tried it, make trying it step 1, and let its result decide whether the later steps are built.
+
 Prefer a library over custom code when it is maintained, current, and
 recommended by the platform the project runs on (e.g. Cloudflare's Agents SDK
 on Workers, `expo-*` packages in an Expo app). Write custom code only when no
