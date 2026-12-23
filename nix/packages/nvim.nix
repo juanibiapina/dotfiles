@@ -1,6 +1,13 @@
-{ pkgs, inputs, writeShellApplication, wrapNeovim, vimPlugins, symlinkJoin }:
+{ pkgs, inputs, writeShellApplication, wrapNeovim, vimPlugins, symlinkJoin, tree-sitter, neovimUtils }:
 
 let
+# Blood is not in nvim-treesitter, so build its grammar and queries from upstream.
+bloodGrammar = neovimUtils.grammarToPlugin (tree-sitter.buildGrammar {
+  language = "blood";
+  version = inputs.tree-sitter-blood.shortRev;
+  src = inputs.tree-sitter-blood;
+});
+
 # Bundle selected treesitter grammars and queries into a single derivation.
 # After nixpkgs PR #470883 (nvim-treesitter main branch update), dependencies
 # is a list of grammar plugins + query plugins that we merge with symlinkJoin.
@@ -62,7 +69,7 @@ grammarsPath = symlinkJoin {
     p.pem
     p.ssh_config
     # tmux grammar removed in nvim-treesitter#8637: upstream dropped generated files
-  ])).dependencies;
+  ])).dependencies ++ [ bloodGrammar ];
 };
 
 # wrap neovim

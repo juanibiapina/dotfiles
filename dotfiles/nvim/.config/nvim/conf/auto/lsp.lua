@@ -37,8 +37,16 @@ vim.lsp.config("lua_ls", {
   },
 })
 
+-- Not in nvim-lspconfig. A workspace root wins over the package inside it.
+vim.lsp.config("blood", {
+  cmd = { "blood", "lsp" },
+  filetypes = { "blood" },
+  root_markers = { "workspace.blood", "package.blood", ".git" },
+})
+
 -- Enable servers (defaults come from nvim-lspconfig's configs)
 local servers = {
+  "blood",
   "gdscript",
   "markdown_oxide",
   "nixd",

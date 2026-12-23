@@ -34,3 +34,6 @@ local c = {
 }
 
 vim.api.nvim_set_hl(0, "NormalFloat", { fg = c.fg_alternate, bg = c.bg_alternate })
+
+-- Blood's highlight query uses a capture that Neovim does not define
+vim.api.nvim_set_hl(0, "@variant.blood", { link = "@constructor" })

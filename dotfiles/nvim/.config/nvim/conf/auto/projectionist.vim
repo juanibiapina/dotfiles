@@ -50,6 +50,15 @@ let g:projectionist_heuristics = {
       \      "type" : "spec",
       \    }
       \  },
+      \  "workspace.blood|package.blood" : {
+      \    "*.blood" : {
+      \      "alternate": "{}_tests.blood",
+      \    },
+      \    "*_tests.blood" : {
+      \      "alternate": "{}.blood",
+      \      "type" : "spec",
+      \    }
+      \  },
       \  "package.json" : {
       \    "lib/*.js" : {
       \      "alternate": ["test/{}.test.js", "test/{}.js"],

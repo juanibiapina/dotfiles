@@ -87,6 +87,11 @@
       flake = false;
     };
 
+    tree-sitter-blood = {
+      url = "github:anomalyco/tree-sitter-blood";
+      flake = false;
+    };
+
     deltoids = {
       url = "github:juanibiapina/deltoids";
       flake = false;
