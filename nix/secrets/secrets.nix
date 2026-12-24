@@ -47,6 +47,7 @@ in
   # Decrypts the laptop's other secrets, so an install has to bring it along.
   "maria-laptop-host-key.age".publicKeys = users;
   "maria-laptop-password-hash.age".publicKeys = mariaLaptop;
+  "maria-laptop-ssh-key.age".publicKeys = mariaLaptop;
   "maria-laptop-tailscale.age".publicKeys = mariaLaptop;
   "maria-laptop-wifi.age".publicKeys = mariaLaptop;
 }

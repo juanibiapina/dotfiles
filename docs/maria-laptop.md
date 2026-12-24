@@ -1,20 +1,23 @@
 # maria-laptop
 
-`maria-laptop` is Maria's HP Pavilion x360 (product P1F10UA), with NixOS and GNOME. Maria uses the `maria` account; `juan` administers it over SSH. Everything on it comes from `nix/hosts/maria-laptop/`, so change it there and never by hand on the laptop.
+`maria-laptop` is Maria's HP Pavilion x360 (product P1F10UA), with NixOS and GNOME. Maria uses the `maria` account; `juan` administers it over SSH. Everything on it comes from two places, so change it there and never by hand on the laptop:
+
+- [juanibiapina/maria-laptop](https://github.com/juanibiapina/maria-laptop) (private) has her desktop and apps, and builds the system. An agent in her session changes it, and pushes with her own GitHub account.
+- `nix/hosts/maria-laptop/` here has the base: hardware, accounts, network and secrets.
 
 ## Apply changes
 
-The laptop has no dotfiles clone. From any host:
+Push first, then from any host:
 
 ```bash
 dev nix deploy maria-laptop
 ```
 
-It connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home network instead. The laptop sleeps after 35 minutes without use and nothing wakes it remotely, so someone has to press a key first.
+It builds her repository with the latest dotfiles from GitHub and connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home network instead. The laptop sleeps after 35 minutes without use and nothing wakes it remotely, so someone has to press a key first.
 
 ## Screen
 
-`desktop.nix` holds how the desktop looks and behaves: the wallpaper, the dock, the YouTube button and Chrome's ad blocker. Its settings are defaults, so a choice Maria makes in Settings wins over a later deploy. Changes to the dock, the wallpaper or an extension show after a restart of her session, which closes her apps:
+`desktop.nix` in her repository holds how the desktop looks and behaves: the wallpaper, the dock, the app buttons and Chrome's ad blocker. Its settings are defaults, so a choice Maria makes in Settings wins over a later deploy. Changes to the dock, the wallpaper or an extension show after a restart of her session, which closes her apps:
 
 ```bash
 ssh juan@maria-laptop sudo systemctl restart display-manager
@@ -34,4 +37,4 @@ The address has to be on the home network, since the installer isn't on Tailscal
 
 ## Secrets
 
-`nix/secrets/maria-laptop-*.age` hold the SSH host key, the hash of Maria's first password, the Wi-Fi network (`WIFI_SSID` and `WIFI_PSK`) and a Tailscale OAuth client. The client needs the `auth_keys` scope and the tag `tag:maria-laptop`. The laptop's key is in `guests` in `nix/modules/ssh-keys.nix`, so it can decrypt only its own secrets.
+`nix/secrets/maria-laptop-*.age` hold the SSH host key, Maria's own SSH key for GitHub, the hash of her first password, the Wi-Fi network (`WIFI_SSID` and `WIFI_PSK`) and a Tailscale OAuth client. The client needs the `auth_keys` scope and the tag `tag:maria-laptop`. The laptop's key is in `guests` in `nix/modules/ssh-keys.nix`, so it can decrypt only its own secrets.

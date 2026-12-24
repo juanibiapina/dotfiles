@@ -1,11 +1,11 @@
-# Maria's HP Pavilion x360, a touchscreen laptop. Maria uses it; juan only administers it over SSH.
+# The base of Maria's HP Pavilion x360, a touchscreen laptop. Her apps and desktop are in github.com/juanibiapina/maria-laptop,
+# which builds the system from this module.
 { config, pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
     ./disk-config.nix
-    ./desktop.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -51,7 +51,7 @@
   };
   services.gnome.gnome-keyring.enable = false;
 
-  # Only the desktop and its settings; add apps below as Maria needs them.
+  # Only the desktop and its settings.
   services.gnome = {
     core-apps.enable = false;
     gnome-browser-connector.enable = false;
@@ -80,8 +80,23 @@
     isNormalUser = true;
     hashedPasswordFile = config.age.secrets.maria-password-hash.path;
     description = "Maria";
-    extraGroups = [ "networkmanager" ];
+    # wheel lets the agent in her session apply changes.
+    extraGroups = [ "networkmanager" "wheel" ];
   };
+
+  # Her key for GitHub, where her account can push to the laptop's repository.
+  age.secrets.maria-ssh-key = {
+    file = ../../secrets/maria-laptop-ssh-key.age;
+    owner = "maria";
+  };
+  programs.ssh = {
+    extraConfig = ''
+      Match host github.com localuser maria
+        IdentityFile ${config.age.secrets.maria-ssh-key.path}
+    '';
+    knownHosts."github.com".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+  };
+  programs.git.enable = true;
 
   users.users.juan = {
     isNormalUser = true;

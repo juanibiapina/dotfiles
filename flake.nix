@@ -268,8 +268,9 @@
       ];
     };
 
-    nixosConfigurations."maria-laptop" = nixpkgs.lib.nixosSystem {
-      modules = [
+    # Built by github:juanibiapina/maria-laptop.
+    nixosModules."maria-laptop" = {
+      imports = [
         ./nix/hosts/maria-laptop/configuration.nix
 
         agenix.nixosModules.default

@@ -6,22 +6,22 @@
 # Options:
 #   address: Where to reach the host, defaults to its Tailscale name
 #
-# For hosts without a dotfiles clone, such as maria-laptop.
+# For hosts built by their own repository on top of the dotfiles on GitHub, such as maria-laptop.
 
 set -e
 
 source "${_DEV_ROOT}/lib/gum.sh"
+source "${_DEV_ROOT}/lib/host-flake.sh"
 
 declare -A args="($_DEV_ARGS)"
-
-: "${DOTFILES_HOME:?DOTFILES_HOME is not set}"
 
 host="${args[host]}"
 target="juan@${args[address]:-$host}"
 
 header "Building $host on mini..."
+flake="$(host_flake "$host")"
 system="$(nix build --eval-store auto --store ssh-ng://mini --no-link --print-out-paths \
-  "$DOTFILES_HOME#nixosConfigurations.$host.config.system.build.toplevel")"
+  "$flake#nixosConfigurations.$host.config.system.build.toplevel")"
 
 header "Switching $target..."
 # Through mini, since macOS can block terminals from reaching the home network.
