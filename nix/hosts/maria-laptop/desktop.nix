@@ -35,13 +35,13 @@ let
   };
 in
 {
-  environment.systemPackages = [ chrome youtube pkgs.adw-gtk3 ] ++ extensions;
+  environment.systemPackages = [ chrome youtube pkgs.snapshot pkgs.adw-gtk3 ] ++ extensions;
 
   programs.dconf.profiles.user.databases = [{
     settings = {
       "org/gnome/shell" = {
         enabled-extensions = map (e: e.extensionUuid) extensions;
-        favorite-apps = [ "youtube.desktop" "google-chrome.desktop" "org.gnome.Settings.desktop" ];
+        favorite-apps = [ "youtube.desktop" "google-chrome.desktop" "org.gnome.Snapshot.desktop" "org.gnome.Settings.desktop" ];
       };
       "org/gnome/shell/extensions/dash-to-dock" = {
         dock-position = "BOTTOM";
