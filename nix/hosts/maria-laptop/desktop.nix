@@ -33,15 +33,24 @@ let
     # The app id Chrome derives from that address, so the dock shows the window on this button. Also in glass/extension.js.
     startupWMClass = "chrome-www.youtube.com__results-Default";
   };
+
+  whatsapp = pkgs.makeDesktopItem {
+    name = "whatsapp";
+    desktopName = "WhatsApp";
+    icon = "${./whatsapp.svg}";
+    exec = "${lib.getExe chrome} --start-maximized --app=https://web.whatsapp.com/";
+    # The app id Chrome derives from that address, so the dock shows the window on this button.
+    startupWMClass = "chrome-web.whatsapp.com__-Default";
+  };
 in
 {
-  environment.systemPackages = [ chrome youtube pkgs.snapshot pkgs.adw-gtk3 ] ++ extensions;
+  environment.systemPackages = [ chrome youtube whatsapp pkgs.snapshot pkgs.adw-gtk3 ] ++ extensions;
 
   programs.dconf.profiles.user.databases = [{
     settings = {
       "org/gnome/shell" = {
         enabled-extensions = map (e: e.extensionUuid) extensions;
-        favorite-apps = [ "youtube.desktop" "google-chrome.desktop" "org.gnome.Snapshot.desktop" "org.gnome.Settings.desktop" ];
+        favorite-apps = [ "youtube.desktop" "whatsapp.desktop" "google-chrome.desktop" "org.gnome.Snapshot.desktop" "org.gnome.Settings.desktop" ];
       };
       "org/gnome/shell/extensions/dash-to-dock" = {
         dock-position = "BOTTOM";
