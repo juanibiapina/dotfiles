@@ -3,7 +3,7 @@ import Cogl from 'gi://Cogl';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 // Height of the title strip Chrome draws on top of an app window, with the line below it.
-const STRIP = 31;
+const STRIP = 24;
 const YOUTUBE = 'chrome-www.youtube.com__results-Default';
 
 // The top bar's look is in stylesheet.css, which the shell loads by itself. This hides the title strip

@@ -20,7 +20,7 @@ It connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home net
 ssh juan@maria-laptop sudo systemctl restart display-manager
 ```
 
-The `glass` extension styles the top bar and hides the title strip of the YouTube window. After a GNOME upgrade, add the new version to `shell-version` in its `metadata.json`, or the shell won't load it. When a Chrome update shows part of the strip again or cuts the page, adjust `STRIP` in `extension.js`; it is in logical pixels, and the display runs at 125%.
+The `glass` extension styles the top bar and hides the title strip of the YouTube window. After a GNOME upgrade, add the new version to `shell-version` in its `metadata.json`, or the shell won't load it. When a Chrome update shows part of the strip again or cuts the page, adjust `STRIP` in `extension.js`; it is in logical pixels, and the display runs at 125%, which GNOME picks for this screen. The strip also grows with the text size, so measure it again after changing `text-scaling-factor`.
 
 ## Reinstall
 

@@ -85,7 +85,6 @@ in
         accent-color = "red";
         color-scheme = "prefer-light";
         gtk-theme = "adw-gtk3"; # Chrome colors its tab strip from it
-        text-scaling-factor = 1.25;
       };
 
       # A paused video no longer keeps the screen on, and her hands are busy. Sleep must not come before that.
