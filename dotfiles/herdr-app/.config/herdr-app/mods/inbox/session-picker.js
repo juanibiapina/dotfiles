@@ -25,7 +25,11 @@ function sortedSpaces() {
     isFactory(a) - isFactory(b) || byName(a.name, b.name));
 }
 
-const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
+// pi's status has no session name before the first run or after a cancelled
+// one; its terminal title, "π - <name> - <folder>", always has it.
+const titleName = (title) => /^π - (.+) - /.exec(title ?? "")?.[1];
+
+const agentName = (a, reports) => reports.get(a.address) || titleName(a.title) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // Whether every character of query appears in text, in order.
 function fuzzy(text, query) {

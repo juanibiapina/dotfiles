@@ -55,7 +55,11 @@ function level(t, percent, high = 60, critical = 80) {
 const programIcon = (program, color) => !program?.icon ? null
   : program.tint ? svg(program.icon).size(13).flex_none().text_color(color) : image(program.icon).size(13).flex_none();
 
-const agentName = (a, reports) => reports.get(a.address) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
+// pi's status has no session name before the first run or after a cancelled
+// one; its terminal title, "π - <name> - <folder>", always has it.
+const titleName = (title) => /^π - (.+) - /.exec(title ?? "")?.[1];
+
+const agentName = (a, reports) => reports.get(a.address) || titleName(a.title) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title);
 
 // The whole sidebar: every space with its sessions, then the focused session's
 // jobs, then system and usage at the bottom. It also runs the

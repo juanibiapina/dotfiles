@@ -5,6 +5,10 @@ import { exec, agents, panes, spaces, terminals, machines, home, openOverlay } f
 import { inRepo, label } from "./routing.js";
 import { gh } from "./github.js";
 
+// pi's status has no session name before the first run or after a cancelled
+// one; its terminal title, "π - <name> - <folder>", always has it.
+const titleName = (title) => /^π - (.+) - /.exec(title ?? "")?.[1];
+
 // Named as the workbench Sessions list names them.
 export function listSessions() {
   const byPane = new Map(panes().map((p) => [p.pane, p]));
@@ -17,7 +21,7 @@ export function listSessions() {
       address: a.address,
       pane: a.pane,
       machine: machineOf.get(a.space) ?? null,
-      name: k?.report?.msg || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title),
+      name: k?.report?.msg || titleName(a.title) || (a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.program?.name || a.title),
       space: a.space_name,
       cwd: p?.cwd ?? null,
       branch: p?.branch ?? null,
