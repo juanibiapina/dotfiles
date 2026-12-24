@@ -51,6 +51,9 @@
   };
   services.gnome.gnome-keyring.enable = false;
 
+  # Restarting it while Maria is logged in can crash GNOME Shell, which ends her session at a login screen.
+  systemd.services.accounts-daemon.restartIfChanged = false;
+
   # Only the desktop and its settings.
   services.gnome = {
     core-apps.enable = false;
