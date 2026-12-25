@@ -23,6 +23,11 @@ flake="$(host_flake "$host")"
 system="$(nix build --eval-store auto --store ssh-ng://mini --no-link --print-out-paths \
   "$flake#nixosConfigurations.$host.config.system.build.toplevel")"
 
+if ! ssh mini ssh -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=accept-new "$target" true; then
+  success "$host is asleep. It applies this by itself when it wakes up."
+  exit
+fi
+
 header "Switching $target..."
 # Through mini, since macOS can block terminals from reaching the home network.
 # mini doesn't sign what it builds; juan is a trusted user on the host.

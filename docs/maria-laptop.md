@@ -7,13 +7,17 @@
 
 ## Apply changes
 
-Push first, then from any host:
+The laptop checks her repository every 10 minutes while it's awake and applies what is new (`update.service`), so pushing there is enough. It only takes a change to the dotfiles once her repository points to it, which this does, from any host and also while the laptop sleeps:
 
 ```bash
 dev nix deploy maria-laptop
 ```
 
-It builds her repository with the latest dotfiles from GitHub and connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home network instead. The laptop sleeps after 35 minutes without use and nothing wakes it remotely, so someone has to press a key first.
+It builds her repository with the latest dotfiles from GitHub and connects over Tailscale; `--address=maria-laptop.fritz.box` uses the home network instead. When the laptop is awake, it also applies the change right away. The laptop sleeps after 35 minutes without use and nothing wakes it remotely, so nothing may depend on it being on.
+
+## Things Maria has to do
+
+Juan isn't there to help her, so a change that needs her, such as a sign-in, must reach her by itself. Add it to `attention.nix` in her repository, with a text she understands and a `done` check. A window asks her at login and each time she opens the laptop, until the check succeeds.
 
 ## Screen
 

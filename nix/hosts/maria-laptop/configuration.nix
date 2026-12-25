@@ -133,6 +133,38 @@
     extraUpFlags = [ "--advertise-tags=tag:maria-laptop" ];
   };
 
+  # Applies what is pushed to the laptop's repository, so a change doesn't need the laptop to be awake.
+  # The key can only read that repository.
+  age.secrets.maria-update-key.file = ../../secrets/maria-laptop-update-key.age;
+  systemd.services.update = {
+    description = "Apply the latest version of the laptop's repository";
+    restartIfChanged = false;
+    path = [ config.nix.package config.system.build.nixos-rebuild pkgs.git pkgs.openssh ];
+    environment = {
+      GIT_SSH_COMMAND = "ssh -i ${config.age.secrets.maria-update-key.path} -o IdentitiesOnly=yes";
+      HOME = "/root";
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      StateDirectory = "update";
+    };
+    script = ''
+      repo=ssh://git@github.com/juanibiapina/maria-laptop
+      latest="$(git ls-remote "$repo" refs/heads/main | cut -f1)"
+      # Only new versions, or this would undo a change the agent hasn't pushed yet.
+      if [ -z "$latest" ] || [ "$latest" = "$(cat /var/lib/update/applied 2>/dev/null)" ]; then exit 0; fi
+      nixos-rebuild switch --flake "git+$repo?ref=main&rev=$latest#maria-laptop"
+      echo "$latest" > /var/lib/update/applied
+    '';
+  };
+  systemd.timers.update = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnCalendar = "*:0/10";
+    };
+  };
+
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     # Accepts the systems mini builds for it.

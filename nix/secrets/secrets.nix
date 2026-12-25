@@ -49,5 +49,6 @@ in
   "maria-laptop-password-hash.age".publicKeys = mariaLaptop;
   "maria-laptop-ssh-key.age".publicKeys = mariaLaptop;
   "maria-laptop-tailscale.age".publicKeys = mariaLaptop;
+  "maria-laptop-update-key.age".publicKeys = mariaLaptop;
   "maria-laptop-wifi.age".publicKeys = mariaLaptop;
 }
