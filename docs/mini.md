@@ -106,7 +106,7 @@ sudo journalctl -u screensaver -f
 
 ## Butler
 
-`nix/hosts/mini/modules/butler.nix` serves the repository of the juanibiapina/butler project, which owns its line, at `http://mini:4747` on the tailnet. The binary and the repository are in `/var/lib/butler`; the binary comes from `./deploy.sh` in that project. The server holds no key: whoever lands signs with their own.
+`nix/hosts/mini/modules/butler.nix` runs a Butler server on the tailnet. The juanibiapina/butler project is at `http://mini:4747/butler`, and `butler remote http://mini:4747/<name>` uploads another repository. The binary and the repositories are in `/var/lib/butler`; the binary comes from `./deploy.sh` in that project. The server holds no key: whoever lands signs with their own.
 
 ```bash
 systemctl status butler butler-tailnet

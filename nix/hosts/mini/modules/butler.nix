@@ -3,27 +3,26 @@
 let
   directory = "/var/lib/butler";
   binary = "${directory}/butler";
-  repository = "${directory}/repos/butler";
+  repositories = "${directory}/server";
   port = 4747;
   tailscale = lib.getExe config.services.tailscale.package;
 in
 {
   systemd.tmpfiles.rules = [
     "d ${directory} 0755 juan users -"
-    "d ${directory}/repos 0755 juan users -"
+    "d ${repositories} 0755 juan users -"
   ];
 
   systemd.services.butler = {
-    description = "Butler server for the repository of Butler";
+    description = "Butler server";
     wantedBy = [ "multi-user.target" ];
     # Checks the SSH signatures of the line.
     path = [ pkgs.openssh ];
-    unitConfig.ConditionPathExists = [ binary "${repository}/.butler/index" ];
+    unitConfig.ConditionPathExists = binary;
     serviceConfig = {
       User = "juan";
       Group = "users";
-      WorkingDirectory = "-${repository}";
-      ExecStart = "${binary} serve --address 127.0.0.1:${toString port}";
+      ExecStart = "${binary} serve ${repositories} --address 127.0.0.1:${toString port}";
       Restart = "on-failure";
       RestartSec = 5;
     };
