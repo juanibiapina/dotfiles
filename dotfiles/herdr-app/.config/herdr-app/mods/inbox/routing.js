@@ -128,10 +128,10 @@ export function presets(subject, { linkedAt } = {}) {
   }
   if (subject.kind === "pr") {
     const pr = [
-      { id: "review", label: "Review it", text: "Review this pull request: read its description, diff and comments with gh, then tell me what it changes and any problems you find. Don't push anything." },
-      { id: "comments", label: "Address comments", text: "Address the review comments on this pull request: read them with gh, make the changes they ask for and push." },
-      ...(subject.failing ? [{ id: "fix", label: "Fix the checks", text: "Find out why the checks fail on this pull request (gh pr checks, gh run view --log-failed), fix it and push." }] : []),
-      { id: "work", label: "Work on it", text: "Work on this pull request. Read it with gh first, then wait for my instructions." },
+      { id: "review", label: "Review it", text: "Review this pull request: apply its branch locally with `but apply`, read its description, diff and comments with gh, then tell me what it changes and any problems you find. Don't push anything." },
+      { id: "comments", label: "Address comments", text: "Address the review comments on this pull request: apply its branch locally with `but apply`, read the comments with gh, make the changes they ask for and push." },
+      ...(subject.failing ? [{ id: "fix", label: "Fix the checks", text: "Apply this pull request's branch locally with `but apply`, find out why its checks fail (gh pr checks, gh run view --log-failed), fix it and push." }] : []),
+      { id: "work", label: "Work on it", text: "Work on this pull request. Read it with gh and apply its branch locally with `but apply` first, then wait for my instructions." },
     ];
     const first = subject.reason === "author" ? (subject.failing ? "fix" : "comments") : "review";
     out.push(...pr.filter((p) => p.id === first), ...pr.filter((p) => p.id !== first));
