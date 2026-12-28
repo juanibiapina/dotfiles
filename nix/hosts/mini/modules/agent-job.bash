@@ -36,7 +36,7 @@ if [ ! -f "$prompt_file" ]; then
 fi
 
 if [ -n "$gate" ] && ! "./$gate"; then
-  echo "agent-job: $gate found nothing to do"
+  echo "agent-job: $gate skipped this run"
   exit 0
 fi
 
