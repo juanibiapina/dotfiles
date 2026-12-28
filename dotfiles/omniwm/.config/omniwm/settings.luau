@@ -41,7 +41,7 @@ workspace("21", "7D336ADB-E4E6-4E3B-BA8F-74F7C1421669", displays.side)
 workspace("22", "A0F630EB-9EAB-48D2-96A8-73CA0B70B760", displays.side)
 workspace("23", "FA8DDBD1-FA8E-4791-AA2E-3A139560E8AC", displays.side)
 -- The 90s are for windows kept out of the way, on no monitor's keys: 91 holds
--- the window of dev herdr sandbox. OmniWM drops workspaces whose name isn't a
+-- the window of dev herdr sandbox and reel's test copy. OmniWM drops workspaces whose name isn't a
 -- positive integer.
 workspace("91", "164D37EC-07CE-4373-A3ED-9827AB81EAB8", nil, "sandbox")
 
@@ -113,6 +113,8 @@ local settings: Settings = {
         { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
         { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.spotify.client", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
+        -- The copy ./app.sh --test starts in the reel repository.
+        { bundleId = "com.juanibiapina.reeltest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
         { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "23", assignToWorkspaceForAllWindows = true },
         -- Steam draws its windows from its helper process
