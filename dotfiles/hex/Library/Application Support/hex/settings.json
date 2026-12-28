@@ -407,8 +407,8 @@
   "sound_theme": "classic",
   "terminal_paste_hotkey": null,
   "transcription": {
-    "language": "auto",
-    "model": "parakeet_v3"
+    "language": "en",
+    "model": "cohere_transcribe_2"
   },
   "transcription_device": "auto",
   "transcription_recents": [
@@ -419,6 +419,10 @@
     {
       "language": "auto",
       "model": "parakeet_v3"
+    },
+    {
+      "language": "en",
+      "model": "cohere_transcribe_2"
     }
   ],
   "translate_hotkey": null,
