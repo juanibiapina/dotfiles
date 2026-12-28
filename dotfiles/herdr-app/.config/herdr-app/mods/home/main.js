@@ -1,7 +1,7 @@
 // The home space, where agent sessions start, is the dotfiles project space on
-// this Mac. ctrl-space I opens this mod, and mail's and linear's n open it with
-// a `task` prop for pi's first message. It hands off to new-space, which runs
-// `dev herdr session` to make or complete the space and start pi in it.
+// this Mac. ctrl-space I opens this mod, and mail's, linear's and zero's n open
+// it with a `task` prop for pi's first message. It hands off to new-space, which
+// runs `dev herdr session` to make or complete the space and start pi in it.
 
 import { View, div } from "gpui-kit";
 import { home, props, openOverlay, closeOverlay } from "herdr";

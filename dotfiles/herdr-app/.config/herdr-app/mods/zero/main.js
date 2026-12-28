@@ -5,7 +5,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
-import { theme, props, closeOverlay, shared, setShared } from "herdr";
+import { theme, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
 import { createZero } from "./zero.js";
 import { HelpSearch } from "./help.js";
 import { parseSchedule, fromLists, todayRows, projectRows, projectTasks, projectIdOf, isFuture, applyChange } from "./model.js";
@@ -31,6 +31,7 @@ const KEYS = [
   { keys: ["d"], label: "done", group: "Projects", act: "done", views: PROJECTS, footer: true },
   { keys: ["#"], label: "delete", group: "Projects", act: "delete", views: PROJECTS },
   { keys: ["D"], label: "show done Projects", group: "Projects", act: "showDone", views: PROJECTS },
+  { keys: ["n"], label: "send to a new session in dotfiles", group: "Go", act: "routeNew", footer: true },
   { keys: ["ctrl-r"], label: "reload", group: "Other", act: "reload" },
   { keys: ["?"], label: "all keys", group: "Other", act: "help", footer: true },
   { keys: ["q", "escape"], label: "close", group: "Other", act: "close" },
@@ -343,6 +344,24 @@ export default class Zero extends View {
     this.write(cx, { type: "removeProject", id: project.id }, `Deleted ${project.title}`, () => this.zero.deleteProject(project.id));
   }
 
+  // ---- New session ----
+
+  // The one line a session gets; it reads the rest with its Zero MCP.
+  routeText({ task, project }) {
+    if (project) return `Zero Project "${project.title}" (id ${project.id})`;
+    const parent = this.projectOf(task);
+    return `Zero Task "${task.text}" (id ${task.id})${parent ? ` in Project "${parent.title}"` : ""}`;
+  }
+
+  // n: a new session in the dotfiles space on this Mac; the home mod makes the
+  // space first when it isn't open. Closing the dialog cancels a write in
+  // flight, so it waits for those.
+  routeNew(cx, row) {
+    if (this.busy.size) return this.flash(cx, "Still saving to Zero…");
+    openOverlay({ mod: "home", props: { task: this.routeText(row) }, kind: "popup", width: 1, height: 1, frame: "none" });
+    closeOverlay(props().overlay);
+  }
+
   // ---- Input box and Project picker ----
 
   openPrompt(cx, kind, value = "", target = null) {
@@ -476,6 +495,7 @@ export default class Zero extends View {
       case "showDone":
         this.showDone = !this.showDone;
         return this.flash(cx, this.showDone ? "Showing done Projects" : "Hiding done Projects");
+      case "routeNew": return (task || project) && this.routeNew(cx, { task, project });
       case "reload": return this.refresh(cx);
       case "help": this.helpSearch.reset(); this.help = true; return cx.notify();
       case "close": return closeOverlay(props().overlay);
