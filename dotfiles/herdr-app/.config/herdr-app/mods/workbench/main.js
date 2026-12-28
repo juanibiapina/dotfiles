@@ -365,7 +365,7 @@ export default class Workbench extends View {
       ...this.live.filter((k) => k.parent === address && !paned.has(k.address)).map((k) => ({
         address: k.address,
         program: k.program,
-        name: k.name || k.template || k.program?.name || k.address,
+        name: k.name || k.report?.msg || titleName(k.title) || k.template || k.program?.name || k.address,
         // It reports to its parent, so its done is the parent's news.
         status: k.status === "error" ? "blocked" : k.status === "done" ? "idle" : k.status,
         peek: true,
