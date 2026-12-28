@@ -146,40 +146,34 @@ end, {
     reads = { "dwindle", "windows", "workspaces", "details" },
 })
 
--- New tiled windows of these apps opened on the main monitor go to their
--- workspace; an app rule can't test the monitor. window.open also fires for
--- every window OmniWM adopts at startup, which it puts back on their saved
--- workspaces, so only move windows on a workspace that is shown.
-local mainMonitorHomes: { [string]: number } = {
+-- The first tiled window of these apps goes to their workspace. Later ones stay
+-- where they open, so a dragged tab stays where it is dropped; an app rule would
+-- move those too. window.open also fires for every window OmniWM adopts at
+-- startup, which it puts back on their saved workspaces, so only move windows on
+-- a workspace that is shown.
+local appHomes: { [string]: number } = {
     [firefox] = 1,
     ["com.mitchellh.ghostty"] = 2,
-    ["com.google.Chrome"] = 10,
+    ["com.google.Chrome"] = 21,
 }
-local mainMonitorApps: { string } = {}
-for bundleId in mainMonitorHomes do
-    table.insert(mainMonitorApps, bundleId)
-end
 wm.on("window.open", function(event: ConfigWindowEdge)
-    local home = event.bundleId and mainMonitorHomes[event.bundleId]
-    if not home or event.workspaceName == tostring(home) then
+    local home = event.bundleId and appHomes[event.bundleId]
+    if not home then
         return
     end
     local window = first(event.windows, function(row: ConfigWindowRow)
         return row.id == event.id
     end)
-    if not window or window.floating then
+    local other = first(event.windows, function(row: ConfigWindowRow)
+        return row.bundleId == event.bundleId and row.id ~= event.id and not row.floating
+    end)
+    if not window or window.floating or other then
         return
     end
     local workspace = first(event.workspaces, function(row: ConfigWorkspaceRow)
         return row.name == window.workspace
     end)
-    local monitor = first(event.monitors, function(row: ConfigMonitorRow)
-        return row.id == window.monitor
-    end)
-    if workspace and workspace.visible and monitor and monitor.main then
+    if workspace and workspace.visible then
         wm.dispatch("window", "move-to-workspace", event.id, home)
     end
-end, {
-    filter = { bundleId = mainMonitorApps },
-    reads = { "windows", "workspaces", "monitors", "details" },
-})
+end, { reads = { "windows", "workspaces", "details" } })

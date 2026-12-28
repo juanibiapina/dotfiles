@@ -101,8 +101,8 @@ local settings: Settings = {
     },
     hotkeys = hotkeys,
     workspaces = workspaces,
-    -- Firefox, Ghostty and Chrome go to their workspaces only from the main
-    -- monitor, which a rule can't test; init.luau moves them.
+    -- init.luau sends Firefox, Ghostty and Chrome to their workspaces, since a
+    -- rule would also pull back tabs dragged to another display.
     appRules = {
         -- The tabs-juan mod sets this title in the sandbox window.
         { bundleId = "dev.herdr.app", titleRegex = "^Herdr sandbox$", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
