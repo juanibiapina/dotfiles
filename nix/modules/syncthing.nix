@@ -49,6 +49,12 @@
           devices = [ "mini" "macm1" "mb5p" ];
         };
 
+        # Documents shared with Maria.
+        shared = {
+          path = "~/Sync/Shared";
+          devices = [ "mini" "macm1" "mb5p" ];
+        };
+
         pi-sessions = {
           path = "~/Sync/pi-sessions";
           devices = [ "mini" "macm1" "mb5p" ];
