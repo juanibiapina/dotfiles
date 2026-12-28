@@ -305,7 +305,7 @@
   "paste_with_shift": false,
   "pause_browser_media": false,
   "raw_dictation_hotkey": null,
-  "recording_audio_behavior": "do_nothing",
+  "recording_audio_behavior": "pause_media",
   "recording_duck_volume": 0.2,
   "release_microphone_while_idle": true,
   "screen_vocabulary": true,
