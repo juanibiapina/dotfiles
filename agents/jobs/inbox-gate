@@ -6,7 +6,9 @@
 #
 # It calls the Zero MCP over HTTP with pi's OAuth token. Any failure, such as
 # an expired token, exits 0: pi then runs, refreshes the token, and does the
-# check itself.
+# check itself. A network failure (curl cannot resolve the host, cannot
+# connect, or gets no answer in time) exits 1 instead: pi would start without
+# the Zero tools, so the next timer run does the work.
 
 set -uo pipefail
 
@@ -16,18 +18,51 @@ state="$HOME/.local/state/inbox/state.json"
 token="$(jq -r '."mcp__zero|https://zero.juanibiapina.dev/mcp".tokens.access_token // empty' "$HOME/.pi/agent/mcp-auth.json")"
 [ -n "$token" ] || exit 0
 
+# Prints the tool result and exits 0 on success. On failure it exits 1, or with
+# curl's exit code when the host was unreachable (6 DNS, 7 connect, 28 timeout).
 zero() {
-  curl -fsS --max-time 30 -X POST https://zero.juanibiapina.dev/mcp \
+  local body status
+  body="$(curl -fsS --max-time 30 -X POST https://zero.juanibiapina.dev/mcp \
     -H "Authorization: Bearer $token" \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' \
-    -d "$(jq -nc --arg name "$1" --argjson args "$2" '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: $name, arguments: $args}}')" |
+    -d "$(jq -nc --arg name "$1" --argjson args "$2" '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: $name, arguments: $args}}')")"
+  status=$?
+  case "$status" in
+    0) ;;
+    6 | 7 | 28) return "$status" ;;
+    *) return 1 ;;
+  esac
+  printf '%s\n' "$body" |
     sed -n 's/^data: //p' |
     jq -er 'if .result.isError then error("tool error") else .result.content[0].text end'
 }
 
-recordings="$(zero recordings_list '{"handled": false}')" || exit 0
-prompts="$(zero prompts_list '{"status": "answered", "handled": false}')" || exit 0
+# Calls a Zero tool. Returns 0 with the result, 2 when the host is
+# unreachable, or 1 on any other failure.
+ask() {
+  local result status
+  result="$(zero "$1" "$2")"
+  status=$?
+  case "$status" in
+    0) printf '%s' "$result" ;;
+    6 | 7 | 28) return 2 ;;
+    *) return 1 ;;
+  esac
+}
+
+recordings="$(ask recordings_list '{"handled": false}')"
+status=$?
+if [ "$status" -ne 0 ]; then
+  [ "$status" -eq 2 ] && exit 1
+  exit 0
+fi
+prompts="$(ask prompts_list '{"status": "answered", "handled": false}')"
+status=$?
+if [ "$status" -ne 0 ]; then
+  [ "$status" -eq 2 ] && exit 1
+  exit 0
+fi
 
 work="$(jq -n --slurpfile s "$state" \
   --argjson r "$recordings" --argjson p "$prompts" '
