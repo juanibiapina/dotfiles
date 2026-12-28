@@ -17,6 +17,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 // space, through an hc terminal labelled with that space and a new tab id,
 // and records it as a "spinoff" custom message in the session that ran it.
 // The fork records a "spinoff-origin" message naming the session it came from.
+// /subsession <prompt> does the same, but the fork's terminal is a child of
+// this one without a tab, so it shows as a sub-session and ends with this one.
 export default function (pi: ExtensionAPI) {
 	registerSpinoff(pi);
 
@@ -54,11 +56,11 @@ function spinoffOrigin(parent?: string): string {
 	return `This session was spun off from ${origin} to work on the task in the latest user message. Call set_session_name in your first tool batch with a 2-5 word title for that task.`;
 }
 
-// Registered outside Herdr too, so /spinoff there shows a notice instead of
+// Registered outside Herdr too, so the commands there show a notice instead of
 // reaching the model as a message.
 function registerSpinoff(pi: ExtensionAPI) {
 	pi.registerFlag("spinoff", {
-		description: "Started by /spinoff: record the parent session and name the session for its new task",
+		description: "Started by /spinoff or /subsession: record the parent session and name the session for its new task",
 		type: "boolean",
 		default: false,
 	});
@@ -74,7 +76,7 @@ function registerSpinoff(pi: ExtensionAPI) {
 		if (messages.length !== event.messages.length) return { messages };
 	});
 
-	// Only the process /spinoff started has reason "startup" with the flag;
+	// Only the process a command below started has reason "startup" with the flag;
 	// resuming the fork later starts pi without --spinoff.
 	pi.on("session_start", (event, ctx) => {
 		if (event.reason !== "startup" || !pi.getFlag("spinoff")) return;
@@ -88,17 +90,42 @@ function registerSpinoff(pi: ExtensionAPI) {
 		});
 	});
 
-	pi.registerCommand("spinoff", {
-		description: "Start a fork of this session in a new Herdr tab (usage: /spinoff <prompt>)",
+	registerForkCommand(pi, "spinoff", "Start a fork of this session in a new Herdr tab", async () => {
+		const space = await herdrSpace(pi);
+		return space && [
+			"--no-parent",
+			"--label", `herdr.space=${space}`,
+			"--label", `herdr.tab=tb${randomBytes(16).toString("hex")}`,
+		];
+	});
+
+	// Without --no-notify, hc would type the fork's news into this session and
+	// start turns in it.
+	registerForkCommand(pi, "subsession", "Start a fork of this session as its sub-session in Herdr", async () => {
+		const terminal = process.env.HC_TERMINAL_ID;
+		return terminal && ["--parent", terminal, "--no-notify"];
+	});
+}
+
+// A command that starts a fork of the session on a prompt. placement gives the
+// hc run options that decide where Herdr shows the fork, or nothing outside Herdr.
+function registerForkCommand(
+	pi: ExtensionAPI,
+	name: string,
+	description: string,
+	placement: () => Promise<string[] | "" | undefined>,
+) {
+	pi.registerCommand(name, {
+		description: `${description} (usage: /${name} <prompt>)`,
 		handler: async (args, ctx) => {
 			const prompt = args.trim();
 			if (!prompt) {
-				ctx.ui.notify("Usage: /spinoff <prompt>", "error");
+				ctx.ui.notify(`Usage: /${name} <prompt>`, "error");
 				return;
 			}
-			const space = await herdrSpace(pi);
-			if (!space) {
-				ctx.ui.notify("/spinoff needs a pi running in Herdr", "error");
+			const place = await placement();
+			if (!place) {
+				ctx.ui.notify(`/${name} needs a pi running in Herdr`, "error");
 				return;
 			}
 			const file = ctx.sessionManager.getSessionFile();
@@ -108,9 +135,7 @@ function registerSpinoff(pi: ExtensionAPI) {
 			const result = await pi.exec(
 				"hc",
 				[
-					"run", "--bg", "--no-parent", "--keep", "--cwd", ctx.cwd,
-					"--label", `herdr.space=${space}`,
-					"--label", `herdr.tab=tb${randomBytes(16).toString("hex")}`,
+					"run", "--bg", "--keep", "--cwd", ctx.cwd, ...place,
 					"--", "login-exec", process.env.CODING_AGENT || "pi", ...fork,
 					// pi reads `--spinoff <word>` as the flag's value and drops it,
 					// so `--` must come between the flag and the prompt.
@@ -119,7 +144,7 @@ function registerSpinoff(pi: ExtensionAPI) {
 				{ timeout: 10_000 },
 			);
 			if (result.code !== 0) {
-				ctx.ui.notify(`Spinoff failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
+				ctx.ui.notify(`/${name} failed: ${result.stderr.trim() || `hc exited ${result.code}`}`, "error");
 				return;
 			}
 			pi.sendMessage<SpinoffData>(
