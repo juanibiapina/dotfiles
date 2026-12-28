@@ -80,6 +80,7 @@ local settings: Settings = {
         defaultLayoutType = "dwindle",
     },
     focus = {
+        followsMouse = true,
         moveMouseToFocusedWindow = true,
     },
     -- New windows always open side by side: Dwindle stacks one only when
