@@ -23,11 +23,11 @@
     "browse-cli": {
       "flake": false,
       "locked": {
-        "lastModified": 1797436836,
-        "narHash": "sha256-/k21eD9iwbbxlNdPC1YDKZ35lLHbtguH6yMuF0W30CQ=",
+        "lastModified": 1798472717,
+        "narHash": "sha256-YPniN9zhs5zgvDweoVlw42ql643LdXt4EAU1IbkNDH4=",
         "owner": "juanibiapina",
         "repo": "browse-cli",
-        "rev": "482bd42517cb1600a34ee9f6357eb3b9ed0302d1",
+        "rev": "1071a5de1a1b532dbf9f76c2be8037ce74c4ebd2",
         "type": "github"
       },
       "original": {
