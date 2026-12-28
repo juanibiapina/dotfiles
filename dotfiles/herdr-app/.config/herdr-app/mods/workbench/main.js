@@ -310,6 +310,8 @@ export default class Workbench extends View {
           .hover((s) => s.bg(t.hover))
           .on_click(() => this.go(a))
           .when(this.closing.has(a.address), (el) => el.child(this.closeMark(t)))
+          .when(this.hides(a, kids, "blocked") || this.hides(a, kids, "working"), (el) => el.gap(2)
+            .child(this.hides(a, kids, "blocked") ? this.status(t, "blocked") : this.spinner(t, 9)))
           .child(this.status(t, a.status))));
   }
 
@@ -324,8 +326,12 @@ export default class Workbench extends View {
     return svg("mods/workspace-chrome/circle-check.svg").size(12).flex_none().text_color(t.accent);
   }
 
+  spinner(t, size) {
+    return svg("mods/workspace-chrome/spinner.svg").size(size).flex_none().text_color(t.working).spin(900);
+  }
+
   status(t, status) {
-    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    if (status === "working") return this.spinner(t, 12).mx(1);
     if (status === "blocked") return div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
     if (status === "done") return div().size(7).mx(3).flex_none().rounded(4).bg(t.done);
     return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
@@ -388,8 +394,13 @@ export default class Workbench extends View {
     return nodes.filter((n) => !n.a || !hidden.has(n.a.address));
   }
 
+  // Whether an agent's fold hides a child session with this status.
+  hides(a, kids, status) {
+    return !this.expanded.has(a.address) && kids.some((k) => k.status === status);
+  }
+
   // The fold chevron of an agent with child sessions; folded, their count too,
-  // colored by the most urgent of them.
+  // colored by the most urgent of them, and a spinner while any is working.
   fold(t, a, kids) {
     const open = this.expanded.has(a.address);
     const top = kids.reduce((m, k) => ((RANK[k.status] ?? 0) > (RANK[m] ?? 0) ? k.status : m), null);
@@ -402,7 +413,8 @@ export default class Workbench extends View {
         cx.notify();
       })
       .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none())
-      .when(!open, (el) => el.child(String(kids.length)));
+      .when(!open, (el) => el.child(String(kids.length)))
+      .when(this.hides(a, kids, "working"), (el) => el.child(this.spinner(t, 9)));
   }
 
   // Every space with sessions, by name, with its agents under it, child
