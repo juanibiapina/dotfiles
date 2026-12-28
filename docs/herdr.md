@@ -61,6 +61,8 @@ The phone's Spaces tab, the `classic` mod, lists sessions in the workbench's ord
 
 `ctrl-space t` opens `todo tui` in a dialog over 80% of the window, like `prefix t` in tmux: the `todo` mod starts it with `hc run --rm` in the focused session's current repo or, without one, the focused terminal's folder, on that space's machine, since `todo` keeps one list per folder. The dialog takes the keyboard and closes when `todo` quits.
 
+`ctrl-space J` opens `gob tui` the same way, through the `gob` mod, in the folder whose jobs the sidebar lists: the focused terminal's or, without one, the space's.
+
 `dev herdr session <folder>` (`cli/libexec/herdr/session`) is the one place that starts a session in a project, for agents (the `herdr-sessions` skill) and for the mods that open projects through the `new-space` mod. A project space has tabs nvim (`nvim-server`), deltoids and pi, in that order. The command reuses the project's space on that machine, puts back a missing nvim or deltoids tab at its place without touching running terminals, then starts pi in a new tab, with `--task` as its first message and `--label` on its terminal. `--open` only shows an existing space; `--background` keeps the shown space. `~/Sync/notes` keeps its space of pi tabs only. It drives the window through `herdr-app do`, so it runs on a Mac.
 
 The projects picker (`ctrl-space N`) lists every `~/workspace` clone and opens the picked one with `new-space` and `--open`: a new space gets nvim, deltoids and pi, an open one gets its missing tabs back. `e` in that deltoids opens the file in nvim inside deltoids, at the line under the cursor. When a thread has no session, the GitHub inbox's `s` goes to the repo's space, making it through `new-space` when it isn't open.
