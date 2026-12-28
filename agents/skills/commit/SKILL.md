@@ -1,9 +1,11 @@
 ---
 name: commit
-description: Reviews the working tree, writes a commit message that explains why, and creates the commit. Use when the user asks to commit, says "commit", asks to commit and push, asks to merge, or says "land".
+description: Use when a change you made works and is not committed yet, or when the user asks to commit, merge or "land".
 ---
 
 # Commit
+
+Commit each small change as soon as it works, without waiting for the user to ask. Give each commit one purpose, and split changes that serve several.
 
 Review the uncommitted changes and recent commit style. Load the `documentation` skill and write the message by its rules. Commit only the changes that belong to the request. Other sessions edit this checkout too. Read each file's diff and leave out lines this session did not write, including lines inside a hunk you changed.
 
