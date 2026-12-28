@@ -10,10 +10,11 @@ local function listOf<T>(_: { T }?): { T }
 end
 
 local workspaces = listOf(({} :: Settings).workspaces)
-local function workspace(name: string, id: string, display: typeof(displays.side)?)
+local function workspace(name: string, id: string, display: typeof(displays.side)?, displayName: string?)
     table.insert(workspaces, {
         id = id,
         name = name,
+        displayName = displayName,
         layoutType = "default" :: "default",
         monitorAssignment = if display
             then {
@@ -39,6 +40,10 @@ workspace("13", "1241A60F-D553-42B7-9AA4-2E7166C986D8", displays.builtIn)
 workspace("21", "7D336ADB-E4E6-4E3B-BA8F-74F7C1421669", displays.side)
 workspace("22", "A0F630EB-9EAB-48D2-96A8-73CA0B70B760", displays.side)
 workspace("23", "FA8DDBD1-FA8E-4791-AA2E-3A139560E8AC", displays.side)
+-- The 90s are for windows kept out of the way, on no monitor's keys: 91 holds
+-- the window of dev herdr sandbox. OmniWM drops workspaces whose name isn't a
+-- positive integer.
+workspace("91", "164D37EC-07CE-4373-A3ED-9827AB81EAB8", nil, "sandbox")
 
 -- One chord per action: OmniWM rejects the whole file when an ID repeats.
 -- init.luau binds the second chord for moving to workspaces 1-10, and the
@@ -98,6 +103,8 @@ local settings: Settings = {
     -- Firefox, Ghostty and Chrome go to their workspaces only from the main
     -- monitor, which a rule can't test; init.luau moves them.
     appRules = {
+        -- The tabs-juan mod sets this title in the sandbox window.
+        { bundleId = "dev.herdr.app", titleRegex = "^Herdr sandbox$", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "dev.herdr.app", assignToWorkspace = "2", assignToWorkspaceForAllWindows = true },
         { bundleId = "", appNameSubstring = "gitbutler-gpui", assignToWorkspace = "4", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.anthropic.claudefordesktop", assignToWorkspace = "5", assignToWorkspaceForAllWindows = true },

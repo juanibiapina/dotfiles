@@ -7,12 +7,14 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, agents, run, theme, window, nextCommand } from "herdr";
+import { spaces, panes, agents, run, theme, window, nextCommand, appHome, setWindowTitle } from "herdr";
 
 const ARROW = "icons-juan/powerline-right.svg";
 
 export default class Tabs extends View {
   init(_props, cx) {
+    // OmniWM keeps the window with this title on its own workspace.
+    if (appHome().endsWith("/herdr-sandbox/app")) setWindowTitle("Herdr sandbox");
     this.pressed = null;
     // Each space's tabs, most recently shown first.
     this.recent = {};

@@ -68,11 +68,11 @@ for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "sid
     end, { reads = monitorReads })
 end
 
--- Focus the Herdr window used last, wherever it is.
+-- Focus the Herdr window used last, wherever it is, except the sandbox's.
 wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
     local best: ConfigWindowRow? = nil
     for _, window in ctx.windows or {} do
-        if window.bundleId == herdr then
+        if window.bundleId == herdr and window.title ~= "Herdr sandbox" then
             if not best or (window.focusRank or math.huge) < (best.focusRank or math.huge) then
                 best = window
             end

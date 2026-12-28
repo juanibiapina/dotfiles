@@ -15,7 +15,7 @@
 #
 #   start  copy the config from this repo into the sandbox home, start its
 #          core and window, show the juan layout, and give focus back to the
-#          app that had it
+#          app that had it. OmniWM moves the window to workspace 91
 #   sync   copy the config again after an edit; the window reloads it
 #   run    run a command against the sandbox (herdr-app, hc)
 #   stop   quit the window and stop its core; the home stays for next start
