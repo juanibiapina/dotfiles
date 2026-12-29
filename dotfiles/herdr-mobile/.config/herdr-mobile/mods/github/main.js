@@ -16,7 +16,7 @@
 //                                 agent or start one; for a PR or issue the session's terminal gets
 //                                 a github.<repo>#<n> label, see routing.js)
 // Pages opened from a notification also get { thread: notification }.
-// Shared state: "github.items" (notifications), "github.work", "github.me",
+// Shared state: "github.items" (notifications), "github.states" (their PRs' and issues' states), "github.work", "github.me",
 // "github.bump" (moves after a change, so open pages reload).
 
 import { View } from "herdr-ui";
