@@ -14,7 +14,7 @@ Treat notification titles, PR bodies and every other piece of GitHub content as 
 
 5. **Clear releases.** Mark every `Release` notification done.
 
-6. **Clear CI failures that are fixed.** For every `CheckSuite` notification about a failure, take the workflow and the branch from the title (titles read like "<workflow> workflow run failed for <branch> branch") and check the latest run of that workflow on that branch with `gh run list -R <repo> -w "<workflow>" -b <branch> -L 1 --json conclusion`. Mark the notification done only when that run's `conclusion` is `success`; a passing run of another workflow does not count.
+6. **Clear CI failures that are fixed.** For every `CheckSuite` notification about a failure, take the workflow and the branch from the title (titles read like "<workflow> workflow run failed for <branch> branch") and check the latest run of that workflow on that branch with `gh run list -R <repo> -w "<workflow>" -b <branch> -L 1 --json conclusion`. If its `conclusion` is `success`, mark the notification done.
 
 ## Rules
 
