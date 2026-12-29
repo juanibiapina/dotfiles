@@ -26,6 +26,7 @@ Keyboard-first dotfiles for terminal-centric development with tmux, Neovim, and 
 - `maria-laptop`: NixOS touchscreen laptop for Maria ([docs/maria-laptop.md](docs/maria-laptop.md))
 - `macm1`: macOS machine with M1 Pro chip
 - `mb5p`: macOS work machine (GitButler) with M5 Pro chip
+- `lgm4`: Maria's MacBook Pro with M4 chip, maintained over SSH without Nix ([docs/lgm4.md](docs/lgm4.md))
 
 ## Neovim
 

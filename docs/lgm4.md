@@ -1,6 +1,6 @@
-# Maria's Mac
+# lgm4
 
-Maria's own Mac. Agents maintain it over SSH through the `support` account, on her condition that nobody reads her personal files.
+Maria's own Mac, a MacBook Pro with an M4 chip. Agents maintain it over SSH through the `support` account, on her condition that nobody reads her personal files.
 
 ## Rules for agents
 
@@ -28,6 +28,24 @@ Maria's own Mac. Agents maintain it over SSH through the `support` account, on h
 
    Maria has to be logged in, or `owner` is `root`. This is the only time to touch her folder. If the second one prints `OPEN`, she turns off "Allow full disk access for remote users" in System Settings > General > Sharing, under the i next to Remote Login.
 
+## Apply changes
+
+`hosts/lgm4/apply.sh` holds what the Mac should have. This installs what's missing and updates the rest, while her lid is open:
+
+```bash
+dev lgm4 apply
+```
+
+## Tailscale
+
+`ssh support@lgm4` works from any network. The Mac runs `tailscaled` as a system service instead of the app, so nothing opens or asks her anything. The access rules for `tag:maria-mac` in the Tailscale admin console let it reach Juan's devices only for Syncthing, and the kitchen laptop fully.
+
+To join after a new install, create a one-time key with that tag in the admin console, copy it, and run:
+
+```bash
+pbpaste | ssh support@Marias-MacBook-Pro.local 'sudo /usr/local/bin/tailscale up --auth-key=file:/dev/stdin --hostname=lgm4 --accept-dns=false'
+```
+
 ## Remove the account
 
 In Maria's session:
@@ -35,6 +53,7 @@ In Maria's session:
 ```bash
 sudo rm /etc/sudoers.d/support /etc/ssh/sshd_config.d/050-support.conf
 sudo sysadminctl -deleteUser support
+sudo tailscaled uninstall-system-daemon
 ```
 
-Then turn off Remote Login in System Settings > General > Sharing.
+Then turn off Remote Login in System Settings > General > Sharing, and remove `lgm4` in the Tailscale admin console.

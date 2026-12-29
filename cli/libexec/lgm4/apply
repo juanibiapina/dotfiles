@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#
+# Summary: Install and update what Maria's Mac needs
+#
+# Usage: {cmd} [--address=ADDRESS]
+# Options:
+#   address: Where to reach the Mac, defaults to its Tailscale name
+#
+# Its lid has to be open. Safe to run again.
+
+set -e
+
+declare -A args="($_DEV_ARGS)"
+
+ssh -o BatchMode=yes -o ConnectTimeout=10 "support@${args[address]:-lgm4}" \
+  bash -s <"$DOTFILES_HOME/hosts/lgm4/apply.sh"

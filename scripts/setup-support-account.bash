@@ -2,7 +2,7 @@
 #
 # Lets agents maintain someone else's Mac over SSH, through a "support" account that can't open the
 # files of the person who uses it. Run it in that person's session; macOS asks for their password.
-# Safe to run again. See docs/maria-mac.md.
+# Safe to run again. See docs/lgm4.md.
 
 set -euo pipefail
 
