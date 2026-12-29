@@ -116,7 +116,7 @@
     "backup_microphone_device": null,
     "benchmark_details": false,
     "calendar_menu": false,
-    "cancel_any_mode": false,
+    "cancel_any_mode": true,
     "caps_lock_dictation": false,
     "caps_lock_light": "steady",
     "classic_indicator": false,
