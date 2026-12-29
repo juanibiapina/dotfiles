@@ -73,7 +73,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("before_agent_start", async (event) => {
-		const directories = await Promise.all(event.systemPromptOptions.contextFiles.map(async (file) => dirname(await canonicalPath(file.path))));
+		const directories = await Promise.all(event.systemPromptOptions.contextFiles.map((file) => canonicalPath(dirname(file.path))));
 		contextDirectories = new Set(directories);
 	});
 
@@ -98,8 +98,9 @@ export default function (pi: ExtensionAPI) {
 		const agentsFiles = await findAgentsFiles(target, contextDirectories);
 
 		for (const agentsPath of agentsFiles) {
-			if (loaded.has(agentsPath) || loading.has(agentsPath)) continue;
-			loading.add(agentsPath);
+			const canonicalAgentsPath = await canonicalPath(agentsPath);
+			if (loaded.has(canonicalAgentsPath) || loading.has(canonicalAgentsPath)) continue;
+			loading.add(canonicalAgentsPath);
 
 			try {
 				const instructions = await readFile(agentsPath, "utf8");
@@ -112,11 +113,11 @@ export default function (pi: ExtensionAPI) {
 					},
 					{ triggerTurn: false },
 				);
-				markLoaded(agentsPath);
+				markLoaded(canonicalAgentsPath);
 			} catch {
 				if (ctx.mode === "tui") ctx.ui.notify(`Could not read nested instructions: ${agentsPath}`, "warning");
 			} finally {
-				loading.delete(agentsPath);
+				loading.delete(canonicalAgentsPath);
 			}
 		}
 	});
