@@ -26,9 +26,13 @@
 
   services.qemuGuest.enable = true;
 
-  services.openssh.settings = {
-    PasswordAuthentication = false;
-    KbdInteractiveAuthentication = false;
+  services.openssh = {
+    # SSH answers only on tailscale0, a trusted interface below.
+    openFirewall = false;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+    };
   };
 
   users.users.root.openssh.authorizedKeys.keys = (import ../../modules/ssh-keys.nix).userList;

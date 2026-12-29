@@ -1,10 +1,12 @@
 # hetzner
 
-`hetzner` is a Hetzner Cloud server (type `cx33`, location `fsn1`) in the Hetzner project `hetzner`. It runs Claudia, the bot in `juanibiapina/minecraft`. Every host has `hcloud` with the project's API token (`nix/modules/homemanager/hcloud.nix`).
+`hetzner` is a Hetzner Cloud server (type `cx33`, location `fsn1`) in the Hetzner project `hetzner`. It is a general server for running coding agents and pushing commits. Every host has `hcloud` with the project's API token (`nix/modules/homemanager/hcloud.nix`).
 
 ## Access
 
-`ssh hetzner` over Tailscale. The public address also accepts the user keys from `nix/modules/ssh-keys.nix`, for `juan` and `root`, and the Pixel 10 Pro phone key for `juan`. VNC to the headless Chromium (port 5900) is reachable only over Tailscale.
+`ssh hetzner` works only over Tailscale: the firewall opens no TCP port on the public address. `juan` accepts the user keys from `nix/modules/ssh-keys.nix` and the Pixel 10 Pro phone key, `root` only the user keys. VNC to the headless Chromium (port 5900) is also reachable only over Tailscale.
+
+If Tailscale is down, log in as `juan` with the password on the console in the Hetzner Cloud web page, or boot the rescue system as in [Reinstall](#reinstall) and mount `/dev/sda3`.
 
 ## Syncthing
 
@@ -16,9 +18,11 @@ On the server, run `gob run make` in `~/workspace/juanibiapina/dotfiles`. The se
 
 ## Reinstall
 
-This erases the disk. Run it from mini, which builds x86_64 locally, with a clean dotfiles clone:
+This erases the disk. Run it from mini, which builds x86_64 locally, with a clean dotfiles clone. The first two commands boot Hetzner's rescue system, because the installed system refuses SSH on the public address:
 
 ```bash
+hcloud server enable-rescue hetzner --ssh-key mini
+hcloud server reset hetzner
 nix run github:nix-community/nixos-anywhere -- --flake .#hetzner \
   --generate-hardware-config nixos-generate-config nix/hosts/hetzner/hardware-configuration.nix \
   --target-host root@"$(hcloud server ip hetzner)"
