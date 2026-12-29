@@ -126,9 +126,6 @@ local settings: Settings = {
         { bundleId = "com.juanibiapina.facecam", layout = "float" },
         { bundleId = "org.flameshot.Flameshot", layout = "float" },
         { bundleId = "com.factorio", layout = "float" },
-        -- Minecraft's fullscreen window is exactly the monitor's size and refuses resizes;
-        -- tiling it pushes it below the menu bar and its bottom spills onto the next display.
-        { bundleId = "", appNameSubstring = "java", titleRegex = "^Minecraft", layout = "float" },
     },
     routing = {
         arrangements = {

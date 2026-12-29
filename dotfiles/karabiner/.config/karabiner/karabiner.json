@@ -152,15 +152,9 @@
                         ]
                     },
                     {
-                        "description": "Media keys on F1-F12 outside Minecraft",
+                        "description": "Media keys on F1-F12",
                         "manipulators": [
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f1",
                                     "modifiers": {
@@ -172,12 +166,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f1",
                                     "modifiers": { "optional": ["any"] }
@@ -186,12 +174,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f2",
                                     "modifiers": {
@@ -203,12 +185,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f2",
                                     "modifiers": { "optional": ["any"] }
@@ -217,12 +193,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f3",
                                     "modifiers": {
@@ -234,12 +204,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f3",
                                     "modifiers": { "optional": ["any"] }
@@ -248,12 +212,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f4",
                                     "modifiers": {
@@ -265,12 +223,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f4",
                                     "modifiers": { "optional": ["any"] }
@@ -279,12 +231,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f5",
                                     "modifiers": {
@@ -296,12 +242,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f5",
                                     "modifiers": { "optional": ["any"] }
@@ -310,12 +250,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f6",
                                     "modifiers": {
@@ -327,12 +261,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f6",
                                     "modifiers": { "optional": ["any"] }
@@ -341,12 +269,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f7",
                                     "modifiers": {
@@ -358,12 +280,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f7",
                                     "modifiers": { "optional": ["any"] }
@@ -372,12 +288,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f8",
                                     "modifiers": {
@@ -389,12 +299,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f8",
                                     "modifiers": { "optional": ["any"] }
@@ -403,12 +307,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f9",
                                     "modifiers": {
@@ -420,12 +318,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f9",
                                     "modifiers": { "optional": ["any"] }
@@ -434,12 +326,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f10",
                                     "modifiers": {
@@ -451,12 +337,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f10",
                                     "modifiers": { "optional": ["any"] }
@@ -465,12 +345,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f11",
                                     "modifiers": {
@@ -482,12 +356,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f11",
                                     "modifiers": { "optional": ["any"] }
@@ -496,12 +364,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f12",
                                     "modifiers": {
@@ -513,12 +375,6 @@
                                 "type": "basic"
                             },
                             {
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "file_paths": ["/Library/Application Support/(ModrinthApp|minecraft)/.+/bin/java$"]
-                                    }
-                                ],
                                 "from": {
                                     "key_code": "f12",
                                     "modifiers": { "optional": ["any"] }

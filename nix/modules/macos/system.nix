@@ -372,7 +372,6 @@ in
         { name = "karabiner-elements"; greedy = true; } # greedy so `make` upgrades the self-updating cask
         "keepassxc"
         "keycastr" # keypress visualizer
-        "modrinth" # Minecraft launcher
         "obs"
         "orbstack" # docker https://docs.orbstack.dev/
         "slack"
