@@ -1,7 +1,7 @@
 // The bottom bar's right corner, right aligned: the attention dot, then each
 // source's logo with its count, shown only when above zero and dim after a
 // failed check; a click opens the source's dialog. poller.js decides
-// when to check, sources.js how. The inbox, mail and slack mods set
+// when to check, sources.js how. The inbox, mail, slack and letters mods set
 // shared("notices.poke") after a change to read state, so the count follows;
 // the inbox also sends how many threads it still lists. The pictures icon
 // counts galleries that pi agents showed and no Herdr client has opened;

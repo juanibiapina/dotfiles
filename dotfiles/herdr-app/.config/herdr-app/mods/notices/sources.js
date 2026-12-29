@@ -1,10 +1,11 @@
 // The sources the corner counts. Each check resolves to { count, more, memo,
 // interval } or { unchanged: true }, and throws when the source can't answer.
 // exec and the rest come from Herdr: this file imports nothing from "herdr" so
-// node --test can load it. slack.js and slack-cache.js are copies of the slack
-// mod's (scripts/link-dotfiles.bash).
+// node --test can load it. slack.js, slack-cache.js and letters.js are copies of
+// the slack and letters mods' (scripts/link-dotfiles.bash).
 
 import { createSlack } from "./slack.js";
+import { createLetters } from "./letters.js";
 import { CACHE_FILE, needsYou, refreshCache } from "./slack-cache.js";
 
 const ICON = (name) => `icons-juan/${name}.svg`;
@@ -111,4 +112,20 @@ function slack({ exec, readTextFile, writeTextFile, home, dialogOpen }) {
   };
 }
 
-export const createSources = (herdr) => [github(herdr.exec), gmail(herdr.exec), slack(herdr)];
+// Scanned letters in Google Drive that Juan hasn't marked done.
+function letters(exec) {
+  const drive = createLetters(exec);
+  return {
+    id: "letters",
+    icon: ICON("googledrive"),
+    title: "Letters",
+    open: "letters",
+    every: 120_000,
+    async check() {
+      const { files, more } = await drive.list();
+      return { count: files.length, more };
+    },
+  };
+}
+
+export const createSources = (herdr) => [github(herdr.exec), gmail(herdr.exec), slack(herdr), letters(herdr.exec)];

@@ -9,7 +9,7 @@
 //
 // The order and the row drawing mirror mods/workbench/main.js; change both
 // together. A mod can only import files inside its own folder, so
-// scripts/link-dotfiles.bash copies this file into the mail, switch, linear and zero mods.
+// scripts/link-dotfiles.bash copies this file into the mail, switch, linear, zero and letters mods.
 
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";

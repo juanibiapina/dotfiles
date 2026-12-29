@@ -40,6 +40,7 @@ const CATEGORIES = [
     ["J", "mod.open:gob", "Jobs"],
     ["m", "mod.open:inbox", "GitHub inbox"],
     ["e", "mod.open:mail", "Mail"],
+    ["d", "mod.open:letters", "Letters"],
     ["w", "mod.open:linear", "Linear"],
     ["S", "mod.open:slack", "Slack"],
     ["p", "mod.open:images", "Images"],

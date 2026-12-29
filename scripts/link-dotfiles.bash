@@ -8,13 +8,13 @@ prefix="dotfiles"
 # linking, so Stow links the copies in mods it doesn't fold.
 echo "Copying shared Herdr mod files"
 herdr_mods="dotfiles/herdr-app/.config/herdr-app/mods"
-for mod in mail switch linear zero; do
+for mod in mail switch linear zero letters; do
   cp "$herdr_mods/inbox/session-picker.js" "$herdr_mods/$mod/session-picker.js"
 done
-for mod in mail linear zero slack images; do
+for mod in mail linear zero letters slack images; do
   cp "$herdr_mods/inbox/help.js" "$herdr_mods/$mod/help.js"
 done
-cp "$herdr_mods/slack/slack.js" "$herdr_mods/slack/slack-cache.js" "$herdr_mods/images/session-data.js" "$herdr_mods/notices/"
+cp "$herdr_mods/slack/slack.js" "$herdr_mods/slack/slack-cache.js" "$herdr_mods/images/session-data.js" "$herdr_mods/letters/letters.js" "$herdr_mods/notices/"
 
 echo "Linking dotfiles"
 for path in $prefix/*; do
