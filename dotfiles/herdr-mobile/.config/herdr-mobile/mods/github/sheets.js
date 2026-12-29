@@ -6,7 +6,7 @@ import { run, notify, props, closeOverlay, openOverlay } from "herdr";
 import * as api from "./api.js";
 import * as sessions from "./sessions.js";
 import { targets, filter, describe, presets, blank, labelKey } from "./routing.js";
-import { open, sendTo } from "./inbox.js";
+import { open, sendTo, subjectOf } from "./inbox.js";
 import { button, sheetRow, spinner, checkIcon, duration, ago } from "./ui.js";
 
 const close = () => closeOverlay(props().overlay);
@@ -337,7 +337,7 @@ export const route = {
   },
   render(v, t) {
     const p = props();
-    const subject = { notification: p.notification, repo: p.target.repo, number: p.target.number, kind: p.kind, url: p.url, title: p.title, reason: p.reason, failing: p.failing };
+    const subject = subjectOf(p);
     const all = targets(sessions.listSessions(), v.places ?? [], subject);
     const key = (x) => (x.kind === "session" ? `s:${x.session.address}` : `p:${x.place.kind}:${x.place.space?.id ?? x.place.machine ?? ""}`);
     const chosen = v.pick ? all.find((x) => key(x) === v.pick) ?? null : null;

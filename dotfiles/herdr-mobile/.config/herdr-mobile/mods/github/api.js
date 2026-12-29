@@ -164,6 +164,13 @@ export async function loadPr({ repo, number }) {
   return { ...people(pr), repo, restReviews: reviews, inline, reactions };
 }
 
+export const prFailing = async ({ repo, number }) => {
+  const [owner, name] = repo.split("/");
+  const state = await gh(["api", "graphql", "-f", "query=query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { statusCheckRollup { state } } } }",
+    "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${number}`, "--jq", ".data.repository.pullRequest.statusCheckRollup.state"]);
+  return ["FAILURE", "ERROR"].includes(state.trim());
+};
+
 export const loadFiles = ({ repo, number }) =>
   ndjson(["api", "--paginate", `repos/${repo}/pulls/${number}/files`, "--jq", ".[] | {filename, previous_filename, status, additions, deletions, patch}"]);
 

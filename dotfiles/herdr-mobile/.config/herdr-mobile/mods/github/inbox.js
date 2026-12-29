@@ -3,10 +3,10 @@
 
 import { div, h_flex, v_flex, icon, input } from "herdr-ui";
 import { run, shared, openOverlay, closeOverlay, notify, props } from "herdr";
-import { items, loadInbox, loadMe, loadWork, markDone, markRead, unsubscribe, target, webUrl, errorText, failed } from "./api.js";
+import { items, loadInbox, loadMe, loadWork, markDone, markRead, unsubscribe, target, webUrl, prFailing, errorText, failed } from "./api.js";
 import { ago, avatar, chip, spinner, sheetRow } from "./ui.js";
-import { listSessions, goTo, spaceFor } from "./sessions.js";
-import { linkIndex, labelKey } from "./routing.js";
+import { listSessions, goTo, spaceFor, startInRepo } from "./sessions.js";
+import { linkIndex, labelKey, presets } from "./routing.js";
 
 export const open = (p, title) => run("screen.open", { mod: "github", props: p, title }).catch(failed);
 
@@ -24,6 +24,26 @@ export function noteRoute(n) {
     notification: n.id, target: { repo: n.repo, ...(num ? { number: Number(num[1]) } : {}) },
     title: n.title, url: webUrl(n), reason: n.reason, failing,
   };
+}
+
+/** The route sheet's props as routing.js's subject. */
+export const subjectOf = (p) => ({
+  notification: p.notification, repo: p.target.repo, number: p.target.number,
+  kind: p.kind, url: p.url, title: p.title, reason: p.reason, failing: p.failing,
+});
+
+/** Starts a new session for a notification with the message that fits it best, then marks it read. */
+async function startSession(n) {
+  notify({ title: "Starting a session…", body: n.title });
+  try {
+    const subject = subjectOf(noteRoute(n));
+    // Only your own PR's first preset depends on its checks.
+    if (subject.kind === "pr" && subject.reason === "author") subject.failing = await prFailing(subject);
+    await startInRepo(presets(subject)[0].text, subject);
+  } catch (e) {
+    return notify({ title: "Could not start a session", body: errorText(e), level: "error", timeout: 8000 });
+  }
+  await markRead(n);
 }
 
 /** Opens what a notification is about and marks it read. It stays in the inbox until it's done. */
@@ -115,6 +135,7 @@ function noteRow(t, n, link) {
     .on_click(() => openNote(n))
     .on_long_press(() => openOverlay({ mod: "github", kind: "sheet", props: { sheet: "item", item: n } }))
     .swipe("right", { label: "Done", color: t.done, action: () => markDone([n]) })
+    .swipe("left", { label: "New session", color: t.accent, action: (_e, cx) => cx.spawn(() => startSession(n)) })
     .child(div().size(8).rounded_full().bg(n.unread ? t.accent : t.background))
     .child(h_flex().size(34).flex_none().rounded_full().bg(look.color + "1f").items_center().justify_center()
       .child(icon(look.icon).size(18).text_color(n.unread ? look.color : t.dim)))

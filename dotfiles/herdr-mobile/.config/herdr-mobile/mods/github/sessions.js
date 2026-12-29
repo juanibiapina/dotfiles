@@ -3,7 +3,7 @@
 
 import { agents, spaces, machines, exec, run, notify } from "herdr";
 import { inRepo, label, labelKey, linkIndex, startArgv } from "./routing.js";
-import { onlineMachines } from "./home.js";
+import { ensureClone, onlineMachines } from "./home.js";
 
 const definition = () => machines().find((m) => m.definition)?.name ?? null;
 
@@ -93,4 +93,16 @@ export async function start(place, text, subject) {
     r = await run("space.new", { machine: place.machine, folder, argv });
   }
   if (r?.terminal) await run("terminal.show", { terminal: r.terminal });
+}
+
+// Starts pi on the definition machine, as n in the desktop inbox does on its
+// Mac: in the repo's space there, else in a new space in its clone, made when missing.
+export async function startInRepo(text, subject) {
+  const machine = definition();
+  if (!machine) throw new Error("No definition machine");
+  const space = spaceFor(subject.repo);
+  const place = space?.machine === machine
+    ? { kind: "space", space }
+    : { kind: "clone", machine, folder: await ensureClone(subject.repo, machine) };
+  await start(place, text, subject);
 }
