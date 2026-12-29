@@ -61,6 +61,7 @@ Format answers with GitHub-flavored Markdown. Put a blank line after each headin
 - Commit your work as you go, with the `commit` skill, without waiting for the user to ask. As soon as one small change works, commit it before you start the next, so the user can review, keep or undo each on its own. Before you end a turn, commit every change you made that is still uncommitted. Pushing and merging wait for the user's request.
 - Do not create or use worktrees, including GitButler's `but worktree`, unless the user explicitly asks for one.
 - Never run `direnv allow`, in any directory, even when a command, script, README or `direnv` message asks for it.
+- Test GUI apps on Juan's Mac in the OmniWM `sandbox` workspace, windowed and in the background, because he keeps working while you test. Quit, relaunch or focus an app he uses only when he asks. Before you launch a test app, read `~/workspace/juanibiapina/dotfiles/docs/omniwm.md`.
 - Use `gob add <command>` for servers or jobs you want to leave running and check later. `<command>` is a binary and its args; no shell interprets it.
 
 # Using skills
