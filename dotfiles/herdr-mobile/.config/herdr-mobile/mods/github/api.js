@@ -30,6 +30,33 @@ function setItems(list) {
 // undocumented, but GitHub honours it).
 export async function loadInbox() {
   setItems(await ndjson(["api", "--paginate", "notifications?all=true&is_done=false", "--jq", NOTE]));
+  await loadStates();
+}
+
+const threadKey = (n) => n.url?.match(/\/repos\/([^/]+\/[^/]+\/(?:pulls|issues)\/\d+)$/)?.[1] ?? null;
+/** A PR or issue notification's { state, isDraft?, stateReason? }, or null while unknown. */
+export const stateOf = (n) => shared("github.states")?.[threadKey(n)] ?? null;
+
+export async function loadStates() {
+  const keys = [...new Set((items() ?? []).map(threadKey).filter(Boolean))];
+  const states = {};
+  for (let i = 0; i < keys.length; i += 100) {
+    const chunk = keys.slice(i, i + 100);
+    const fields = chunk.map((key, j) => {
+      const [owner, name, , number] = key.split("/");
+      return `n${j}: repository(owner: "${owner}", name: "${name}") { issueOrPullRequest(number: ${number}) { ... on PullRequest { state isDraft } ... on Issue { state stateReason } } }`;
+    });
+    // gh fails when one repository can't be read, but still prints the others.
+    const r = await exec("gh", ["api", "graphql", "-f", `query={ ${fields.join(" ")} }`]);
+    let data = null;
+    try { data = JSON.parse(r.stdout).data; } catch (_) {}
+    if (!data) throw new Error((r.stderr || r.stdout).trim() || "Could not load the states");
+    chunk.forEach((key, j) => {
+      const state = data[`n${j}`]?.issueOrPullRequest;
+      if (state) states[key] = state;
+    });
+  }
+  setShared("github.states", states);
 }
 
 export async function loadMe() {

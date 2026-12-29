@@ -3,8 +3,8 @@
 
 import { div, h_flex, v_flex, icon, input } from "herdr-ui";
 import { run, shared, openOverlay, closeOverlay, notify, props } from "herdr";
-import { items, loadInbox, loadMe, loadWork, markDone, markRead, unsubscribe, target, webUrl, prFailing, errorText, failed } from "./api.js";
-import { ago, avatar, chip, spinner, sheetRow } from "./ui.js";
+import { items, loadInbox, loadMe, loadWork, markDone, markRead, unsubscribe, target, webUrl, prFailing, stateOf, loadStates, bumped, errorText, failed } from "./api.js";
+import { ago, avatar, chip, spinner, sheetRow, prState, issueState, stateChip } from "./ui.js";
 import { listSessions, goTo, spaceFor, startInRepo } from "./sessions.js";
 import { linkIndex, labelKey, presets } from "./routing.js";
 
@@ -75,7 +75,14 @@ const REASON = {
   manual: "subscribed",
 };
 
+function noteState(t, n) {
+  const s = stateOf(n);
+  return s && (n.type === "PullRequest" ? prState(t, s) : issueState(t, s));
+}
+
 function noteLook(t, n) {
+  const state = noteState(t, n);
+  if (state) return state;
   switch (n.type) {
     case "PullRequest": return { icon: "git-pull-request", color: t.done };
     case "Issue": return { icon: "radio-button-on", color: t.done };
@@ -131,6 +138,7 @@ function linkOf(links, n) {
 
 function noteRow(t, n, link) {
   const look = noteLook(t, n);
+  const state = noteState(t, n);
   return h_flex().id(n.id).min_h(68).pl(10).pr(16).py(10).gap(10).items_center()
     .on_click(() => openNote(n))
     .on_long_press(() => openOverlay({ mod: "github", kind: "sheet", props: { sheet: "item", item: n } }))
@@ -142,7 +150,9 @@ function noteRow(t, n, link) {
     .child(v_flex().flex_1().min_w(0).gap(3)
       .child(div().truncate().text_size(12).text_color(t.muted).child(`${n.repo}${number(n)}`))
       .child(div().line_clamp(2).text_size(15).text_color(n.unread ? t.foreground : t.muted).when(n.unread, (e) => e.font_semibold()).child(n.title))
-      .child(h_flex().gap(8).items_center().child(div().flex_none().text_size(12).text_color(n.reason === "review_requested" || n.reason === "mention" ? t.working : t.dim).child(REASON[n.reason] ?? n.reason.replace(/_/g, " ")))
+      .child(h_flex().gap(8).items_center()
+        .when(Boolean(state), (el) => el.child(stateChip(t, state)))
+        .child(div().flex_none().text_size(12).text_color(n.reason === "review_requested" || n.reason === "mention" ? t.working : t.dim).child(REASON[n.reason] ?? n.reason.replace(/_/g, " ")))
         .when(Boolean(link), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t[link.status] ?? t.muted).child(`→ ${link.name}`)))))
     .child(div().self_start().pt(2).text_size(12).text_color(t.dim).child(ago(n.updated_at)));
 }
@@ -202,6 +212,11 @@ export const inbox = {
     });
   },
   render(v, t, cx) {
+    // A page or sheet changed something on GitHub, maybe a state.
+    if (bumped() !== v.seen) {
+      v.seen = bumped();
+      cx.spawn(() => loadStates().catch(() => {}));
+    }
     const pill = (id, text, on, count) => h_flex().id(id).flex_1().h(36).gap(6).rounded(9).items_center().justify_center()
       .bg(on ? t.raised : t.surface)
       .on_click((_e, cx) => {
