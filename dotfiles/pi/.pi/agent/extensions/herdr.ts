@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, SessionEntry } from "@earendil-works/pi-coding-agent";
 
 // Labels pi's Herdr terminal with these labels:
 // - pi.session=<session file>, so Herdr's move mod can continue the
@@ -19,8 +19,11 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 // The fork records a "spinoff-origin" message naming the session it came from.
 // /subsession <prompt> does the same, but the fork's terminal is a child of
 // this one without a tab, so it shows as a sub-session and ends with this one.
+// /return [message] in either fork sends its last reply to the session it came
+// from, which starts a turn there, and quits the fork.
 export default function (pi: ExtensionAPI) {
 	registerSpinoff(pi);
+	registerReturn(pi);
 
 	const terminal = process.env.HC_TERMINAL_ID;
 	if (!terminal) return;
@@ -158,6 +161,67 @@ function registerForkCommand(
 			);
 		},
 	});
+}
+
+function registerReturn(pi: ExtensionAPI) {
+	pi.registerCommand("return", {
+		description: "Send this fork's last reply to the session it came from and quit (usage: /return [message])",
+		handler: async (args, ctx) => {
+			const fail = (reason: string) => ctx.ui.notify(`/return: ${reason}`, "error");
+			if (!ctx.isIdle()) return fail("this session is still working");
+
+			const branch = ctx.sessionManager.getBranch();
+			// A fork of a fork also holds its parent's origin, so the last one is its own.
+			const start = branch.findLastIndex((e) => e.type === "custom_message" && e.customType === "spinoff-origin");
+			const origin = branch[start];
+			if (origin?.type !== "custom_message") return fail("this session was not started by /spinoff or /subsession");
+			const parent = (origin.details as SpinoffOriginData | undefined)?.parent;
+			if (!parent) return fail("the session this one came from has no saved file");
+
+			const terminal = await sessionTerminal(pi, parent);
+			if (!terminal) return fail("the session this one came from is not running");
+
+			const message = returnMessage(args.trim(), lastReply(branch.slice(start + 1)), ctx.sessionManager.getSessionFile());
+			// hc holds the message while the parent has an unfinished draft, 60 seconds by default.
+			const sent = await pi.exec("hc", ["send", terminal, message], { timeout: 90_000 });
+			if (sent.code !== 0) return fail(sent.stderr.trim() || `hc exited ${sent.code}`);
+
+			// Fails where no Herdr window runs, such as on a remote machine.
+			await pi
+				.exec("herdr-app", ["do", "agent.focus", JSON.stringify({ terminal })], { timeout: 5_000 })
+				.catch(() => {});
+			ctx.shutdown();
+		},
+	});
+}
+
+function returnMessage(message: string, reply: string | undefined, file: string | undefined): string {
+	const parts = [`The session you spun off has concluded${file ? ` (${file})` : ""}.`];
+	if (message) parts.push(`Message from the user:\n\n${message}`);
+	if (reply) parts.push(`Its last reply:\n\n${reply}`);
+	return parts.join("\n\n");
+}
+
+function lastReply(entries: SessionEntry[]): string | undefined {
+	for (const entry of entries.toReversed()) {
+		if (entry.type !== "message" || entry.message.role !== "assistant") continue;
+		const text = entry.message.content
+			.flatMap((part) => (part.type === "text" ? [part.text] : []))
+			.join("\n\n")
+			.trim();
+		if (text) return text;
+	}
+}
+
+// The terminal running a session, by the label set at its start.
+async function sessionTerminal(pi: ExtensionAPI, file: string): Promise<string | undefined> {
+	const result = await pi.exec("hc", ["ls", "--label", `pi.session=${file}`, "--json"], { timeout: 10_000 });
+	if (result.code !== 0) return;
+	try {
+		return JSON.parse(result.stdout).terminals[0]?.address;
+	} catch {
+		return;
+	}
 }
 
 // The space of the nearest terminal up the parent chain that has one: a
