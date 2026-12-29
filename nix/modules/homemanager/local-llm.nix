@@ -8,8 +8,8 @@ let
   contextWindow = 65536;
   log = "${config.home.homeDirectory}/Library/Logs/llama-server.log";
 
-  # The adapter was trained with thinking off, temperature 0.8 and top-p 1.0:
-  # https://huggingface.co/harness-hub/Qwen3.8-27B-pi-adapted
+  # The adapter was trained with thinking on, temperature 0.8 and top-p 1.0:
+  # https://huggingface.co/harness-hub/Qwen3.8-27B-think-pi-adapted
   presets = pkgs.writeText "llama-presets.ini" ''
     version = 1
 
@@ -17,7 +17,7 @@ let
     dedup-cache-models = true
 
     [${model}]
-    hf-repo = Belluxx/Qwen3.8-27B-pi-adapted-GGUF-UD:UD-Q6_K
+    hf-repo = Belluxx/Qwen3.8-27B-think-pi-adapted-GGUF-UD:UD-Q6_K
     ctx-size = ${toString contextWindow}
     parallel = 1
     cache-ram = 2048
@@ -74,8 +74,8 @@ in
           inherit contextWindow;
           maxTokens = 16384;
           reasoning = true;
-          # The chat template accepts these three efforts. With thinking off, pi's
-          # prompt makes the model leak a stray </think> into its replies.
+          # The chat template accepts these three efforts. Off is hidden because
+          # the adapter was trained with thinking on.
           thinkingLevelMap = {
             off = null;
             minimal = null;
