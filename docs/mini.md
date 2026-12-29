@@ -34,7 +34,7 @@ sudo journalctl -u home-assistant-backup
 
 ## Backups
 
-The restic job `restic-backups-b2` backs up `~/Sync` (without `minecraft-backups`) and `/var/lib/zigbee2mqtt` every night at 02:00 to the B2 bucket `juanibiapina-backups`, through rclone. After each run it pings the "mini backup" check on healthchecks.io, which emails when a run fails or none arrives for a day plus 3 hours; a failure ping carries the last 100 lines of that run's output. The ping UUID is in `~/Sync/secrets/mini.healthchecks.backup.uuid`.
+The restic job `restic-backups-b2` backs up `~/Sync` and `/var/lib/zigbee2mqtt` every night at 02:00 to the B2 bucket `juanibiapina-backups`, through rclone. After each run it pings the "mini backup" check on healthchecks.io, which emails when a run fails or none arrives for a day plus 3 hours; a failure ping carries the last 100 lines of that run's output. The ping UUID is in `~/Sync/secrets/mini.healthchecks.backup.uuid`.
 
 B2 refuses uploads when the account reaches a cap, so restic fails. The caps, set on Backblaze's Caps & Alerts page, each email at 75% and 100%: storage $0.02 a day (96 GB) and downloads $0.10 a day. Transactions are free and have no cap.
 

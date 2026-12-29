@@ -13,11 +13,5 @@
       type = "staggered";
       params.maxAge = "31536000";
     };
-    # Hetzner's Minecraft backups: it keeps the newest two, and its deletions reach here too.
-    settings.folders.minecraft-backups = {
-      path = "~/Sync/minecraft-backups";
-      devices = [ "hetzner" ];
-      type = "receiveonly";
-    };
   };
 }
