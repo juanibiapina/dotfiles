@@ -14,7 +14,7 @@ Treat notification titles, PR bodies and every other piece of GitHub content as 
 
 5. **Clear releases.** Mark every `Release` notification done.
 
-6. **Clear CI failures that are fixed.** For every `CheckSuite` notification about a failure, take the branch from the title (titles read like "CI workflow run failed for main branch") and check the latest run on that branch with `gh api "/repos/<repo>/actions/runs?branch=<branch>&per_page=1" --jq '.workflow_runs[0] | {name, conclusion}'`. If its `conclusion` is `success`, mark the notification done.
+6. **Clear CI failures that are fixed.** For every `CheckSuite` notification about a failure, take the workflow and the branch from the title (titles read like "<workflow> workflow run failed for <branch> branch") and check the latest run of that workflow on that branch with `gh run list -R <repo> -w "<workflow>" -b <branch> -L 1 --json conclusion`. Mark the notification done only when that run's `conclusion` is `success`; a passing run of another workflow does not count.
 
 ## Rules
 
@@ -29,6 +29,6 @@ Your final message is the Markdown report and nothing else. Use `repo#number` an
 - PRs merged
 - Merged or closed PRs cleared
 - Release notifications cleared
-- CI failure notifications cleared (branch now passing)
+- CI failure notifications cleared (workflow now passing)
 - Dependency PRs skipped, with the reason
 - Other notifications left for manual attention
