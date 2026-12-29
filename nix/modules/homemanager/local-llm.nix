@@ -21,7 +21,6 @@ let
     ctx-size = ${toString contextWindow}
     parallel = 1
     cache-ram = 2048
-    reasoning = off
     temp = 0.8
     top-p = 1.0
     min-p = 0
@@ -62,6 +61,11 @@ in
         supportsDeveloperRole = false;
         supportsReasoningEffort = false;
         maxTokensField = "max_tokens";
+        thinkingFormat = "chat-template";
+        chatTemplateKwargs = {
+          enable_thinking."$var" = "thinking.enabled";
+          reasoning_effort."$var" = "thinking.effort";
+        };
       };
       models = [
         {
@@ -69,6 +73,17 @@ in
           name = "Qwen3.8 27B pi (local)";
           inherit contextWindow;
           maxTokens = 16384;
+          reasoning = true;
+          # The chat template accepts these three efforts. With thinking off, pi's
+          # prompt makes the model leak a stray </think> into its replies.
+          thinkingLevelMap = {
+            off = null;
+            minimal = null;
+            low = "low";
+            medium = "medium";
+            high = null;
+            xhigh = "xhigh";
+          };
         }
       ];
     };
