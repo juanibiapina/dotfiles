@@ -27,4 +27,5 @@ Juan's dotfiles for the macOS and NixOS hosts in `nix/hosts/`. Nix flakes with H
 - Load the `writing-skills` skill before editing agent skills, prompt templates, or pi's `SYSTEM.md`.
 - Before Herdr work, read `~/.config/herdr-app/AGENTS.md` on a Mac and [docs/herdr.md](docs/herdr.md).
 - Keyboard layouts and key usage data (ZSA Moonlander QMK keymap, flashing, drawing, Karabiner remaps, which keys get pressed): [docs/moonlander.md](docs/moonlander.md).
+- `lgm4` is Maria's own Mac. Read [docs/lgm4.md](docs/lgm4.md) before connecting to it: agents may not open her files there.
 - Runbooks for hosts and services are in [docs/](docs/).
