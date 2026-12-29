@@ -46,6 +46,14 @@ To join after a new install, create a one-time key with that tag in the admin co
 pbpaste | ssh support@Marias-MacBook-Pro.local 'sudo /usr/local/bin/tailscale up --auth-key=file:/dev/stdin --hostname=lgm4 --accept-dns=false'
 ```
 
+## Syncthing
+
+Her `~/Shared` is the same folder as `~/Sync/Shared` on Juan's machines, and the only one her Mac syncs. It connects only to mini, over Tailscale, which keeps macOS from asking her about devices on the local network.
+
+It runs in her session, so it starts when she logs in. Its settings, keys and log are in `/usr/local/var/syncthing`, outside her home folder; read them with `sudo`.
+
+After a reinstall, put the device ID that `dev lgm4 apply` prints in `nix/hosts/mini/modules/syncthing-server.nix` and apply that on mini.
+
 ## Remove the account
 
 In Maria's session:
@@ -54,6 +62,8 @@ In Maria's session:
 sudo rm /etc/sudoers.d/support /etc/ssh/sshd_config.d/050-support.conf
 sudo sysadminctl -deleteUser support
 sudo tailscaled uninstall-system-daemon
+sudo launchctl bootout gui/$(id -u)/net.syncthing.syncthing
+sudo rm -r /Library/LaunchAgents/net.syncthing.syncthing.plist /usr/local/bin/syncthing /usr/local/var/syncthing
 ```
 
 Then turn off Remote Login in System Settings > General > Sharing, and remove `lgm4` in the Tailscale admin console.
