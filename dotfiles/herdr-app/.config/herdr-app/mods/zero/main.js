@@ -5,9 +5,10 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
-import { theme, props, closeOverlay, openOverlay, shared, setShared } from "herdr";
+import { theme, props, closeOverlay, openOverlay, run, shared, setShared } from "herdr";
 import { createZero } from "./zero.js";
 import { HelpSearch } from "./help.js";
+import { currentSession, deliver } from "./session-picker.js";
 import { parseSchedule, fromLists, todayRows, projectRows, projectTasks, projectIdOf, isFuture, applyChange } from "./model.js";
 
 const VIEWS = [["today", "Today"], ["projects", "Projects"]];
@@ -31,6 +32,7 @@ const KEYS = [
   { keys: ["d"], label: "done", group: "Projects", act: "done", views: PROJECTS, footer: true },
   { keys: ["#"], label: "delete", group: "Projects", act: "delete", views: PROJECTS },
   { keys: ["D"], label: "show done Projects", group: "Projects", act: "showDone", views: PROJECTS },
+  { keys: ["p"], label: "send to this session", group: "Go", act: "routeHere", footer: true },
   { keys: ["n"], label: "send to a new session in dotfiles", group: "Go", act: "routeNew", footer: true },
   { keys: ["ctrl-r"], label: "reload", group: "Other", act: "reload" },
   { keys: ["?"], label: "all keys", group: "Other", act: "help", footer: true },
@@ -81,6 +83,7 @@ export default class Zero extends View {
     this.picker = null; // { id, at } while the Project picker is open
     this.confirm = null; // { project, count } while a delete waits for y or n
     this.undo = null; // the last one-off Task completed here
+    this.sending = false; // keys wait while a session gets an item
     this.zero = createZero();
     this.handle = cx.focus_handle();
     this.helpSearch = new HelpSearch(this.handle);
@@ -344,7 +347,7 @@ export default class Zero extends View {
     this.write(cx, { type: "removeProject", id: project.id }, `Deleted ${project.title}`, () => this.zero.deleteProject(project.id));
   }
 
-  // ---- New session ----
+  // ---- Sending to a session ----
 
   // The one line a session gets; it reads the rest with its Zero MCP.
   routeText({ task, project }) {
@@ -353,9 +356,31 @@ export default class Zero extends View {
     return `Zero Task "${task.text}" (id ${task.id})${parent ? ` in Project "${parent.title}"` : ""}`;
   }
 
+  // Closing the dialog cancels a write in flight, so p and n wait for those.
+
+  // p: the session you are in. Once it has the item, the dialog closes and the
+  // session shows.
+  routeHere(cx, row) {
+    if (this.busy.size) return this.flash(cx, "Still saving to Zero…");
+    const session = currentSession();
+    if (!session) return this.flash(cx, "No session in this tab: n starts one", "error");
+    if (session.agent.status === "blocked") return this.flash(cx, `${session.name} needs you first: answer it, then send`, "error");
+    this.sending = true;
+    this.flash(cx, `Sending to ${session.name}…`);
+    cx.spawn(async (cx) => {
+      try {
+        await deliver(session, this.routeText(row));
+        run("pane.focus", { pane: session.agent.pane });
+        closeOverlay(props().overlay);
+      } catch (e) {
+        this.sending = false;
+        this.flash(cx, errorText(e), "error");
+      }
+    });
+  }
+
   // n: a new session in the dotfiles space on this Mac; the home mod makes the
-  // space first when it isn't open. Closing the dialog cancels a write in
-  // flight, so it waits for those.
+  // space first when it isn't open.
   routeNew(cx, row) {
     if (this.busy.size) return this.flash(cx, "Still saving to Zero…");
     openOverlay({ mod: "home", props: { task: this.routeText(row) }, kind: "popup", width: 1, height: 1, frame: "none" });
@@ -439,6 +464,7 @@ export default class Zero extends View {
 
   key(e, cx) {
     const k = keyName(e);
+    if (this.sending) return cx.stop_propagation();
     if (this.prompt) return;
     if (this.help) {
       const act = this.helpSearch.key(k);
@@ -495,6 +521,7 @@ export default class Zero extends View {
       case "showDone":
         this.showDone = !this.showDone;
         return this.flash(cx, this.showDone ? "Showing done Projects" : "Hiding done Projects");
+      case "routeHere": return (task || project) && this.routeHere(cx, { task, project });
       case "routeNew": return (task || project) && this.routeNew(cx, { task, project });
       case "reload": return this.refresh(cx);
       case "help": this.helpSearch.reset(); this.help = true; return cx.notify();
