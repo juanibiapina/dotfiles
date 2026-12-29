@@ -199,13 +199,13 @@
   # Configure auto upgrade of the system
   system.autoUpgrade = {
     enable = true;
-    dates = "Mon *-*-* 03:00:00";
+    dates = "Mon *-*-01..07 03:00:00"; # first Monday of the month
     allowReboot = true;
     flake = "github:juanibiapina/dotfiles";
     flags = [ "--refresh" ];
   };
 
-  # Only upgrade system if the actual flake upgrade has successfully run on Github Actions on the same day
+  # Upgrade only after pre-upgrade has updated the flake
   systemd.services.nixos-upgrade = {
     after = [ "pre-upgrade.service" ];
     before = [ "post-upgrade.service" ];
@@ -216,25 +216,26 @@
   };
 
   systemd.services.pre-upgrade = {
-    description = "Check if today is the first Monday of the month and if Github upgrade build is successful";
-    path = with pkgs; [ gh jq git ];
+    description = "Update the flake on GitHub Actions before the system upgrade";
+    # A run missed while mini was off starts at boot
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    path = [ pkgs.gh ];
     script = ''
-      # Check if today is the first Monday of the month
-      today=$(date -u +"%Y-%m-%d")
-      first_monday=$(date -u -d "$(date -u +%Y-%m-01) +$(( (8 - $(date -u -d "$(date -u +%Y-%m-01)" +%u)) % 7 )) days" +%Y-%m-%d)
-
-      if [ "$today" != "$first_monday" ]; then
-        echo "Not the first Monday of the month. Skipping upgrade."
-        exit 0
-      fi
-
-      # Check if today's flake upgrade GitHub Actions run succeeded
       export GH_TOKEN=$(cat /home/juan/Sync/secrets/mini-github.token)
-      conclusion="$(gh run list --repo juanibiapina/dotfiles --limit 1 -w "Update flake" --created "$today" --status success --json conclusion | jq -r -e '.[] | .conclusion')"
+      export GH_REPO=juanibiapina/dotfiles
 
-      if [ "$conclusion" != "success" ]; then
-        echo "Upgrade build not successful. Skipping."
-        echo "Actual conclusion: $conclusion"
+      url=$(gh workflow run "Update flake" --ref main)
+      echo "Waiting for $url"
+      run=''${url##*/}
+
+      # A failed request only delays the next check
+      until conclusion=$(gh run view "$run" --json conclusion --jq .conclusion) && [ -n "$conclusion" ]; do
+        sleep 30
+      done
+
+      if [ "$conclusion" != success ]; then
+        echo "Flake update ended with: $conclusion. Skipping the upgrade."
         echo "This is not reported because there's already an e-mail notification when the Github action fails"
         exit 1
       fi
@@ -243,10 +244,11 @@
       mkdir -p /run/nixos-upgrade
       touch /run/nixos-upgrade/should-upgrade
 
-      echo "Latest upgrade build is successful, upgrading system"
+      echo "Flake update succeeded, upgrading system"
     '';
     serviceConfig = {
       Type = "oneshot";
+      TimeoutStartSec = "3h";
     };
   };
 

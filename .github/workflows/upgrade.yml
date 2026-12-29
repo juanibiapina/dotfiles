@@ -1,9 +1,7 @@
 name: "Update flake"
 
 on:
-  workflow_dispatch:
-  schedule:
-    - cron: '0 0 * * 1' # Every Monday at 00:00 UTC, needs to happen before 3 am CET and CEST
+  workflow_dispatch: # mini starts it before its monthly upgrade (pre-upgrade.service)
 
 # This allows a subsequently queued workflow run to interrupt previous runs
 concurrency:
@@ -11,26 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check-date:
-    runs-on: self-hosted
-    outputs:
-      proceed: ${{ steps.check.outputs.proceed }}
-    steps:
-      - name: Determine if today is first Monday
-        id: check
-        run: |
-          today=$(date -u +"%Y-%m-%d")
-          first_monday=$(date -u -d "$(date -u +%Y-%m-01) +$(( (8 - $(date -u -d "$(date -u +%Y-%m-01)" +%u)) % 7 )) days" +%Y-%m-%d)
-
-          if [ "$today" = "$first_monday" ]; then
-            echo "proceed=true" >> $GITHUB_OUTPUT
-          else
-            echo "proceed=false" >> $GITHUB_OUTPUT
-          fi
-
   update:
-    needs: check-date
-    if: needs.check-date.outputs.proceed == 'true'
     runs-on: self-hosted
     steps:
       # The deploy key can push past the ruleset on main; GITHUB_TOKEN cannot.
