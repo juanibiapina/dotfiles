@@ -88,12 +88,9 @@ local settings: Settings = {
     dwindle = {
         splitWidthMultiplier = 0,
     },
-    -- Windows grouped in one tile get a rail of app icons on its left.
-    -- init.luau groups the windows of some workspaces.
+    -- The app switcher in the menu bar shows which windows share a tile.
     appearance = {
-        tabRailAppIcons = true,
-        tabRailMode = "reserved",
-        tabRailPosition = "left",
+        tabRailMode = "hidden",
     },
     gaps = {
         size = 0,
@@ -102,9 +99,11 @@ local settings: Settings = {
     borders = {
         enabled = false,
     },
-    -- the macOS menu bar stays the only bar
+    -- shell/shell.luau has its look and widgets
     workspaceBar = {
-        enabled = false,
+        enabled = true,
+        hoverPreviewsEnabled = false,
+        hideInNativeFullscreen = true,
     },
     hotkeys = hotkeys,
     workspaces = workspaces,
