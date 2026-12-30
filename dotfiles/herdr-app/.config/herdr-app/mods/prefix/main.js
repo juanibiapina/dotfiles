@@ -10,7 +10,7 @@ const CATEGORIES = [
     ...Array.from({ length: 9 }, (_, i) => [String(i + 1), `tab.select:${i + 1}`, "Select tab"]),
     ["j", "workbench.next", "Next in sidebar"],
     ["k", "workbench.prev", "Previous in sidebar"],
-    ["v", "workbench.toggle-children", "Expand sub-sessions"],
+    ["V", "workbench.toggle-children", "Expand sub-sessions"],
     ["c", "tab.new", "New shell in this space"],
     ["i", "mod.open:new-pi", "New pi in this space"],
     ["I", "mod.open:home", "Dotfiles pi"],
@@ -20,6 +20,7 @@ const CATEGORIES = [
     ["X", "workbench.close-space", "Close space"],
   ]],
   ["Panes", [
+    ["v", "pane.split:right", "Shell on the right"],
     ["h", "pane.go:left", "Pane left"],
     ["left", "pane.go:left", "Pane left"],
     ["down", "pane.go:down", "Pane down"],
