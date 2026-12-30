@@ -77,7 +77,7 @@ Not in this repo or the flake. `but skill install --path ~/.agents/skills/gitbut
 
 ### Blood skill
 
-Ships inside the Homebrew formula, so it matches the installed compiler. `nix/modules/homemanager/blood.nix` links it on the Macs.
+Ships with each Blood toolchain. `nix/modules/homemanager/blood.nix` installs one version on the Macs as the default and links its skill.
 
 ## Removing Skills
 
