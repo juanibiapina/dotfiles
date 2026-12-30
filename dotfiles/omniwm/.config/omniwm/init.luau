@@ -146,6 +146,51 @@ end, {
     reads = { "dwindle", "windows", "workspaces", "details" },
 })
 
+-- These workspaces show one app at a time: all their tiled windows share one
+-- tile, and focus up and down switch between them. A Dwindle tree replacement
+-- needs the workspace shown and its focused window active, so it waits for
+-- focus. It refuses while a window is minimized, hidden or fullscreen.
+local groupedWorkspaces: { [string]: boolean } = { ["23"] = true }
+wm.on("window.active", function(event: ConfigWindowEvent)
+    local tree = event.dwindle
+    if not tree or #tree.nodes < 2 then
+        return
+    end
+    local workspace = first(event.workspaces, function(row: ConfigWorkspaceRow)
+        return row.id == tree.workspaceId
+    end)
+    if not workspace or not workspace.current or not groupedWorkspaces[workspace.name] then
+        return
+    end
+    local ready: { [string]: boolean } = {}
+    for _, window in event.windows or {} do
+        ready[window.id] = not (window.minimized or window.appHidden or window.fullscreen)
+    end
+    local members: { string } = {}
+    local active: number? = nil
+    for _, node in tree.nodes do
+        if node.kind == "leaf" then
+            for _, id in node.members do
+                if not ready[id] then
+                    return
+                end
+                table.insert(members, id)
+                if id == event.id then
+                    active = #members
+                end
+            end
+        end
+    end
+    if active then
+        wm.dispatch("dwindle", "replace", {
+            workspaceId = tree.workspaceId,
+            revision = tree.revision,
+            preselect = nil,
+            nodes = { { kind = "leaf", members = members, active = active } },
+        })
+    end
+end, { reads = { "dwindle", "windows", "workspaces", "details" } })
+
 -- The first tiled window of these apps goes to their workspace. Later ones stay
 -- where they open, so a dragged tab stays where it is dropped; an app rule would
 -- move those too. window.open also fires for every window OmniWM adopts at

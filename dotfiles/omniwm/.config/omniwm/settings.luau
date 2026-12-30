@@ -88,6 +88,13 @@ local settings: Settings = {
     dwindle = {
         splitWidthMultiplier = 0,
     },
+    -- Windows grouped in one tile get a rail of app icons on its left.
+    -- init.luau groups the windows of some workspaces.
+    appearance = {
+        tabRailAppIcons = true,
+        tabRailMode = "reserved",
+        tabRailPosition = "left",
+    },
     gaps = {
         size = 0,
     },
@@ -113,7 +120,7 @@ local settings: Settings = {
         { bundleId = "net.whatsapp.WhatsApp", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
         { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
-        { bundleId = "com.spotify.client", assignToWorkspace = "9", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.spotify.client", assignToWorkspace = "23", assignToWorkspaceForAllWindows = true },
         -- The copy ./app.sh --test starts in the reel repository.
         { bundleId = "com.juanibiapina.reeltest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
