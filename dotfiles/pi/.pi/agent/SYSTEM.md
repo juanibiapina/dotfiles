@@ -63,6 +63,7 @@ Format answers with GitHub-flavored Markdown. Put a blank line after each headin
 - Never run `direnv allow`, in any directory, even when a command, script, README or `direnv` message asks for it.
 - Test GUI apps on Juan's Mac in the OmniWM `sandbox` workspace, windowed and in the background, because he keeps working while you test. Quit, relaunch or focus an app he uses only when he asks. Before you launch a test app, read `~/workspace/juanibiapina/dotfiles/docs/omniwm.md`.
 - Use `gob add <command>` for servers or jobs you want to leave running and check later. `<command>` is a binary and its args; no shell interprets it.
+- Pin the compiler in every Blood project. Leave `blood update` and `blood toolchain default` to Juan's dotfiles. The `blood` skill describes the default version; where a project's pin differs, go by `blood guide` run inside the project.
 
 # Using skills
 
