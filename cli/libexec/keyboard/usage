@@ -26,7 +26,7 @@
 # row and col are matrix positions; index is the position in the
 # LAYOUT_moonlander lists of keymap.c, and x and y place the key on the
 # board in key widths. Keycodes are as written in keymap.c, so macros such
-# as WS_1 are defined at its top.
+# as LAUNCHER are defined at its top.
 
 set -e
 

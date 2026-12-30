@@ -5,26 +5,8 @@
 #define ZSA_SAFE_RANGE SAFE_RANGE
 #endif
 #define HEADPHONES LCAG(KC_H)
-#define WS_0 LCTL(KC_GRAVE)
-#define WS_1 LCTL(KC_1)
-#define WS_2 LCTL(KC_2)
-#define WS_3 LCTL(KC_3)
-#define WS_4 LCTL(KC_4)
-#define WS_5 LCTL(KC_5)
-#define WS_6 LCTL(KC_6)
-#define WS_7 LCTL(KC_7)
-#define WS_8 LCTL(KC_8)
-#define WS_9 LCTL(KC_9)
-#define WS_10 LCTL(KC_0)
-#define MON_LEFT LCAG(KC_S)
-#define MON_MAIN LCAG(KC_D)
-#define MON_LAPTOP LCAG(KC_F)
 #define LAUNCHER LGUI(KC_SPACE)
 #define FILES LCAG(KC_E)
-#define FOCUS_LEFT LSG(KC_H)
-#define FOCUS_DOWN LSG(KC_J)
-#define FOCUS_UP LSG(KC_K)
-#define FOCUS_RIGHT LSG(KC_L)
 
 enum custom_keycodes {
   RGB_SLD = ZSA_SAFE_RANGE,
@@ -64,9 +46,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     RGB_VAD,        RGB_VAI,        TOGGLE_LAYER_COLOR,                RGB_SLD,        RGB_HUD,        RGB_HUI
   ),
   [2] = LAYOUT_moonlander(
-    WS_0,           KC_NO,          KC_NO,          KC_NO,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          QK_BOOT,        
-    AU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_UP, KC_NO,         KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          MON_LEFT,       MON_MAIN,       MON_LAPTOP,     KC_NO,          KC_NO,          
-    MU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_DOWN, KC_MEDIA_PLAY_PAUSE, FILES,  KC_NO,                                                                          KC_NO,          FOCUS_LEFT,     FOCUS_DOWN,     FOCUS_UP,       FOCUS_RIGHT,    KC_NO,          KC_NO,          
+    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          QK_BOOT,        
+    AU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_UP, KC_NO,         KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
+    MU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_DOWN, KC_MEDIA_PLAY_PAUSE, FILES,  KC_NO,                                                                          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_LEFT_SHIFT,  KC_NO,          KC_NO,          KC_AUDIO_MUTE,  KC_NO,          HEADPHONES,                                     KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_NO,          KC_NO,          KC_NO,          KC_MEDIA_PREV_TRACK, KC_MEDIA_NEXT_TRACK, KC_NO,                                                                                                    KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
     KC_NO,          KC_NO,          KC_NO,                          KC_NO,          KC_NO,          KC_NO
@@ -144,17 +126,8 @@ static HSV key_colour(uint8_t layer, keypos_t pos) {
       return (HSV){HUE_MUTE, 255, 255};
     case QK_BOOT:
       return (HSV){HUE_BOOT, 255, 255};
-    case WS_0:
-    case WS_1 ... WS_10:
-    case MON_LEFT:
-    case MON_MAIN:
-    case MON_LAPTOP:
     case LAUNCHER:
     case FILES:
-    case FOCUS_LEFT:
-    case FOCUS_DOWN:
-    case FOCUS_UP:
-    case FOCUS_RIGHT:
       return (HSV){HUE_WINDOW, 255, 255};
   }
   if (IS_QK_MOMENTARY(keycode) || IS_QK_LAYER_TAP(keycode)) return (HSV){HUE_LAYER, 255, 255};

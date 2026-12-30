@@ -73,26 +73,5 @@ parse_config:
     AU_TOGG: Sound on/off
     MU_TOGG: Music mode
     MU_NEXT: Music scale
-    WS_0: WS 0
-    WS_1: WS 1
-    WS_2: WS 2
-    WS_3: WS 3
-    WS_4: WS 4
-    WS_5: WS 5
-    WS_6: WS 6
-    WS_7: WS 7
-    WS_8: WS 8
-    WS_9: WS 9
-    WS_10: WS 10
-    WS_11: WS 11
-    WS_12: WS 12
-    WS_13: WS 13
-    MON_LEFT: Left
-    MON_MAIN: Main
-    MON_LAPTOP: Laptop
     LAUNCHER: Launcher
     FILES: Files
-    FOCUS_LEFT: Focus ←
-    FOCUS_DOWN: Focus ↓
-    FOCUS_UP: Focus ↑
-    FOCUS_RIGHT: Focus →
