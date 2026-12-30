@@ -7,10 +7,6 @@ return {
             leading = {},
             center = { "app-switcher" },
             trailing = {},
-            widgets = {
-                -- The workspaces init.luau groups into one tile.
-                ["app-switcher"] = { workspaces = { "23" } },
-            },
             workspaceBar = {
                 position = "overlappingMenuBar",
                 fullWidth = false,
