@@ -52,14 +52,7 @@ local hotkeys = listOf(({} :: Settings).hotkeys)
 local function bind(id: string, binding: string)
     table.insert(hotkeys, { id = id, binding = binding })
 end
--- switchWorkspace.N and moveToWorkspace.N are zero-based: .0 is workspace 1.
-local mainKeys: { [string]: number } = {
-    ["1"] = 1, ["2"] = 2, ["3"] = 3, ["4"] = 4, ["5"] = 5,
-    ["6"] = 6, ["7"] = 7, ["8"] = 8, ["9"] = 9, ["0"] = 10,
-}
-for key, number in mainKeys do
-    bind(`moveToWorkspace.{number - 1}`, `Command+Shift+{key}`)
-end
+-- switchWorkspace.N and moveToWorkspace.N are zero-based: .10 is workspace 11.
 for n = 1, 3 do
     bind(`switchWorkspace.{10 + n - 1}`, `Control+Option+Command+{n}`)
     bind(`moveToWorkspace.{10 + n - 1}`, `Control+Option+Shift+Command+{n}`)

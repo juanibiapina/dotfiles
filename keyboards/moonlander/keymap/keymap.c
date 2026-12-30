@@ -16,9 +16,6 @@
 #define WS_8 LCTL(KC_8)
 #define WS_9 LCTL(KC_9)
 #define WS_10 LCTL(KC_0)
-#define WS_21 LCA(KC_1)
-#define WS_22 LCA(KC_2)
-#define WS_23 LCA(KC_3)
 #define MON_LEFT LCAG(KC_S)
 #define MON_MAIN LCAG(KC_D)
 #define MON_LAPTOP LCAG(KC_F)
@@ -67,7 +64,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     RGB_VAD,        RGB_VAI,        TOGGLE_LAYER_COLOR,                RGB_SLD,        RGB_HUD,        RGB_HUI
   ),
   [2] = LAYOUT_moonlander(
-    WS_0,           WS_21,          WS_22,          WS_23,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          QK_BOOT,        
+    WS_0,           KC_NO,          KC_NO,          KC_NO,          WS_4,           WS_5,           KC_NO,                                          KC_NO,          WS_6,           WS_7,           WS_8,           WS_9,           WS_10,          QK_BOOT,        
     AU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_UP, KC_NO,         KC_NO,          KC_NO,                                          KC_NO,          KC_NO,          MON_LEFT,       MON_MAIN,       MON_LAPTOP,     KC_NO,          KC_NO,          
     MU_TOGG,        KC_NO,          KC_NO,          KC_AUDIO_VOL_DOWN, KC_MEDIA_PLAY_PAUSE, FILES,  KC_NO,                                                                          KC_NO,          FOCUS_LEFT,     FOCUS_DOWN,     FOCUS_UP,       FOCUS_RIGHT,    KC_NO,          KC_NO,          
     KC_LEFT_SHIFT,  KC_NO,          KC_NO,          KC_AUDIO_MUTE,  KC_NO,          HEADPHONES,                                     KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          KC_NO,          
@@ -149,9 +146,6 @@ static HSV key_colour(uint8_t layer, keypos_t pos) {
       return (HSV){HUE_BOOT, 255, 255};
     case WS_0:
     case WS_1 ... WS_10:
-    case WS_21:
-    case WS_22:
-    case WS_23:
     case MON_LEFT:
     case MON_MAIN:
     case MON_LAPTOP:

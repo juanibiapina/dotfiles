@@ -84,9 +84,6 @@ parse_config:
     WS_8: WS 8
     WS_9: WS 9
     WS_10: WS 10
-    WS_21: WS 21
-    WS_22: WS 22
-    WS_23: WS 23
     WS_11: WS 11
     WS_12: WS 12
     WS_13: WS 13
