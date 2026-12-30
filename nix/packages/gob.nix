@@ -2,11 +2,11 @@
 
 pkgs.stdenv.mkDerivation rec {
   pname = "gob";
-  version = "4.0.0";
+  version = "4.0.1";
 
   src = pkgs.fetchurl {
     url = "https://github.com/juanibiapina/gob/releases/download/v${version}/gob_${version}_linux_amd64.tar.gz";
-    hash = "sha256-mLJ9GK0oyPt5IsDGvSzLHvh7ji3Wh3wD03ADaVkZD60=";
+    hash = "sha256-nUaTvc48p1Gwlh7JRDXJ/mKReUKrthbRcow1U1i5GKk=";
   };
 
   sourceRoot = ".";
