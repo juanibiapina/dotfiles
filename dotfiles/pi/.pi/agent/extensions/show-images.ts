@@ -75,12 +75,12 @@ export default function (pi: ExtensionAPI) {
 		label: "Show images",
 		description: [
 			"Show images to the user: inline in this terminal, and in Herdr's image viewer on desktop and phone, where they can zoom.",
-			"Use it for anything the user should see rather than read: screenshots, renders, charts, diagrams, generated images.",
+			"Use it only when the user asks to see something. They can often already see the result on their own screen, so for images you make or capture along the way, report what they show in text.",
 			"Give the files where they are; nothing is copied, so keep them out of folders you clean up afterwards.",
 			"Images you only need to show don't need a read first.",
 			"Accepts PNG, JPEG, GIF and WebP files up to 5 MiB each.",
 		].join(" "),
-		promptSnippet: "Show screenshots, renders, charts or other images to the user",
+		promptSnippet: "Show images when the user asks to see something",
 		parameters: Type.Object({
 			images: Type.Array(
 				Type.Object({
