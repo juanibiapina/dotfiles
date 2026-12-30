@@ -113,6 +113,15 @@ systemctl status butler butler-tailnet
 sudo journalctl -u butler -f
 ```
 
+## House viewer
+
+`nix/hosts/mini/modules/house.nix` serves the 3D viewer of the house on the tailnet, at http://mini:4748. The files in `/var/lib/house/current` come from `pnpm ship` in the juanibiapina/lovely-girl-house repo, which keeps the release before in `previous`. Furniture layouts saved from the page are in `~/Sync/lovely-girl-house/layouts.json`.
+
+```bash
+systemctl status house house-tailnet
+sudo journalctl -u house -f
+```
+
 ## Software factory
 
 The `factory-pickup` user timer (`nix/hosts/mini/modules/factory.nix`) runs `dev factory pickup`, which starts a coordinator for each new `factory` issue and removes the terminals of finished runs. Coordinators and workers are herdr-core terminals, shown in Herdr with one space per clone (id `factory-<clone>`, named after the clone until renamed) and one tab per issue. The `factory` skill describes the rest.
