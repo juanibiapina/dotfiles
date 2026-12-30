@@ -8,8 +8,8 @@ return {
             center = { "app-switcher" },
             trailing = {},
             widgets = {
-                -- init.luau keeps the chats on 7 side by side.
-                ["app-switcher"] = { exclude = { "7" } },
+                -- init.luau keeps the chats on 3 side by side.
+                ["app-switcher"] = { exclude = { "3" } },
             },
             workspaceBar = {
                 position = "overlappingMenuBar",

@@ -14,10 +14,18 @@ local function first<T>(rows: { read T }?, matches: (T) -> boolean): T?
     return nil
 end
 
--- settings.luau binds Command+Shift+N to these; OmniWM's hotkeys list allows
--- one chord per action.
+-- Control+number goes to the monitor's own first, second, ... workspace, so the
+-- keys are the same on every monitor. The monitor is the one last used, by the
+-- mouse or the keyboard. Shift takes the focused window along.
 for n = 1, 10 do
-    wm.keymap.set(`Control+Shift+{n % 10}`, wm.cmd.moveToWorkspace(n))
+    wm.keymap.set(`Control+{n % 10}`, wm.cmd.switchWorkspace("slot", n))
+    wm.keymap.set(`Control+Shift+{n % 10}`, function(ctx: ConfigContext)
+        local id = ctx.windowId
+        if id then
+            wm.dispatch(wm.cmd.moveToWorkspace("slot", n))
+            wm.dispatch("window", "focus", id)
+        end
+    end)
 end
 
 -- Monitors: S is the side LG (the built-in display when it's unplugged),
@@ -40,33 +48,49 @@ local function findMonitor(ctx: ConfigContext, target: "side" | "main" | "builtI
     return first(ctx.monitors, isBuiltIn)
 end
 
+local function focusMonitor(ctx: ConfigContext, monitor: ConfigMonitorRow?)
+    local workspace = monitor and first(ctx.workspaces, function(row: ConfigWorkspaceRow)
+        return row.monitor == monitor.id and row.visible == true
+    end)
+    if workspace then
+        wm.dispatch("workspace", "focus-name", { id = workspace.id })
+    end
+end
+
+-- Focus follows the moved window, without turning on
+-- focus.followsWindowToMonitor, which would also make workspace moves follow.
+local function moveToMonitor(ctx: ConfigContext, monitor: ConfigMonitorRow?)
+    local id = ctx.windowId
+    if monitor and id then
+        wm.dispatch("window", "move-to-workspace", id, { display = monitor.id })
+        wm.dispatch("window", "focus", id)
+    end
+end
+
 local monitorReads: { ConfigRead } = { "monitors", "workspaces", "details" }
 for key, target in { S = "side", D = "main", F = "builtIn" } :: { [string]: "side" | "main" | "builtIn" } do
     wm.keymap.set(`Control+Option+Command+{key}`, function(ctx: ConfigContext)
-        local monitor = findMonitor(ctx, target)
-        if not monitor then
-            return
-        end
-        local workspace = first(ctx.workspaces, function(row: ConfigWorkspaceRow)
-            return row.monitor == monitor.id and row.visible == true
-        end)
-        if workspace then
-            wm.dispatch("workspace", "focus-name", { id = workspace.id })
-        end
+        focusMonitor(ctx, findMonitor(ctx, target))
     end, { reads = monitorReads })
-
-    -- Focus follows the moved window, without turning on
-    -- focus.followsWindowToMonitor, which would also make workspace moves follow.
     wm.keymap.set(`Control+Option+Shift+Command+{key}`, function(ctx: ConfigContext)
-        local monitor = findMonitor(ctx, target)
-        local id = ctx.windowId
-        if not monitor or not id then
-            return
-        end
-        wm.dispatch("window", "move-to-workspace", id, { display = monitor.id })
-        wm.dispatch("window", "focus", id)
+        moveToMonitor(ctx, findMonitor(ctx, target))
     end, { reads = monitorReads })
 end
+
+-- Control+F hops between the main and the side monitor, and from the built-in
+-- display to the main one.
+local function otherMonitor(ctx: ConfigContext): ConfigMonitorRow?
+    local current = first(ctx.monitors, function(row: ConfigMonitorRow)
+        return row.current == true
+    end)
+    return findMonitor(ctx, if current and isMain(current) then "side" else "main")
+end
+wm.keymap.set("Control+F", function(ctx: ConfigContext)
+    focusMonitor(ctx, otherMonitor(ctx))
+end, { reads = monitorReads })
+wm.keymap.set("Control+Shift+F", function(ctx: ConfigContext)
+    moveToMonitor(ctx, otherMonitor(ctx))
+end, { reads = monitorReads })
 
 -- Focus the Herdr window used last, wherever it is, except the sandbox's.
 wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
@@ -85,12 +109,12 @@ wm.keymap.set("Control+Option+Command+R", function(ctx: ConfigContext)
     end
 end, { reads = { "windows", "details" } })
 
--- Discord goes left of WhatsApp on workspace 7. Dwindle orders them by which
+-- Discord goes left of WhatsApp on workspace 3. Dwindle orders them by which
 -- opened first, so the split is fixed once after either opens. Swap Split needs
--- 7 shown and one of them focused, so it waits for focus. A Dwindle tree
+-- 3 shown and one of them focused, so it waits for focus. A Dwindle tree
 -- replacement refuses when the windows' minimum widths overflow the display,
 -- as they do on the laptop.
-local chatWorkspace = "7"
+local chatWorkspace = "3"
 local discord = "com.hnc.Discord"
 local whatsapp = "net.whatsapp.WhatsApp"
 local chatsOpened = false

@@ -46,9 +46,8 @@ workspace("23", "FA8DDBD1-FA8E-4791-AA2E-3A139560E8AC", displays.side)
 workspace("91", "164D37EC-07CE-4373-A3ED-9827AB81EAB8", nil, "sandbox")
 
 -- One chord per action: OmniWM rejects the whole file when an ID repeats.
--- init.luau binds the second chord for moving to workspaces 1-10, and the
--- chords that run functions. Actions left out are unassigned, except undo
--- and redo, so the keys stay with the apps.
+-- init.luau binds Control+number and the chords that run functions. Actions
+-- left out are unassigned, except undo and redo, so the keys stay with the apps.
 local hotkeys = listOf(({} :: Settings).hotkeys)
 local function bind(id: string, binding: string)
     table.insert(hotkeys, { id = id, binding = binding })
@@ -59,7 +58,6 @@ local mainKeys: { [string]: number } = {
     ["6"] = 6, ["7"] = 7, ["8"] = 8, ["9"] = 9, ["0"] = 10,
 }
 for key, number in mainKeys do
-    bind(`switchWorkspace.{number - 1}`, `Control+{key}`)
     bind(`moveToWorkspace.{number - 1}`, `Command+Shift+{key}`)
 end
 for n = 1, 3 do
@@ -113,17 +111,17 @@ local settings: Settings = {
         -- The tabs-juan mod sets this title in the sandbox window.
         { bundleId = "dev.herdr.app", titleRegex = "^Herdr sandbox$", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "dev.herdr.app", assignToWorkspace = "2", assignToWorkspaceForAllWindows = true },
-        { bundleId = "", appNameSubstring = "gitbutler-gpui", assignToWorkspace = "4", assignToWorkspaceForAllWindows = true },
+        { bundleId = "", appNameSubstring = "gitbutler-gpui", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.anthropic.claudefordesktop", assignToWorkspace = "5", assignToWorkspaceForAllWindows = true },
-        { bundleId = "com.tinyspeck.slackmacgap", assignToWorkspace = "6", assignToWorkspaceForAllWindows = true },
-        { bundleId = "net.whatsapp.WhatsApp", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
-        { bundleId = "com.hnc.Discord", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.tinyspeck.slackmacgap", assignToWorkspace = "4", assignToWorkspaceForAllWindows = true },
+        { bundleId = "net.whatsapp.WhatsApp", assignToWorkspace = "3", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.hnc.Discord", assignToWorkspace = "3", assignToWorkspaceForAllWindows = true },
         { bundleId = "org.keepassxc.keepassxc", assignToWorkspace = "8", assignToWorkspaceForAllWindows = true },
-        { bundleId = "com.spotify.client", assignToWorkspace = "23", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.spotify.client", assignToWorkspace = "22", assignToWorkspaceForAllWindows = true },
         -- The copy ./app.sh --test starts in the reel repository.
         { bundleId = "com.juanibiapina.reeltest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
-        { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "23", assignToWorkspaceForAllWindows = true },
+        { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "22", assignToWorkspaceForAllWindows = true },
         -- Steam draws its windows from its helper process
         { bundleId = "com.valvesoftware.steam.helper", assignToWorkspace = "10", assignToWorkspaceForAllWindows = true },
         { bundleId = "us.zoom.xos", assignToWorkspace = "11", assignToWorkspaceForAllWindows = true },
