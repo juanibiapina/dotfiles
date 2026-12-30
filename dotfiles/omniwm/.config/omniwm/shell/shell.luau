@@ -7,9 +7,14 @@ return {
             leading = {},
             center = { "app-switcher" },
             trailing = {},
+            widgets = {
+                -- init.luau keeps the chats on 7 side by side.
+                ["app-switcher"] = { exclude = { "7" } },
+            },
             workspaceBar = {
                 position = "overlappingMenuBar",
                 fullWidth = false,
+                notchMode = "rightOfNotch",
                 height = 30,
                 reserveLayoutSpace = false,
                 transparentBackground = true,

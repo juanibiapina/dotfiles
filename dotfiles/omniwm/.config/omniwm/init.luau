@@ -146,22 +146,21 @@ end, {
     reads = { "dwindle", "windows", "workspaces", "details" },
 })
 
--- These workspaces show one app at a time: all their tiled windows share one
--- tile, and focus up and down switch between them. The app switcher in the menu
--- bar reads which app is in front from the front-<workspace> shell variable.
--- A Dwindle tree replacement needs the workspace shown and its focused window
--- active, so it waits for focus. It refuses while a window is minimized, hidden
--- or fullscreen.
-local groupedWorkspaces: { [string]: boolean } = { ["23"] = true }
+-- Workspaces show one window at a time: all their tiled windows share one tile,
+-- focus up and down switch between them, and so does the app switcher in the
+-- menu bar. The chats stay side by side; shell/shell.luau leaves the switcher
+-- out of their workspace too. A Dwindle tree replacement needs the workspace
+-- shown and its focused window active, so it waits for focus. It refuses while
+-- a window is minimized, hidden or fullscreen.
 wm.on("window.active", function(event: ConfigWindowEvent)
     local tree = event.dwindle
-    if not tree then
+    if not tree or #tree.nodes < 2 then
         return
     end
     local workspace = first(event.workspaces, function(row: ConfigWorkspaceRow)
         return row.id == tree.workspaceId
     end)
-    if not workspace or not workspace.current or not groupedWorkspaces[workspace.name] then
+    if not workspace or workspace.name == chatWorkspace then
         return
     end
     local ready: { [string]: boolean } = {}
@@ -170,11 +169,12 @@ wm.on("window.active", function(event: ConfigWindowEvent)
     end
     local members: { string } = {}
     local active: number? = nil
-    local allReady = true
     for _, node in tree.nodes do
         if node.kind == "leaf" then
             for _, id in node.members do
-                allReady = allReady and ready[id] == true
+                if not ready[id] then
+                    return
+                end
                 table.insert(members, id)
                 if id == event.id then
                     active = #members
@@ -182,13 +182,7 @@ wm.on("window.active", function(event: ConfigWindowEvent)
             end
         end
     end
-    if not active then
-        return
-    end
-    if event.bundleId then
-        wm.dispatch("shell", "set", `front-{workspace.name}`, event.bundleId)
-    end
-    if #tree.nodes > 1 and allReady then
+    if active then
         wm.dispatch("dwindle", "replace", {
             workspaceId = tree.workspaceId,
             revision = tree.revision,
