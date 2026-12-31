@@ -1,18 +1,17 @@
 // Juan's Spaces, as the app looked before the definition, in the order of
 // desktop's workbench Sessions list: every space with agents, under it (in its
 // tabs' order, sub-agents under their parent), by machine (the definition
-// machine first), leaving out factory spaces, and a round + that starts pi in the home space
-// (home.js) on a machine you pick. Every new session is pi. Below them, the
+// machine first), leaving out factory spaces, and a round + that starts pi where you pick
+// (the new-session mod). Every new session is pi. Below them, the
 // Claude and Codex plan usage (usage.js).
 // One mod, many faces, chosen by props:
 //   {}                 the Spaces screen
 //   { header: true }   the header's settings button
-//   { hosts: true }    the machine picker for the round +
 //   { actions: addr }  an agent's actions
 
 import { View, div, h_flex, v_flex, svg, icon } from "herdr-ui";
 import { spaces, agents, machines, theme, safeArea, layout, run, openOverlay, closeOverlay, notify, props, shared, setShared } from "herdr";
-import { homeMachine, onlineMachines, piArgv, startInHome } from "./home.js";
+import { homeMachine, isFactory, onlineMachines, startIn } from "./home.js";
 import { USAGE_KEY, usageDue, usageFresh, fetchUsage, usageRows } from "./usage.js";
 
 // ---- Agents ----
@@ -54,8 +53,6 @@ function ago(ms) {
 
 const shortPath = (p) => p.replace(/^\/(home|Users)\/[^/]+/, "~");
 
-// dev factory pickup labels its terminals herdr.space=factory-<clone>.
-const isFactory = (s) => s.id.split("/").pop().startsWith("factory-");
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
 
 // Orders a space's agents by their place in its tabs, then the ones in no tab
@@ -86,15 +83,8 @@ function grouped() {
   return { list, loose };
 }
 
-// Starts pi and shows it; failures become a toast.
-function startPi(f) {
-  Promise.resolve().then(f).catch((e) => notify({ title: "Could not start pi", body: e.message, level: "error" }));
-}
-
-const piInSpace = (s) => startPi(async () => {
-  const r = await run("tab.new", { space: s.id, name: "pi", argv: piArgv() });
-  await run("terminal.show", { terminal: r.terminal });
-});
+const piInSpace = (s) => startIn({ space: s.id })
+  .catch((e) => notify({ title: "Could not start pi", body: e.message, level: "error" }));
 
 // ---- Pieces ----
 
@@ -140,19 +130,6 @@ function spaceList(t, list, loose, showMachine) {
       .children(loose.map((x) => agentRow(t, x))));
   }
   return sections;
-}
-
-const connectedMachines = () => {
-  const def = homeMachine();
-  return machines().filter((m) => m.state === "connected")
-    .sort((a, b) => (a.name === def ? 0 : 1) - (b.name === def ? 0 : 1) || byName(a.name, b.name));
-};
-
-// The round +: pi in home, on the only connected machine or on the one picked.
-function newSession() {
-  const hosts = connectedMachines();
-  if (hosts.length === 1) return startPi(() => startInHome({ machine: hosts[0].name }));
-  openOverlay({ mod: "classic", kind: "sheet", props: { hosts: true } });
 }
 
 // ---- Usage ----
@@ -267,39 +244,8 @@ export default class Classic extends View {
         .children(spaceList(t, list, loose, ms.length > 1))
         .when(connected && !list.length && !loose.length, (el) => el.child(empty("No spaces yet", "Tap + to start pi."))))
       .when(connected, (el) => el.child(h_flex().absolute().right(20).bottom(below + 20).gap(8).items_center()
-        .child(roundButton("open", 56, t.accent, null, icon("add").size(32).text_color(t.accent_foreground), newSession)))))
+        .child(roundButton("open", 56, t.accent, null, icon("add").size(32).text_color(t.accent_foreground), () => openOverlay({ mod: "new-session", kind: "sheet" }))))))
       .when(Boolean(usage), (el) => el.child(div().px(12).pt(8).pb(bottom + 8).border_t(1).border_color(t.border).child(usage)));
-  }
-
-  // ---- Which machine ----
-
-  startOn(machine, cx) {
-    if (this.starting) return;
-    this.starting = machine;
-    cx.notify();
-    cx.spawn(async (cx) => {
-      try {
-        await startInHome({ machine });
-        closeOverlay(props().overlay);
-      } catch (e) {
-        notify({ title: "Could not start pi", body: e.message, level: "error" });
-        this.starting = null;
-        cx.notify();
-      }
-    });
-  }
-
-  hostSheet(t) {
-    const hosts = connectedMachines();
-    return v_flex().w_full().px(4).pb(8)
-      .child(div().px(14).pb(8).text_size(17).font_bold().text_color(t.foreground).child("Start pi in dotfiles on"))
-      .when(!hosts.length, (el) => el.child(div().px(14).py(10).text_size(14).text_color(t.muted).child("No machine is connected.")))
-      .children(hosts.map((m) => h_flex().id(`host-${m.name}`).gap(12).px(14).py(14).items_center().rounded(10)
-        .when(Boolean(this.starting) && this.starting !== m.name, (el) => el.opacity(0.4))
-        .on_click((_e, cx) => this.startOn(m.name, cx))
-        .child(icon("server-outline").size(20).text_color(t.muted))
-        .child(div().flex_1().truncate().text_size(17).text_color(t.foreground).child(m.name))
-        .when(this.starting === m.name, (el) => el.child(svg("icons/ui/spinner.svg").size(18).text_color(t.foreground).spin(900)))));
   }
 
   // ---- An agent's actions ----
@@ -330,7 +276,6 @@ export default class Classic extends View {
     const t = theme();
     const p = props();
     if (p.header) return roundButton("settings", 36, null, null, icon("settings-outline").size(24).text_color(t.foreground), () => run("app.settings"));
-    if (p.hosts) return this.hostSheet(t);
     if (p.actions) return this.actionSheet(t);
     this.usageOnConnect(cx);
     return this.home(t);
