@@ -3,7 +3,7 @@
 #
 # - users:   per-user login keys, added to authorized_keys on every host so any
 #            host can SSH into any other host with its own existing keypair.
-#            hetzner has a user key but no system key: it decrypts no secrets.
+#            hetzner has no system key: only its user key decrypts secrets.
 # - systems: per-host identity keys, used only as agenix recipients.
 # - phones:  herdr-mobile login keys. pixel-10-pro is authorized on every host
 #            through loginList; pixel-7 is a test phone authorized on mini only.
