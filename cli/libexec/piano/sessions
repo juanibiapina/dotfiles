@@ -1,0 +1,16 @@
+#!/usr/bin/env bun
+//
+// Summary: List the recorded piano sessions
+//
+// Usage: {cmd}
+//
+// Prints each session's name, length and number of notes, oldest first. A
+// pause of 5 minutes starts a new session. The name is the local time of the
+// first message, and `dev piano export` takes it.
+
+import { readSessions } from "../../lib/piano.ts";
+
+for (const { id, seconds, notes } of await readSessions()) {
+  const length = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  console.log(`${id}  ${length.padStart(7)}  ${String(notes).padStart(6)} notes`);
+}

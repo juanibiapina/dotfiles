@@ -25,6 +25,7 @@
     ../../modules/homemanager/fseventsd-check.nix
     ../../modules/homemanager/moonlander-layout.nix
     ../../modules/homemanager/moonlander-recorder.nix
+    ../../modules/homemanager/piano-recorder.nix
   ];
 
   # Home Manager required configuration

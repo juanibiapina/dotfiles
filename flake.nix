@@ -225,6 +225,9 @@
         moonlander-recorder = import ./nix/packages/moonlander-recorder.nix {
           inherit pkgs;
         };
+        piano-recorder = import ./nix/packages/piano-recorder.nix {
+          inherit pkgs;
+        };
       });
 
     nixosConfigurations."mini" = nixpkgs.lib.nixosSystem {

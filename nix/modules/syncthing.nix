@@ -64,6 +64,11 @@
           path = "~/Sync/moonlander";
           devices = [ "mini" "macm1" "mb5p" ];
         };
+
+        piano = {
+          path = "~/Sync/piano";
+          devices = [ "mini" "macm1" "mb5p" ];
+        };
       };
     };
   };

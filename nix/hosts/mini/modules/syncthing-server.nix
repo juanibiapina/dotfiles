@@ -18,5 +18,10 @@
         params.maxAge = "31536000";
       };
     };
+    # The recordings cannot be made again, so keep what is changed or deleted forever.
+    settings.folders.piano.versioning = {
+      type = "staggered";
+      params.maxAge = "0";
+    };
   };
 }

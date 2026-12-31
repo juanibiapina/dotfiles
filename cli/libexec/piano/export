@@ -1,0 +1,56 @@
+#!/usr/bin/env bun
+//
+// Summary: Export a recorded piano session as a MIDI file
+//
+// Usage: {cmd} [session] [file]
+// Options:
+//   session: A name from `dev piano sessions`, or the start of one, default the latest
+//   file: The file to write, default piano-<session>.mid in the current folder
+//
+// When several sessions start with <session>, exports the latest of them.
+
+import { isNoteOn, readSessions } from "../../lib/piano.ts";
+
+const { positionals }: { positionals: string[] } = JSON.parse(process.env._DEV_ARGS_JSON!);
+const [name = "", file] = positionals;
+
+const session = (await readSessions()).filter(({ id }) => id.startsWith(name)).at(-1);
+if (!session) {
+  console.error(`dev piano export: no session ${name}`);
+  process.exit(1);
+}
+
+function variableLength(value: number): number[] {
+  const bytes = [value & 0x7f];
+  while ((value >>= 7)) bytes.unshift((value & 0x7f) | 0x80);
+  return bytes;
+}
+
+// 500 ticks per beat at MIDI's default 120 beats per minute: 1 tick is 1 ms.
+const TICKS_PER_BEAT = 500;
+const start = session.messages[0].us;
+const track: number[] = [];
+let lastTick = 0;
+function add(tick: number, bytes: number[]) {
+  track.push(...variableLength(tick - lastTick), ...bytes);
+  lastTick = tick;
+}
+
+const held = new Map<string, number[]>();
+for (const message of session.messages) {
+  add(Math.round((message.us - start) / 1000), message.bytes);
+  const [status, note] = message.bytes;
+  const key = `${status & 0xf}:${note}`;
+  if (isNoteOn(message)) held.set(key, [0x80 | (status & 0xf), note, 0]);
+  else if (status >> 4 === 0x8 || status >> 4 === 0x9) held.delete(key);
+}
+// Unplugging the piano mid-note leaves notes without a release.
+for (const release of held.values()) add(lastTick, release);
+add(lastTick, [0xff, 0x2f, 0]);
+
+const header = Buffer.from("MThd\0\0\0\x06\0\0\0\x01\0\0MTrk\0\0\0\0", "latin1");
+header.writeUInt16BE(TICKS_PER_BEAT, 12);
+header.writeUInt32BE(track.length, 18);
+const target = file ?? `piano-${session.id}.mid`;
+await Bun.write(target, Buffer.concat([header, Buffer.from(track)]));
+console.log(target);
