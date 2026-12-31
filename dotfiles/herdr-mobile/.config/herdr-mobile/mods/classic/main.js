@@ -54,9 +54,6 @@ function ago(ms) {
 
 const shortPath = (p) => p.replace(/^\/(home|Users)\/[^/]+/, "~");
 
-
-// The notes space on mini: the Notes tab (the notes mod) lists its sessions.
-const isNotes = (s) => s.machine === "mini" && s.named && s.name === "notes";
 // dev factory pickup labels its terminals herdr.space=factory-<clone>.
 const isFactory = (s) => s.id.split("/").pop().startsWith("factory-");
 const byName = (a, b) => (a || "").localeCompare(b || "", undefined, { sensitivity: "base", numeric: true });
@@ -72,8 +69,8 @@ function byTab(space) {
 // Groups as desktop's workbench lists them: by machine (the definition
 // machine first, then by name), then spaces by name, each with its sessions in
 // the order of their tabs, pane order within a tab.
-// Agents in no space are apart. Factory spaces and the notes space hide, with
-// their sessions. A space without sessions hides too, and so does everything
+// Agents in no space are apart. Factory spaces hide, with their sessions.
+// A space without sessions hides too, and so does everything
 // on an offline machine.
 function grouped() {
   const online = onlineMachines();
@@ -81,7 +78,7 @@ function grouped() {
   const def = homeMachine();
   const first = (m) => (m === def ? 0 : 1);
   const sorted = spaces()
-    .filter((s) => online.has(s.machine) && !isNotes(s) && !isFactory(s))
+    .filter((s) => online.has(s.machine) && !isFactory(s))
     .sort((a, b) => first(a.machine) - first(b.machine) || byName(a.machine, b.machine) || byName(a.name, b.name));
   const list = sorted.map((space) => ({ space, agents: family(all.filter((a) => a.space === space.id).sort(byTab(space))) }))
     .filter((g) => g.agents.length > 0);

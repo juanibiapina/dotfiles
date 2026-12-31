@@ -22,8 +22,7 @@
 // made again. Running terminals are never touched. Without a space, makes one.
 // Then starts pi in a new tab, with the task as its first message.
 //
-// ~/Sync/notes keeps its own layout: a space named notes with pi tabs only, as
-// the notes mod makes it. Factory spaces are never reused.
+// Factory spaces are never reused.
 //
 // Prints {"space", "terminal"} as JSON; terminal is pi's, or null with --open
 // on an existing space. Needs a Herdr window: herdr-app talks to the one on
@@ -88,10 +87,6 @@ function sameFile(a: string, b: string): boolean {
 
 const folder = await shellFolder();
 
-let name = "";
-let companions = true;
-if (folder.endsWith("/Sync/notes")) [name, companions] = ["notes", false];
-
 // pi in a terminal that labels itself first (the inbox links a GitHub thread to
 // it), started with exec so quitting pi closes the tab. The new-pi mod builds
 // the same argv for pi tabs in a space.
@@ -138,16 +133,11 @@ function print(space: string, terminal: string | null) {
 }
 
 if (!space) {
-  if (companions) {
-    const { space: id } = await herdr("space.new", { ...at, tab: "nvim", argv: ["nvim-server"], focus });
-    await newTab(id, "deltoids", ["deltoids"]);
-    const pi = await newTab(id, "pi", piArgv);
-    await show(id, pi.tab);
-    print(id, pi.terminal);
-  } else {
-    const pi = await herdr("space.new", { ...at, name, tab: "pi", argv: piArgv, focus });
-    print(pi.space, pi.terminal);
-  }
+  const { space: id } = await herdr("space.new", { ...at, tab: "nvim", argv: ["nvim-server"], focus });
+  await newTab(id, "deltoids", ["deltoids"]);
+  const pi = await newTab(id, "pi", piArgv);
+  await show(id, pi.tab);
+  print(id, pi.terminal);
   process.exit(0);
 }
 
@@ -160,23 +150,21 @@ async function runs(tab: Tab, program: string): Promise<boolean> {
   return false;
 }
 
-if (companions) {
-  const wanted = [
-    ["nvim", "nvim-server"],
-    ["deltoids", "deltoids"],
-  ];
-  for (const [index, [tabName, program]] of wanted.entries()) {
-    let found = false;
-    for (const tab of space.tabs) {
-      if (tab.name === tabName || (await runs(tab, program))) {
-        found = true;
-        break;
-      }
+const wanted = [
+  ["nvim", "nvim-server"],
+  ["deltoids", "deltoids"],
+];
+for (const [index, [tabName, program]] of wanted.entries()) {
+  let found = false;
+  for (const tab of space.tabs) {
+    if (tab.name === tabName || (await runs(tab, program))) {
+      found = true;
+      break;
     }
-    if (!found) {
-      const { tab } = await newTab(space.id, tabName, [program]);
-      await herdr("tab.move", { id: tab, index: index + 1 });
-    }
+  }
+  if (!found) {
+    const { tab } = await newTab(space.id, tabName, [program]);
+    await herdr("tab.move", { id: tab, index: index + 1 });
   }
 }
 

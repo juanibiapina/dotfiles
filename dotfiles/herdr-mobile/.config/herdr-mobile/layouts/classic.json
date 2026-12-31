@@ -16,19 +16,6 @@
         }
       },
       {
-        "id": "notes",
-        "title": "Notes",
-        "icon": "document-text-outline",
-        "badge": "notes.needs",
-        "screen": {
-          "type": "block",
-          "id": "notes-list",
-          "title": "Notes",
-          "content": { "mod": "notes" },
-          "header": { "mod": "classic", "props": { "header": true } }
-        }
-      },
-      {
         "id": "github",
         "title": "GitHub",
         "icon": "logo-github",

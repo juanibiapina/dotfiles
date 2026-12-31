@@ -1,6 +1,5 @@
 // A session picker that looks like the workbench sidebar: every space with its
-// sessions (including the notes space on mini, which the sidebar hides), in
-// the sidebar's order and with its rows, then ways to start a new session; and currentSession(), the session p sends
+// sessions, in the sidebar's order and with its rows, then ways to start a new session; and currentSession(), the session p sends
 // to without a picker. j/k move, ↵ picks, / opens a search box
 // that fuzzy filters the rows; while it has the keyboard the arrows, ⌃n/⌃p and
 // ⌃j/⌃k move, ↵ picks and Escape clears and leaves the search. The

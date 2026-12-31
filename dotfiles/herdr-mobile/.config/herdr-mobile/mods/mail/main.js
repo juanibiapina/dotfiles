@@ -13,13 +13,13 @@
 // decoded thread in ~/.cache/herdr-mail), "mail.undo" (the last archive or trash).
 
 import { View, div, h_flex, v_flex, icon, svg, input } from "herdr-ui";
-import { theme, props, run, exec, notify, shared, setShared, openOverlay, closeOverlay, safeArea, layout, agents, spaces, machines } from "herdr";
+import { theme, props, run, notify, shared, setShared, openOverlay, closeOverlay, safeArea, layout, agents, spaces, machines } from "herdr";
 import * as gmail from "./gmail.js";
 import { lines } from "./message.js";
+import { homeMachine, startInHome } from "./home.js";
 
 const POLL_MS = 120000;
 const UNDO_MS = 8000;
-const NOTES = { machine: "mini", name: "notes", folder: "Sync/notes" }; // new sessions start here
 
 const errorText = (e) => String((e && e.message) || e);
 const failed = (e) => notify({ title: "Gmail said no", body: errorText(e), level: "error", timeout: 8000 });
@@ -111,19 +111,6 @@ function sessions() {
 async function deliver(a, text) {
   await run("terminal.send", { terminal: a.address, text });
   await run("terminal.show", { terminal: a.address });
-}
-
-// pi in the notes space on mini, opening the space in ~/Sync/notes when it isn't open.
-async function startInNotes(text) {
-  const open = spaces().find((s) => s.machine === NOTES.machine && s.named && s.name === NOTES.name);
-  let terminal;
-  if (open) terminal = (await run("tab.new", { space: open.id, argv: ["pi", text] })).terminal;
-  else {
-    const r = await exec("sh", ["-c", 'cd "$HOME/$1" && pwd', "sh", NOTES.folder], { on: NOTES.machine });
-    if (r.code !== 0) throw new Error(r.stderr.trim() || `no ~/${NOTES.folder} on ${NOTES.machine}`);
-    terminal = (await run("space.new", { machine: NOTES.machine, name: NOTES.name, folder: r.stdout.trim(), argv: ["pi", text] })).terminal;
-  }
-  await run("terminal.show", { terminal });
 }
 
 // ---- Small pieces ----
@@ -455,7 +442,7 @@ const actions = {
     return v_flex().w_full().px(4).pb(8)
       .child(head(t, sender(th.from), th.subject))
       .child(sheetRow(t, "open", "Open", { icon: "open-outline", action: then(() => openThread(th)) }))
-      .child(sheetRow(t, "route", "Send to a session", { icon: "sparkles-outline", color: t.accent, detail: "A running agent, or pi in your notes", action: then(() => sheet("route", th.id)) }))
+      .child(sheetRow(t, "route", "Send to a session", { icon: "sparkles-outline", color: t.accent, detail: "A running agent, or a new one in dotfiles", action: then(() => sheet("route", th.id)) }))
       .child(sheetRow(t, "labels", "Labels", { icon: "pricetag-outline", detail: userLabelsOf(th).join(", ") || "None", action: then(() => sheet("labels", th.id)) }))
       .child(sheetRow(t, "link", "Copy Gmail link", { icon: "link-outline", action: then(() => copyLink(th.id)) }))
       .child(sheetRow(t, "archive", "Archive", { icon: "archive-outline", color: t.done, detail: "Out of the inbox, and marked read", action: then(() => remove(th.id, "archive")) }))
@@ -536,7 +523,7 @@ const routeSheet = {
         .child(field(t, "q", "Filter sessions", (e, cx) => { v.query = e.text; cx.notify(); }))
         .when(Boolean(v.error), (el) => el.child(div().text_size(13).text_color(t.blocked).child(v.error))))
       .child(v_flex().id("targets").flex_1().overflow_y_scroll()
-        .child(sheetRow(t, "notes", "New session in notes", { icon: "add-circle-outline", color: t.accent, detail: `pi on ${NOTES.machine}, in ~/${NOTES.folder}`, action: go(() => startInNotes(text), "Started pi in notes") }))
+        .child(sheetRow(t, "new", "New session in dotfiles", { icon: "add-circle-outline", color: t.accent, detail: homeMachine() ?? "", action: go(() => startInHome({ text }), "Started pi in dotfiles") }))
         .children(rows)
         .when(rows.length === 0 && Boolean(q), (el) => el.child(div().id("none").px(14).py(10).text_size(14).text_color(t.muted).child("No session matches.")))
         .child(div().id("end").h(16)));
