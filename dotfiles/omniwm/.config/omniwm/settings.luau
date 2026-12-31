@@ -115,6 +115,8 @@ local settings: Settings = {
         { bundleId = "com.juanibiapina.reeltest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         -- The copy desktop/app.sh --test starts in the hasi-talk repository.
         { bundleId = "ai.hasi.talk.desktop.test", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
+        -- The copy ./test.sh starts in the games repository.
+        { bundleId = "com.juanibiapina.gamestest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
         { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "22", assignToWorkspaceForAllWindows = true },
         -- Steam draws its windows from its helper process
