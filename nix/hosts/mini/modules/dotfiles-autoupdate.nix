@@ -10,11 +10,14 @@ in {
 
   config = mkIf cfg.enable {
     systemd.services.dotfiles-autoupdate = {
-      description = "Rebase dotfiles onto origin/main and re-link stow packages";
-      after = [ "network-online.target" ];
+      description = "Rebase dotfiles onto origin/main and apply them with make";
+      # A switch during the monthly upgrade could put the older configuration back
+      after = [ "network-online.target" "nixos-upgrade.service" ];
       wants = [ "network-online.target" ];
+      # make switches the system from inside this unit
+      restartIfChanged = false;
 
-      path = with pkgs; [ checkout-update bash stow findutils gnumake coreutils ];
+      path = [ checkout-update ];
 
       serviceConfig = {
         Type = "oneshot";
@@ -27,17 +30,18 @@ in {
         echo "Rebasing the checkout onto origin/main..."
         checkout-update
 
-        echo "Linking dotfiles..."
-        ./scripts/link-dotfiles.bash
+        echo "Applying dotfiles..."
+        ${getExe pkgs.zsh} -l -i -c make
       '';
     };
 
     systemd.timers.dotfiles-autoupdate = {
-      description = "Daily dotfiles pull and stow";
+      description = "Daily dotfiles pull and make";
       wantedBy = [ "timers.target" ];
 
       timerConfig = {
-        OnCalendar = "*-*-* 04:00:00";
+        # Before the 04:00 retro, which a reboot after a kernel change would kill
+        OnCalendar = "*-*-* 03:30:00";
         Persistent = true;
       };
     };

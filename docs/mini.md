@@ -75,6 +75,15 @@ systemctl status wyoming-faster-whisper-main wyoming-faster-whisper-tiny wyoming
 sudo journalctl -u wyoming-faster-whisper-main -f
 ```
 
+## Daily update
+
+`dotfiles-autoupdate` (`nix/hosts/mini/modules/dotfiles-autoupdate.nix`) updates the dotfiles checkout every night at 03:30 and runs `make`, so work branches checked out on mini are applied too. When the update fails, it skips `make`. A new kernel makes `make` reboot mini.
+
+```bash
+sudo systemctl start --no-block dotfiles-autoupdate
+sudo journalctl -u dotfiles-autoupdate
+```
+
 ## Scheduled agent jobs
 
 `nix/hosts/mini/agent-jobs.nix` declares the jobs, and `nix/hosts/mini/modules/agent-jobs.nix` defines the option that turns them into services and timers. Job prompts run unattended, so they must not wait for input. Jobs with `pull = true` and `dotfiles-autoupdate` update their checkout with `but pull`, whatever branches are checked out. When the rebase would conflict, they leave the checkout alone and log the conflicting branch, and the retro reports it.
