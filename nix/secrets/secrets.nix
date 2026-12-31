@@ -35,6 +35,7 @@ in
   "cloudflare-ddns-token.age".publicKeys = all;
   "passwords-webdav-env.age".publicKeys = all;
   "hcloud-cli.age".publicKeys = all;
+  "kp-password.age".publicKeys = all;
   "linear-api-key.age".publicKeys = all;
   "home-assistant-token.age".publicKeys = all;
   "esphome-env.age".publicKeys = all;

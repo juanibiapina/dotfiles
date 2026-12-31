@@ -22,7 +22,7 @@
 #   field of 8 or more characters, also from old versions of entries, except
 #   the ones in KEEPASS_SKIP in cli/lib/pi-scrub.mjs: an entry title skips
 #   the entry, "<title>#<field>" skips one field.
-# KP_DB and PASSWORD must be set, as for kp.
+# KP_DB must be set and ~/.config/kp/password must exist, as for kp.
 #
 # Changes only the lines that hold a secret, keeps images and opaque thinking
 # signatures, and sets each changed file's mtime one second after the old
@@ -62,20 +62,28 @@ if [[ ! -d "$root" ]]; then
   exit 1
 fi
 
-if [[ -z "${KP_DB:-}" || -z "${PASSWORD:-}" ]]; then
-  echo "dev pi scrub: KP_DB and PASSWORD must be set" >&2
+if [[ -z "${KP_DB:-}" ]]; then
+  echo "dev pi scrub: KP_DB must be set" >&2
+  exit 1
+fi
+
+password_file="${XDG_CONFIG_HOME:-$HOME/.config}/kp/password"
+if [[ ! -s "$password_file" ]]; then
+  echo "dev pi scrub: $password_file is missing or empty; run 'gob run make' in the dotfiles to decrypt it" >&2
   exit 1
 fi
 
 exec node --input-type=module -e '
-const [module, root, quiet, apply] = process.argv.slice(1);
+const [module, root, quiet, apply, passwordFile] = process.argv.slice(1);
+const { readFileSync } = await import("node:fs");
 const { DETECTORS, KEEPASS_SKIP, keepassSecrets, scrubSessions, trufflehogSecrets } = await import(module);
 const log = (line) => process.stderr.write(`${line}\n`);
 try {
   log("dev pi scrub: scanning with trufflehog");
   const found = await trufflehogSecrets(root, { detectorList: DETECTORS });
   log("dev pi scrub: reading the KeePass database");
-  const keepass = await keepassSecrets({ db: process.env.KP_DB, password: process.env.PASSWORD, skipEntries: KEEPASS_SKIP });
+  const password = readFileSync(passwordFile, "utf8").replace(/\n$/, "");
+  const keepass = await keepassSecrets({ db: process.env.KP_DB, password, skipEntries: KEEPASS_SKIP });
   log(`dev pi scrub: searching ${apply === "true" ? "and rewriting " : ""}the transcripts`);
   const report = await scrubSessions({
     root,
@@ -113,4 +121,4 @@ try {
   log(`dev pi scrub: ${error.message}`);
   process.exit(1);
 }
-' "${_DEV_ROOT}/lib/pi-scrub.mjs" "$root" "$quiet" "$apply"
+' "${_DEV_ROOT}/lib/pi-scrub.mjs" "$root" "$quiet" "$apply" "$password_file"

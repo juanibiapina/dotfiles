@@ -212,7 +212,7 @@ export async function keepassSecrets({ db, password, skipEntries = KEEPASS_SKIP 
     input: `${password}\n`,
     onLine: (line) => lines.push(line.toString("utf8")),
   });
-  if (code !== 0) throw new Error(`keepassxc-cli export exited with code ${code}; check KP_DB and PASSWORD`);
+  if (code !== 0) throw new Error(`keepassxc-cli export exited with code ${code}; check KP_DB and the master password`);
 
   const secrets = [];
   const seen = new Set();

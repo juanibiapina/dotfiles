@@ -23,7 +23,9 @@ References:
 
 Environment:
   KP_DB      path of the KeePass database
-  PASSWORD   master password of the database
+
+The master password is read from ~/.config/kp/password, which agenix decrypts
+from nix/secrets/kp-password.age.
 
 Exit codes: kp exec returns the command's exit code; kp's own errors exit 125.
 """
@@ -38,6 +40,8 @@ import threading
 PREFIX = "kp://"
 MASK = b"[secret]"
 ERROR_EXIT = 125
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+PASSWORD_FILE = os.path.join(CONFIG_HOME, "kp", "password")
 
 
 class KpError(Exception):
@@ -51,11 +55,15 @@ class ResolveError(KpError):
 class Vault:
     def __init__(self):
         self.db = os.environ.get("KP_DB")
-        self.master = os.environ.get("PASSWORD")
         if not self.db:
             raise KpError("KP_DB is not set")
+        try:
+            with open(PASSWORD_FILE, encoding="utf-8") as file:
+                self.master = file.read().removesuffix("\n")
+        except OSError as error:
+            raise KpError(f"cannot read {PASSWORD_FILE}: {error.strerror}")
         if not self.master:
-            raise KpError("PASSWORD is not set")
+            raise KpError(f"{PASSWORD_FILE} is empty")
         self._unlock_checked = False
 
     def _cli(self, *args):

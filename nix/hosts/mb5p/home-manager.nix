@@ -12,6 +12,7 @@
     ../../modules/homemanager/pi-sessions-sync.nix
     ../../modules/homemanager/ssh.nix
     ../../modules/homemanager/gh.nix
+    ../../modules/homemanager/kp.nix
     ../../modules/homemanager/mise.nix
     ../../modules/homemanager/google.nix
     ../../modules/homemanager/hcloud.nix

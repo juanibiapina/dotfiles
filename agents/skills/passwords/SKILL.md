@@ -47,4 +47,4 @@ With Chrome DevTools, drive the whole session through the `chrome-devtools` CLI:
 - Fill secrets only into password, username, and OTP fields; screenshots show text fields in clear.
 - If a fill does not take, run `kp check` on the reference, report the result to the user, and stop.
 
-Leave `PASSWORD`, `KP_DB`, and `keepassxc-cli` to `kp`: printing them puts the master password, the database location, or a secret in the transcript, and that cannot be undone.
+Leave `~/.config/kp/password`, `KP_DB`, and `keepassxc-cli` to `kp`: printing them puts the master password, the database location, or a secret in the transcript, and that cannot be undone.
