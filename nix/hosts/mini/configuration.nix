@@ -35,6 +35,7 @@
       ./modules/factory.nix
       ./modules/screensaver.nix
       ./modules/butler.nix
+      ./modules/games.nix
       ./modules/house.nix
       ../../modules/nixos/herdr-core.nix
       ./agent-jobs.nix

@@ -122,6 +122,10 @@ systemctl status butler butler-tailnet
 sudo journalctl -u butler -f
 ```
 
+## Games
+
+`nix/hosts/mini/modules/games.nix` serves the phone version of the games on the tailnet, at https://mini.tail517bac.ts.net:8444. The files in `/var/lib/games` come from `./phone.sh deploy` in the juanibiapina/games repo.
+
 ## House viewer
 
 `nix/hosts/mini/modules/house.nix` serves the 3D viewer of the house on the tailnet, at http://mini:4748. The files in `/var/lib/house/current` come from `pnpm ship` in the juanibiapina/lovely-girl-house repo, which keeps the release before in `previous`. Furniture layouts saved from the page are in `~/Sync/lovely-girl-house/layouts.json`.
