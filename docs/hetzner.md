@@ -31,7 +31,7 @@ nix run github:nix-community/nixos-anywhere -- --flake .#hetzner \
 Then, on the server:
 
 1. Run `sudo tailscale up` and disable key expiry for the machine in the Tailscale admin console.
-2. Clone dotfiles to `~/workspace/juanibiapina/dotfiles` and unlock git-crypt as in [new-mac.md](new-mac.md).
+2. Clone dotfiles to `~/workspace/juanibiapina/dotfiles`. Create the user SSH key with `dev secrets generate-ssh-key`. On another host, replace `users.hetzner` in `nix/modules/ssh-keys.nix` with the new key, re-encrypt the secrets as in [secrets.md](secrets.md) and push, then pull on the server.
 3. Replace `/etc/nixos` with a link to the clone, as on mini, so `nixos-rebuild` finds the flake: `sudo rmdir /etc/nixos && sudo ln -s ~/workspace/juanibiapina/dotfiles /etc/nixos`.
 4. Run `scripts/link-dotfiles.bash`, then `gob run make` from a new login shell.
 5. Log in to `gh` with `dev github login`. Skip `gh auth setup-git`: it writes into `~/.gitconfig`, which links into this repository. Put the credential helper in `~/.config/git/config` instead: `git config --file ~/.config/git/config --add credential.https://github.com.helper '' && git config --file ~/.config/git/config --add credential.https://github.com.helper '!gh auth git-credential'`.

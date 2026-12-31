@@ -71,7 +71,6 @@
     bun # runs the dev commands written in TypeScript
     difftastic
     git
-    git-crypt
     delta
     gnumake
     jq

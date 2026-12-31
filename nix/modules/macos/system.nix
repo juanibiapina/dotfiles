@@ -278,7 +278,6 @@ in
 
         # git
         "git"
-        "git-crypt"
         "git-delta"
         "lazygit"
 

@@ -84,13 +84,7 @@ Do these steps on the new Mac.
 
 6. On each other host, pull and rebuild. The rebuild adds the new keys to `authorized_keys` and the new device to Syncthing.
 7. If Syncthing on a Mac does not list the new device after the rebuild, run `launchctl kickstart -k gui/$(id -u)/org.nix-community.home.syncthing-init`. The init job fails when it runs before Syncthing accepts connections.
-8. Unlock git-crypt. Run this on the existing host. `git-crypt unlock` needs a clean working tree on the new Mac:
-
-   ```bash
-   git-crypt export-key /dev/stdout | ssh <host> 'cd ~/workspace/juanibiapina/dotfiles && k=$(mktemp) && cat > "$k" && git-crypt unlock "$k"; rm -f "$k"'
-   ```
-
-9. Import the GPG key. Run `dev secrets import-master-key` once Syncthing has synced `~/Sync/secrets`.
+8. Import the GPG key. Run `dev secrets import-master-key` once Syncthing has synced `~/Sync/secrets`.
 
 ## 4. Sign in to accounts
 
