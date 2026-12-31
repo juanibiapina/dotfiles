@@ -13,6 +13,7 @@
     ../../modules/homemanager/ssh.nix
     ../../modules/homemanager/gh.nix
     ../../modules/homemanager/kp.nix
+    ../../modules/homemanager/shell-env.nix
     ../../modules/homemanager/mise.nix
     ../../modules/homemanager/google.nix
     ../../modules/homemanager/hcloud.nix

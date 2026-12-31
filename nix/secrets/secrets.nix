@@ -37,6 +37,8 @@ in
   "hcloud-cli.age".publicKeys = all;
   "kp-password.age".publicKeys = all;
   "linear-api-key.age".publicKeys = all;
+  "rclone-conf.age".publicKeys = all;
+  "shell-env.age".publicKeys = all;
   "home-assistant-token.age".publicKeys = all;
   "esphome-env.age".publicKeys = all;
   "zigbee2mqtt-secret.age".publicKeys = all;

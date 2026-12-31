@@ -8,6 +8,8 @@
     ../../modules/homemanager/pi-catalog.nix
     ../../modules/homemanager/gh.nix
     ../../modules/homemanager/kp.nix
+    ../../modules/homemanager/rclone.nix
+    ../../modules/homemanager/shell-env.nix
     ../../modules/homemanager/google.nix
     ../../modules/homemanager/hcloud.nix
     ../../modules/homemanager/home-assistant.nix

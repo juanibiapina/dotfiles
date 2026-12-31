@@ -11,7 +11,12 @@ source "$ZSH_HOME/lib/aliases.zsh"
 for file ($ZSH_HOME/plugins/*.sh) source $file
 
 # Include secret zsh config
-[[ -f "$DOTFILES_HOME/secrets/zshrc.secret" ]] && source "$DOTFILES_HOME/secrets/zshrc.secret"
+if [[ -f ~/.config/zsh/secrets.zsh ]]; then
+  source ~/.config/zsh/secrets.zsh
+elif [[ -f "$DOTFILES_HOME/secrets/zshrc.secret" ]]; then
+  # Until a host applies the agenix file
+  source "$DOTFILES_HOME/secrets/zshrc.secret"
+fi
 
 # Configure prompt
 source "$ZSH_HOME/lib/prompt.zsh"
