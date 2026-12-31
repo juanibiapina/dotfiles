@@ -16,10 +16,10 @@ end
 
 -- Control+number goes to the monitor's own first, second, ... workspace, so the
 -- keys are the same on every monitor. The monitor is the one last used, by the
--- mouse or the keyboard. Shift takes the focused window along.
+-- mouse or the keyboard. Command+Shift+number takes the focused window along.
 for n = 1, 10 do
     wm.keymap.set(`Control+{n % 10}`, wm.cmd.switchWorkspace("slot", n))
-    wm.keymap.set(`Control+Shift+{n % 10}`, function(ctx: ConfigContext)
+    wm.keymap.set(`Command+Shift+{n % 10}`, function(ctx: ConfigContext)
         local id = ctx.windowId
         if id then
             wm.dispatch(wm.cmd.moveToWorkspace("slot", n))
