@@ -1,7 +1,16 @@
 { pkgs, inputs, lib, config, ... }:
 
 let
-  upstreamPi = pkgs.callPackage "${inputs.pi}/nix/package.nix" { source = inputs.pi; };
+  # Adds the warnings.modelScope setting. Drop the patch when pi has it:
+  # https://github.com/earendil-works/pi/issues/13380
+  # The patch is branch mute-unmatched-model-warnings in
+  # ~/workspace/earendil-works/pi.
+  piSource = pkgs.applyPatches {
+    name = "pi-source";
+    src = inputs.pi;
+    patches = [ ./pi/mute-model-scope-warnings.patch ];
+  };
+  upstreamPi = pkgs.callPackage "${inputs.pi}/nix/package.nix" { source = piSource; };
   piReal = if pkgs.stdenv.hostPlatform.isDarwin then
     pkgs.runCommand "pi-real-${upstreamPi.version}" {
       nativeBuildInputs = [ pkgs.makeWrapper ];

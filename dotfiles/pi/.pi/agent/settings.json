@@ -45,7 +45,8 @@
     "maxAgentDelayMs": 300000
   },
   "warnings": {
-    "anthropicExtraUsage": false
+    "anthropicExtraUsage": false,
+    "modelScope": false
   },
   "defaultProjectTrust": "always",
   "extensionChangelogVersions": {

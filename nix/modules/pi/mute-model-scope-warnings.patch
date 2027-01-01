@@ -1,0 +1,78 @@
+diff --git a/packages/coding-agent/docs/settings.md b/packages/coding-agent/docs/settings.md
+index 1458270e4e..359ada0526 100644
+--- a/packages/coding-agent/docs/settings.md
++++ b/packages/coding-agent/docs/settings.md
+@@ -174,3 +174,4 @@ The built-in extensions are named `builtin:mcp`, `builtin:llama.cpp`, `builtin:c
+ | `collapseChangelog` | boolean | `false` | Show a condensed changelog after an update. Also condenses extension package changelogs to one line per package. |
+ | `enableAnalytics` | boolean | `false` | Opt in to analytics data sharing. Currently used only by the experimental first-run setup. |
+ | `warnings.anthropicExtraUsage` | boolean | `true` | Warn when Anthropic subscription authentication may use paid extra usage. |
++| `warnings.modelScope` | boolean | `true` | Warn at startup when an `enabledModels` pattern matches no available model. Patterns from `--models` always warn. |
+diff --git a/packages/coding-agent/schemas/settings.schema.json b/packages/coding-agent/schemas/settings.schema.json
+index ef15f37974..d29d4e09ef 100644
+--- a/packages/coding-agent/schemas/settings.schema.json
++++ b/packages/coding-agent/schemas/settings.schema.json
+@@ -618,6 +618,10 @@
+         "anthropicExtraUsage": {
+           "type": "boolean",
+           "default": true
++        },
++        "modelScope": {
++          "type": "boolean",
++          "default": true
+         }
+       }
+     },
+diff --git a/packages/coding-agent/src/core/settings-defaults.ts b/packages/coding-agent/src/core/settings-defaults.ts
+index 8a749fdcec..7a090cb8f5 100644
+--- a/packages/coding-agent/src/core/settings-defaults.ts
++++ b/packages/coding-agent/src/core/settings-defaults.ts
+@@ -52,6 +52,7 @@ export const SETTINGS_DEFAULTS = {
+ 	},
+ 	warnings: {
+ 		anthropicExtraUsage: true,
++		modelScope: true,
+ 	},
+ 	notices: {
+ 		cacheMisses: false,
+diff --git a/packages/coding-agent/src/core/settings-schema.ts b/packages/coding-agent/src/core/settings-schema.ts
+index 4929b270ab..fe9e6eca3f 100644
+--- a/packages/coding-agent/src/core/settings-schema.ts
++++ b/packages/coding-agent/src/core/settings-schema.ts
+@@ -144,6 +144,7 @@ const MarkdownSettingsSchema = Type.Object({
+ 
+ const WarningSettingsSchema = Type.Object({
+ 	anthropicExtraUsage: Type.Optional(Type.Boolean({ default: SETTINGS_DEFAULTS.warnings.anthropicExtraUsage })),
++	modelScope: Type.Optional(Type.Boolean({ default: SETTINGS_DEFAULTS.warnings.modelScope })),
+ });
+ 
+ const NoticeSettingsSchema = Type.Object({
+diff --git a/packages/coding-agent/src/main.ts b/packages/coding-agent/src/main.ts
+index f0cf810a4f..958eff4640 100644
+--- a/packages/coding-agent/src/main.ts
++++ b/packages/coding-agent/src/main.ts
+@@ -896,7 +896,8 @@ export async function main(cliArgs: string[], options?: MainOptions) {
+ 				: { scopedModels: [], diagnostics: [] };
+ 		// Returned as diagnostics instead of printed: this factory runs again on /new, /resume and /fork,
+ 		// while the interactive TUI draws on the terminal (#11264).
+-		diagnostics.push(...modelScopeDiagnostics);
++		const muteNoMatch = !parsed.models && settingsManager.getWarnings().modelScope === false;
++		diagnostics.push(...modelScopeDiagnostics.filter(({ code }) => !(muteNoMatch && code === "no-match")));
+ 		const {
+ 			options: sessionOptions,
+ 			cliThinkingFromModel,
+diff --git a/packages/coding-agent/src/modes/interactive/components/settings-selector.ts b/packages/coding-agent/src/modes/interactive/components/settings-selector.ts
+index 7a6b4f69d3..a92cd21132 100644
+--- a/packages/coding-agent/src/modes/interactive/components/settings-selector.ts
++++ b/packages/coding-agent/src/modes/interactive/components/settings-selector.ts
+@@ -157,6 +157,11 @@ const WARNING_TOGGLES: readonly ToggleSetting<keyof WarningSettings>[] = [
+ 		label: "Anthropic extra usage",
+ 		description: "Warn when Anthropic subscription auth may use paid extra usage",
+ 	},
++	{
++		key: "modelScope",
++		label: "Model scope",
++		description: "Warn when an enabledModels pattern matches no available model",
++	},
+ ];
+ 
+ const NOTICE_TOGGLES: readonly ToggleSetting<keyof NoticeSettings>[] = [
