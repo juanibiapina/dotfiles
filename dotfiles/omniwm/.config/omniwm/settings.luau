@@ -118,6 +118,8 @@ local settings: Settings = {
         { bundleId = "", appNameSubstring = "pong", assignToWorkspace = "5", assignToWorkspaceForAllWindows = true },
         -- The copy ./test.sh starts in the games repository.
         { bundleId = "com.juanibiapina.gamestest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
+        -- The copy ./app.sh --test starts in the vela repository.
+        { bundleId = "com.juanibiapina.velatest", assignToWorkspace = "91", assignToWorkspaceForAllWindows = true },
         { bundleId = "com.juanibiapina.reel", titleRegex = "^Sign in", layout = "float" },
         { bundleId = "com.juanibiapina.reel", layout = "tile", assignToWorkspace = "22", assignToWorkspaceForAllWindows = true },
         -- Steam draws its windows from its helper process
